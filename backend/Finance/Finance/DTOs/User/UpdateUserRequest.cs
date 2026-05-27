@@ -1,10 +1,10 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Finance.DTOs.User;
 
 // For updating user profiles
 public record UpdateUserRequest(
-    [Required]
-    [StringLength(100, MinimumLength = 3)]
+    [Required(ErrorMessage = "Name is mandatory.")]
+    [StringLength(100, MinimumLength = 3, ErrorMessage = "Name must be between 3 and 100 characters.")]
     string Name
 );
