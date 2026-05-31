@@ -66,6 +66,9 @@ public class Program
         
         builder.Services.AddScoped<ISalaryRepository, SalaryRepository>();
         builder.Services.AddScoped<ISalaryService, SalaryService>();
+        
+        builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
+        builder.Services.AddScoped<IExpenseService, ExpenseService>();
                 
         // Builds the application
         var app = builder.Build();
