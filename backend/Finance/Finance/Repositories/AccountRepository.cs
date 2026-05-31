@@ -21,7 +21,11 @@ public class AccountRepository : IAccountRepository
 
     public async Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId)
     {
-        return await _context.Accounts.Where(a => a.UserId == userId).ToListAsync();
+        return await _context.Accounts
+            .AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync();
     }
 
     public void Add(Account account)

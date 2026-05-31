@@ -22,6 +22,7 @@ public class SalaryRepository : ISalaryRepository
     public async Task<IEnumerable<Salary>> GetAllByUserIdAsync(Guid userId)
     {
         return  await _context.Salaries
+            .AsNoTracking()
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.StartDate)
             .ToListAsync();
