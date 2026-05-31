@@ -106,5 +106,41 @@ public class AppDbContext : DbContext
                 .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<Expense>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Description configurations
+            entity.Property(e => e.Description)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(e => e.Amount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // Date spent configuration (Only date, without time)
+            entity.Property(e => e.DateSpent)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Relationships
+            entity.HasOne(e => e.User)
+                .WithMany(u => u.Expenses)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(e => e.Account)
+                .WithMany()
+                .HasForeignKey(e => e.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

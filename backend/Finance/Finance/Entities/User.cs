@@ -13,4 +13,5 @@ public class User
     public UserRole Role { get; set; } = UserRole.User; // Role for authentication
     public ICollection<Account> Accounts { get; set; } = new List<Account>();
     public ICollection<Salary> Salaries { get; set; } = new List<Salary>();
+    public ICollection<Expense> Expenses { get; set; } = new List<Expense>();
 }
