@@ -40,7 +40,7 @@ public class AccountController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:guid}")]
     public async Task<ActionResult<AccountResponse>> GetById(Guid id)
     {
         var userId = GetUserIdFromToken();
@@ -60,7 +60,7 @@ public class AccountController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{id:guid}")]
     public async Task<ActionResult<AccountResponse>> Update(Guid id, [FromBody] UpdateAccountRequest request)
     {
         var userId = GetUserIdFromToken();
@@ -72,7 +72,7 @@ public class AccountController : ControllerBase
         return Ok(result);
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id)
     {
         var userId = GetUserIdFromToken();

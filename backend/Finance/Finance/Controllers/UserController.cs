@@ -29,7 +29,7 @@ public class UserController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:guid}")]
     public async Task<ActionResult<UserResponse>> GetById(Guid id)
     {
         var result = await _userService.GetByIdAsync(id);
@@ -40,7 +40,7 @@ public class UserController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{id:guid}")]
     public async Task<ActionResult<UserResponse>> Update(Guid id, [FromBody] UpdateUserRequest request)
     {
         var result = await _userService.UpdateByIdAsync(id,  request);
@@ -52,7 +52,7 @@ public class UserController : ControllerBase
     }
 
     [Authorize(Roles = "Admin")]
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:guid}")]
     public async Task<ActionResult<bool>> Delete(Guid id)
     {
         var success = await _userService.DeleteByIdAsync(id);
