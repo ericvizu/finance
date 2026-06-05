@@ -103,8 +103,10 @@ public class ExpenseService : IExpenseService
     {
         return new ExpenseResponse(
             expense.Id,
+            expense.AccountId,
             expense.Amount,
             expense.Description,
+            expense.DateSpent,
             expense.CreatedAt
         );
     }
