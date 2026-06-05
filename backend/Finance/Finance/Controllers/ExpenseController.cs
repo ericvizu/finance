@@ -25,7 +25,7 @@ public class ExpenseController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateExpense([FromBody] CreateExpenseRequest request)
+    public async Task<IActionResult> Create([FromBody] CreateExpenseRequest request)
     {
         var userId = GetUserId();
         var result = await _expenseService.CreateAsync(request, userId);
@@ -38,6 +38,14 @@ public class ExpenseController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var userId = GetUserId();
+        var result = await _expenseService.GetAllByUserIdAsync(userId);
+        return Ok(result);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
@@ -48,6 +56,14 @@ public class ExpenseController : ControllerBase
             return NotFound();
         }
         
+        return Ok(result);
+    }
+
+    [HttpGet("account/{accountId:guid}")]
+    public async Task<IActionResult> GetAllByAAccount([FromRoute] Guid accountId)
+    {
+        var userId = GetUserId();
+        var result = await _expenseService.GetAllByAccountAsync(accountId, userId);
         return Ok(result);
     }
 
