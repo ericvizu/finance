@@ -62,7 +62,7 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 
 ### 8. `misc/readme`
 - [x] `misc: readme updated (.net 10, paths, ports)`
-- [ ] `misc: license file added`
+- [x] `misc: license file added`
 
 ---
 
