@@ -2,6 +2,11 @@ import { formatCents } from "../../lib/money";
 import type { CategoryLookup } from "./categoryLookup";
 import type { ExpenseItem, TransactionLine, TransactionType } from "./transactionsApi";
 
+export const TYPE_OPTIONS = [
+  { value: "Expense", label: "Despesa" },
+  { value: "Income", label: "Receita" },
+] as const;
+
 // Valor com sinal: despesa "−17,24", receita "+1.897,03"
 export function signedText(type: TransactionType, cents: number): string {
   return `${type === "Expense" ? "−" : "+"}${formatCents(Math.abs(cents))}`;

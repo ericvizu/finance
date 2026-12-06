@@ -1,8 +1,8 @@
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
-import { toCents } from "../../lib/money";
+import { fromCents, toCents } from "../../lib/money";
 
 export type TransactionType = components["schemas"]["TransactionType"];
 
@@ -76,6 +76,7 @@ export const transactionKeys = {
   list: (filters: TransactionFilters, page: number, pageSize: number) =>
     ["transactions", "list", filters, page, pageSize] as const,
   expense: (id: string) => ["transactions", "expense", id] as const,
+  detail: (type: TransactionType, id: string) => ["transactions", "detail", type, id] as const,
 };
 
 type ExpenseResponse = components["schemas"]["ExpenseResponse"];
@@ -131,5 +132,219 @@ export function useTransactions(filters: TransactionFilters, page: number, pageS
     },
     // Trocar de página ou filtro mantém a lista anterior na tela até a nova chegar
     placeholderData: keepPreviousData,
+  });
+}
+
+// Um lançamento completo (o que o painel de edição mostra)
+export interface TransactionDetail {
+  type: TransactionType;
+  id: string;
+  accountId: string;
+  categoryId: string | null;
+  /** Centavos */
+  amount: number;
+  description: string;
+  date: string;
+  createdAt: string;
+  /** Só despesas têm itens */
+  items: ExpenseItem[];
+}
+
+export interface ItemInput {
+  categoryId: string;
+  /** Centavos */
+  amount: number;
+  description: string;
+}
+
+export interface TransactionInput {
+  type: TransactionType;
+  accountId: string;
+  categoryId: string | null;
+  /** Centavos */
+  amount: number;
+  description: string;
+  date: string;
+  /** Itens da despesa: undefined mantém os atuais (no PUT); [] tira todos */
+  items?: ItemInput[];
+}
+
+type IncomeResponse = components["schemas"]["IncomeResponse"];
+
+const toDetail = (type: TransactionType, r: ExpenseResponse | IncomeResponse): TransactionDetail => ({
+  type,
+  id: r.id ?? "",
+  accountId: r.accountId ?? "",
+  categoryId: r.categoryId ?? null,
+  amount: toCents(r.amount ?? 0),
+  description: r.description ?? "",
+  date: r.date ?? "",
+  createdAt: r.createdAt ?? "",
+  items: type === "Expense" ? toItems(r as ExpenseResponse) : [],
+});
+
+export async function fetchDetail(type: TransactionType, id: string): Promise<TransactionDetail> {
+  const response =
+    type === "Expense"
+      ? await fetchExpense(id)
+      : await unwrap(api.GET("/api/Income/{id}", { params: { path: { id } } }));
+  return toDetail(type, response);
+}
+
+// O formulário começa com o que esta busca trouxer: gcTime 0 tira o detalhe do cache quando o painel fecha,
+// então abrir de novo sempre busca o lançamento atual (e não uma versão antiga, de antes de uma edição em lote)
+export function useTransactionDetail(type: TransactionType, id: string) {
+  return useQuery({ queryKey: transactionKeys.detail(type, id), queryFn: () => fetchDetail(type, id), gcTime: 0 });
+}
+
+// Corpo do POST/PUT: a API usa reais; descrição vai sempre como texto (vazio vale, null não)
+function toBody(input: TransactionInput) {
+  return {
+    accountId: input.accountId,
+    categoryId: input.categoryId,
+    amount: fromCents(input.amount),
+    date: input.date,
+    description: input.description.trim(),
+  };
+}
+
+const itemsBody = (items: ItemInput[] | undefined) =>
+  items?.map((i) => ({
+    categoryId: i.categoryId,
+    amount: fromCents(i.amount),
+    description: i.description.trim() || null,
+  }));
+
+async function createTransaction(input: TransactionInput): Promise<TransactionDetail> {
+  if (input.type === "Expense") {
+    const saved = await unwrap(api.POST("/api/Expense", { body: { ...toBody(input), items: itemsBody(input.items) } }));
+    return toDetail("Expense", saved);
+  }
+  return toDetail("Income", await unwrap(api.POST("/api/Income", { body: toBody(input) })));
+}
+
+async function updateTransaction(id: string, input: TransactionInput): Promise<TransactionDetail> {
+  if (input.type === "Expense") {
+    const body = { ...toBody(input), items: itemsBody(input.items) };
+    return toDetail("Expense", await unwrap(api.PUT("/api/Expense/{id}", { params: { path: { id } }, body })));
+  }
+  return toDetail(
+    "Income",
+    await unwrap(api.PUT("/api/Income/{id}", { params: { path: { id } }, body: toBody(input) })),
+  );
+}
+
+async function deleteTransaction(type: TransactionType, id: string) {
+  if (type === "Expense") await unwrap(api.DELETE("/api/Expense/{id}", { params: { path: { id } } }));
+  else await unwrap(api.DELETE("/api/Income/{id}", { params: { path: { id } } }));
+}
+
+// Trocar despesa por receita (ou o contrário) cria o novo e exclui o antigo: na API são cadastros diferentes.
+// Se a exclusão falhar, o novo já existe: o erro diz isso, para não duplicar tentando de novo.
+export class OldNotDeletedError extends Error {
+  readonly created: TransactionDetail;
+  constructor(created: TransactionDetail) {
+    super("old transaction not deleted");
+    this.created = created;
+  }
+}
+
+function useInvalidateTransactions() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+      // Saldos das contas mudam junto
+      queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+    ]);
+}
+
+export function useSaveTransaction() {
+  const invalidate = useInvalidateTransactions();
+  return useMutation({
+    mutationFn: async ({
+      original,
+      input,
+    }: {
+      original?: { type: TransactionType; id: string };
+      input: TransactionInput;
+    }) => {
+      if (!original) return createTransaction(input);
+      if (original.type === input.type) return updateTransaction(original.id, input);
+      const created = await createTransaction(input);
+      try {
+        await deleteTransaction(original.type, original.id);
+      } catch {
+        throw new OldNotDeletedError(created);
+      }
+      return created;
+    },
+    onSettled: invalidate,
+  });
+}
+
+export function useDeleteTransactions() {
+  const invalidate = useInvalidateTransactions();
+  return useMutation({
+    // Um por vez; os que falharem voltam no resultado
+    mutationFn: async (lines: { type: TransactionType; id: string; key: string }[]) => {
+      const failed: string[] = [];
+      for (const line of lines) {
+        try {
+          await deleteTransaction(line.type, line.id);
+        } catch {
+          failed.push(line.key);
+        }
+      }
+      return { deleted: lines.length - failed.length, failed };
+    },
+    onSettled: invalidate,
+  });
+}
+
+// Edição em lote: só o que foi preenchido muda; o resto de cada lançamento fica como está
+export interface BulkChanges {
+  categoryId?: string;
+  accountId?: string;
+  date?: string;
+}
+
+export interface BulkResult {
+  updated: number;
+  /** Compras mistas: a categoria fica nos itens, então não recebem categoria em lote */
+  skippedWithItems: number;
+  failed: number;
+}
+
+export function useBulkUpdate() {
+  const invalidate = useInvalidateTransactions();
+  return useMutation({
+    mutationFn: async ({ lines, changes }: { lines: TransactionLine[]; changes: BulkChanges }): Promise<BulkResult> => {
+      const result: BulkResult = { updated: 0, skippedWithItems: 0, failed: 0 };
+      for (const line of lines) {
+        if (changes.categoryId && line.itemCount > 0 && !changes.accountId && !changes.date) {
+          result.skippedWithItems++;
+          continue;
+        }
+        try {
+          const detail = await fetchDetail(line.type, line.id);
+          const keepsItems = detail.items.length > 0;
+          if (keepsItems && changes.categoryId) result.skippedWithItems++;
+          await updateTransaction(line.id, {
+            type: line.type,
+            accountId: changes.accountId ?? detail.accountId,
+            categoryId: keepsItems ? null : (changes.categoryId ?? detail.categoryId),
+            amount: detail.amount,
+            description: detail.description,
+            date: changes.date ?? detail.date,
+          });
+          result.updated++;
+        } catch {
+          result.failed++;
+        }
+      }
+      return result;
+    },
+    onSettled: invalidate,
   });
 }

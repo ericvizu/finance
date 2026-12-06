@@ -12,6 +12,9 @@ interface TransactionDaysProps {
   lines: TransactionLine[];
   items: Record<string, ExpenseItem[] | undefined>;
   categories: CategoryLookup;
+  selected: ReadonlySet<string>;
+  /** Clique escolhe só este lançamento (seleção múltipla só na tabela) */
+  onSelect: (key: string) => void;
   emptyText: string;
 }
 
@@ -31,7 +34,15 @@ const dayNet = (lines: TransactionLine[]) =>
   lines.reduce((sum, l) => sum + (l.type === "Expense" ? -l.amount : l.amount), 0);
 
 // Visualizações "Por dia" (cabeçalho com o saldo do dia) e "Linha do tempo" (bolinha com a cor da categoria)
-export function TransactionDays({ variant, lines, items, categories, emptyText }: TransactionDaysProps) {
+export function TransactionDays({
+  variant,
+  lines,
+  items,
+  categories,
+  selected,
+  onSelect,
+  emptyText,
+}: TransactionDaysProps) {
   if (lines.length === 0) return <div className={styles.empty}>{emptyText}</div>;
   const days = byDay(lines);
 
@@ -46,18 +57,22 @@ export function TransactionDays({ variant, lines, items, categories, emptyText }
             </div>
             <ul className={styles.tlItems}>
               {dayLines.map((line) => (
-                <li
-                  key={line.key}
-                  className={styles.tlItem}
-                  style={{ "--c": lineColor(line, items[line.id], categories) } as CSSProperties}
-                >
-                  <div>
-                    {line.description || <span className="muted">Sem descrição</span>}
-                    <div className={styles.meta}>
-                      {lineCategoryText(line, items[line.id], categories)} · {line.accountName}
+                <li key={line.key}>
+                  <button
+                    type="button"
+                    className={styles.tlItem}
+                    aria-pressed={selected.has(line.key)}
+                    onClick={() => onSelect(line.key)}
+                    style={{ "--c": lineColor(line, items[line.id], categories) } as CSSProperties}
+                  >
+                    <div>
+                      {line.description || <span className="muted">Sem descrição</span>}
+                      <div className={styles.meta}>
+                        {lineCategoryText(line, items[line.id], categories)} · {line.accountName}
+                      </div>
                     </div>
-                  </div>
-                  <SignedAmount line={line} />
+                    <SignedAmount line={line} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -81,16 +96,23 @@ export function TransactionDays({ variant, lines, items, categories, emptyText }
             </h3>
             <ul className={styles.dayRows}>
               {dayLines.map((line) => (
-                <li key={line.key} className={styles.dayRow}>
-                  <span className={styles.dayDesc}>
-                    {line.description || <span className="muted">Sem descrição</span>}
-                    {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}
-                  </span>
-                  <LineCategory line={line} items={items[line.id]} categories={categories} />
-                  <span className={styles.account}>{line.accountName}</span>
-                  <span className={styles.value}>
-                    <SignedAmount line={line} />
-                  </span>
+                <li key={line.key}>
+                  <button
+                    type="button"
+                    className={styles.dayRow}
+                    aria-pressed={selected.has(line.key)}
+                    onClick={() => onSelect(line.key)}
+                  >
+                    <span className={styles.dayDesc}>
+                      {line.description || <span className="muted">Sem descrição</span>}
+                      {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}
+                    </span>
+                    <LineCategory line={line} items={items[line.id]} categories={categories} />
+                    <span className={styles.account}>{line.accountName}</span>
+                    <span className={styles.value}>
+                      <SignedAmount line={line} />
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>

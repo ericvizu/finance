@@ -21,6 +21,8 @@ interface TransactionTableProps {
   categories: CategoryLookup;
   expanded: ReadonlySet<string>;
   onToggleExpanded: (key: string) => void;
+  selected: ReadonlySet<string>;
+  onSelectionChange: (keys: Set<string>) => void;
   emptyText: string;
 }
 
@@ -31,6 +33,8 @@ export function TransactionTable({
   categories,
   expanded,
   onToggleExpanded,
+  selected,
+  onSelectionChange,
   emptyText,
 }: TransactionTableProps) {
   const rows: TableRow[] = lines.flatMap((line) => [
@@ -44,7 +48,17 @@ export function TransactionTable({
   ]);
 
   return (
-    <DataTable aria-label="Lançamentos">
+    <DataTable
+      aria-label="Lançamentos"
+      selectionMode="multiple"
+      selectedKeys={selected}
+      onSelectionChange={(keys) =>
+        onSelectionChange(new Set(keys === "all" ? lines.map((l) => l.key) : [...keys].map(String)))
+      }
+      // Linhas de item não são escolhidas: a edição é do lançamento inteiro
+      disabledKeys={rows.filter((r) => r.kind === "item").map((r) => r.id)}
+      disabledBehavior="selection"
+    >
       <TableHeader>
         <Column>Data</Column>
         <Column isRowHeader>Descrição</Column>

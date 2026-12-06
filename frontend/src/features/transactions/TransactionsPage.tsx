@@ -6,12 +6,14 @@ import type { ComboOption } from "../../components/ui/ComboBox";
 import { ErrorState, LoadingState } from "../../components/ui/Feedback";
 import { Panel } from "../../components/ui/Panel";
 import { Select } from "../../components/ui/Select";
+import { SidePanelLayout } from "../../components/ui/SidePanel";
 import { errorMessage } from "../../lib/api/errors";
 import { isWholeMonth, periodLabel, shiftMonth } from "../../lib/date";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "./categoryLookup";
 import { TransactionFiltersBar } from "./TransactionFiltersBar";
 import { TransactionDays } from "./TransactionDays";
+import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
 import { TransactionTable } from "./TransactionTable";
 import { useExpenseItems, useTransactions, type TransactionFilters } from "./transactionsApi";
 import { ViewSwitcher } from "./ViewSwitcher";
@@ -31,10 +33,14 @@ export default function TransactionsPage() {
   // Compras mistas abertas na tabela (mostram os itens embaixo)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const items = useExpenseItems(transactions.data?.lines ?? []);
+  // Lançamentos escolhidos (chaves das linhas); só valem os que estão na página atual
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   function changeView(next: TransactionView) {
     setView(next);
     saveView(next);
+    // Fora da tabela não há seleção múltipla: fica só o primeiro
+    if (next !== "table" && selected.size > 1) setSelected(new Set([...selected].slice(0, 1)));
   }
 
   function toggleExpanded(key: string) {
@@ -67,6 +73,24 @@ export default function TransactionsPage() {
   const moveMonth = (delta: number) => update(shiftMonth(filters.from, delta));
 
   const data = transactions.data;
+  const lines = data?.lines ?? [];
+  const selectedLines = lines.filter((l) => selected.has(l.key));
+  const clearSelection = () => setSelected(new Set());
+  const select = (key: string) => setSelected(new Set([key]));
+  const shared = {
+    accountOptions,
+    categories,
+    multiSelectNote: view !== "table",
+    onClose: clearSelection,
+  };
+  let panel;
+  if (selectedLines.length === 1) {
+    panel = <EditPanel key={selectedLines[0].key} line={selectedLines[0]} onSelect={select} {...shared} />;
+  } else if (selectedLines.length > 1) {
+    panel = <BulkPanel key={selectedLines.map((l) => l.key).join()} lines={selectedLines} {...shared} />;
+  } else {
+    panel = <IdlePanel />;
+  }
   const totalPages = Math.max(1, data?.totalPages ?? 1);
   // Página que deixou de existir (ex.: depois de excluir): volta para a última
   const lastPage = data ? totalPages : null;
@@ -93,67 +117,74 @@ export default function TransactionsPage() {
           </div>
         }
       />
-      <Panel
-        title={periodLabel(filters.from, filters.to)}
-        subtitle={data && `${data.totalCount} ${data.totalCount === 1 ? "lançamento" : "lançamentos"}`}
-        actions={<ViewSwitcher value={view} onChange={changeView} />}
-      >
-        <TransactionFiltersBar
-          filters={filters}
-          accountOptions={accountOptions}
-          categoryOptions={categoryOptions}
-          hasFilters={hasFilters}
-          onChange={changeFilters}
-          onClear={clear}
-        />
-        {transactions.isPending ? (
-          <LoadingState />
-        ) : transactions.isError ? (
-          <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
-        ) : (
-          <>
-            {view === "table" ? (
-              <TransactionTable
-                lines={data?.lines ?? []}
-                items={items}
-                categories={categories}
-                expanded={expanded}
-                onToggleExpanded={toggleExpanded}
-                emptyText={emptyText}
-              />
-            ) : (
-              <TransactionDays
-                variant={view}
-                lines={data?.lines ?? []}
-                items={items}
-                categories={categories}
-                emptyText={emptyText}
-              />
-            )}
-            <footer className={styles.pager}>
-              <span>
-                Página <b className="num">{Math.min(page, totalPages)}</b> de <span className="num">{totalPages}</span>
-              </span>
-              <span className={styles.pagerActions}>
-                <div className={styles.pageSize}>
-                  <Select
-                    aria-label="Lançamentos por página"
-                    options={SIZE_OPTIONS}
-                    value={String(pageSize)}
-                    onChange={(value) => value && update({ pageSize: Number(value) })}
-                  />
-                </div>
-                <Button size="sm" isDisabled={page <= 1} onPress={() => setPage(page - 1)}>
-                  Anterior
-                </Button>
-                <Button size="sm" isDisabled={page >= totalPages} onPress={() => setPage(page + 1)}>
-                  Próxima
-                </Button>
-              </span>
-            </footer>
-          </>
-        )}
-      </Panel>
+      <SidePanelLayout panel={panel}>
+        <Panel
+          title={periodLabel(filters.from, filters.to)}
+          subtitle={data && `${data.totalCount} ${data.totalCount === 1 ? "lançamento" : "lançamentos"}`}
+          actions={<ViewSwitcher value={view} onChange={changeView} />}
+        >
+          <TransactionFiltersBar
+            filters={filters}
+            accountOptions={accountOptions}
+            categoryOptions={categoryOptions}
+            hasFilters={hasFilters}
+            onChange={changeFilters}
+            onClear={clear}
+          />
+          {transactions.isPending ? (
+            <LoadingState />
+          ) : transactions.isError ? (
+            <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
+          ) : (
+            <>
+              {view === "table" ? (
+                <TransactionTable
+                  lines={lines}
+                  items={items}
+                  categories={categories}
+                  expanded={expanded}
+                  onToggleExpanded={toggleExpanded}
+                  selected={selected}
+                  onSelectionChange={setSelected}
+                  emptyText={emptyText}
+                />
+              ) : (
+                <TransactionDays
+                  variant={view}
+                  lines={lines}
+                  items={items}
+                  categories={categories}
+                  selected={selected}
+                  onSelect={select}
+                  emptyText={emptyText}
+                />
+              )}
+              <footer className={styles.pager}>
+                <span>
+                  Página <b className="num">{Math.min(page, totalPages)}</b> de{" "}
+                  <span className="num">{totalPages}</span>
+                </span>
+                <span className={styles.pagerActions}>
+                  <div className={styles.pageSize}>
+                    <Select
+                      aria-label="Lançamentos por página"
+                      options={SIZE_OPTIONS}
+                      value={String(pageSize)}
+                      onChange={(value) => value && update({ pageSize: Number(value) })}
+                    />
+                  </div>
+                  <Button size="sm" isDisabled={page <= 1} onPress={() => setPage(page - 1)}>
+                    Anterior
+                  </Button>
+                  <Button size="sm" isDisabled={page >= totalPages} onPress={() => setPage(page + 1)}>
+                    Próxima
+                  </Button>
+                </span>
+              </footer>
+            </>
+          )}
+        </Panel>
+      </SidePanelLayout>
     </>
   );
 }
