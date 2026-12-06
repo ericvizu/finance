@@ -20,6 +20,8 @@ public class AppDbContext : DbContext
     public DbSet<CategoryAlias> CategoryAliases { get; set; }
     public DbSet<Income> Incomes { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<Payslip> Payslips { get; set; }
+    public DbSet<PayslipItem> PayslipItems { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -314,6 +316,97 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<Payslip>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Monetary values (Precision is mandatory for PostgreSQL to avoid truncation)
+            entity.Property(p => p.GrossAmount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            entity.Property(p => p.NetAmount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // One payslip per salary and month
+            entity.HasIndex(p => new { p.SalaryId, p.Year, p.Month })
+                .IsUnique();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(p => p.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Relationships
+            // Deleting a user removes their payslips
+            entity.HasOne(p => p.User)
+                .WithMany(u => u.Payslips)
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // A salary with payslips can't be deleted (NO ACTION, see Expense: deleting the user still works)
+            entity.HasOne(p => p.Salary)
+                .WithMany(s => s.Payslips)
+                .HasForeignKey(p => p.SalaryId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Same rule as incomes: an account used by payslips can't be deleted
+            entity.HasOne(p => p.Account)
+                .WithMany()
+                .HasForeignKey(p => p.AccountId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Optional category; deleting it keeps the payslip, just without category
+            entity.HasOne(p => p.Category)
+                .WithMany()
+                .HasForeignKey(p => p.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // The generated income belongs to a single payslip and is only changed through it
+            entity.HasIndex(p => p.IncomeId)
+                .IsUnique();
+
+            entity.HasOne(p => p.Income)
+                .WithOne()
+                .HasForeignKey<Payslip>(p => p.IncomeId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<PayslipItem>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Type stored as text ("Earning", "Deduction"...), like CategoryType
+            entity.Property(i => i.Type)
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasConversion<string>();
+
+            entity.Property(i => i.Description)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(i => i.Amount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // The lines belong to the payslip: deleting it (or taking a line out of the list) removes them
+            entity.HasOne(i => i.Payslip)
+                .WithMany(p => p.Items)
+                .HasForeignKey(i => i.PayslipId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // An advance that was already (partly) paid back can't be deleted (NO ACTION, see Expense)
+            entity.HasOne(i => i.Advance)
+                .WithMany(i => i.Repayments)
+                .HasForeignKey(i => i.AdvanceId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
         modelBuilder.Entity<RefreshToken>(entity =>
         {
