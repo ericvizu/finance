@@ -9,6 +9,8 @@ public interface IAccountRepository
     void Add(Account account);
     Task<bool> ExistsByNameAsync(string name, Guid userId);
     Task<bool> HasTransactionsAsync(Guid accountId);
+    Task<decimal> GetTotalIncomeAsync(Guid accountId);
+    Task<decimal> GetTotalExpenseAsync(Guid accountId);
     void Remove(Account account);
     
     Task<bool> SaveChangesAsync();

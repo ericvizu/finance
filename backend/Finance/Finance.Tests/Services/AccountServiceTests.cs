@@ -136,6 +136,34 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task GetBalanceAsync_ReturnsNull_WhenAccountNotFound()
+    {
+        var id = Guid.NewGuid();
+        _repository.GetByIdAsync(id, _userId).Returns((Account?)null);
+
+        var result = await _service.GetBalanceAsync(id, _userId);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetBalanceAsync_AddsIncomesAndSubtractsExpensesFromInitialBalance()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", InitialBalance = 1000m };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.GetTotalIncomeAsync(account.Id).Returns(3500m);
+        _repository.GetTotalExpenseAsync(account.Id).Returns(1250.50m);
+
+        var result = await _service.GetBalanceAsync(account.Id, _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(1000m, result.InitialBalance);
+        Assert.Equal(3500m, result.TotalIncome);
+        Assert.Equal(1250.50m, result.TotalExpense);
+        Assert.Equal(3249.50m, result.Balance);
+    }
+
+    [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenAccountNotFound()
     {
         var id = Guid.NewGuid();

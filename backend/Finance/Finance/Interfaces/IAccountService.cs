@@ -9,4 +9,5 @@ public interface IAccountService
     Task<AccountResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<AccountResponse?> UpdateByIdAsync(Guid id, UpdateAccountRequest request, Guid userId);
     Task<bool> DeleteByIdAsync(Guid id, Guid userId); 
+    Task<AccountBalanceResponse?> GetBalanceAsync(Guid id, Guid userId);
 }

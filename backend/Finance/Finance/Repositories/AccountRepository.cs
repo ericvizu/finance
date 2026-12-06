@@ -45,6 +45,21 @@ public class AccountRepository : IAccountRepository
             || await _context.Incomes.AnyAsync(i => i.AccountId == accountId);
     }
 
+    // Sums are calculated by the database (empty sets return 0)
+    public async Task<decimal> GetTotalIncomeAsync(Guid accountId)
+    {
+        return await _context.Incomes
+            .Where(i => i.AccountId == accountId)
+            .SumAsync(i => i.Amount);
+    }
+
+    public async Task<decimal> GetTotalExpenseAsync(Guid accountId)
+    {
+        return await _context.Expenses
+            .Where(e => e.AccountId == accountId)
+            .SumAsync(e => e.Amount);
+    }
+
     public void Remove(Account account)
     {
         _context.Accounts.Remove(account);

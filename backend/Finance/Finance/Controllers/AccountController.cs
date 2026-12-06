@@ -49,6 +49,18 @@ public class AccountController : BaseApiController
         return Ok(result);
     }
 
+    // Current balance: initial balance + incomes - expenses
+    [HttpGet("{id:guid}/balance")]
+    public async Task<ActionResult<AccountBalanceResponse>> GetBalance(Guid id)
+    {
+        var result = await _accountService.GetBalanceAsync(id, GetUserId());
+        if (result == null)
+        {
+            return NotFound();
+        }
+        return Ok(result);
+    }
+
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<AccountResponse>> Update(Guid id, [FromBody] UpdateAccountRequest request)
     {

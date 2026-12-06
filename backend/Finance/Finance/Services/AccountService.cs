@@ -91,6 +91,25 @@ public class AccountService : IAccountService
         return true;
     }
 
+    public async Task<AccountBalanceResponse?> GetBalanceAsync(Guid id, Guid userId)
+    {
+        var account = await _repository.GetByIdAsync(id, userId);
+        if (account == null)
+        {
+            return null;
+        }
+
+        var totalIncome = await _repository.GetTotalIncomeAsync(id);
+        var totalExpense = await _repository.GetTotalExpenseAsync(id);
+
+        return new AccountBalanceResponse(
+            account.Id,
+            account.InitialBalance,
+            totalIncome,
+            totalExpense,
+            account.InitialBalance + totalIncome - totalExpense);
+    }
+
     private static AccountResponse MapToResponse(Account account)
     {
         return new AccountResponse(account.Id, account.Name, account.InitialBalance, account.CreatedAt);
