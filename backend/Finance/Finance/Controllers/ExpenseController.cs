@@ -53,7 +53,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpGet("account/{accountId:guid}")]
-    public async Task<IActionResult> GetAllByAAccount([FromRoute] Guid accountId)
+    public async Task<IActionResult> GetAllByAccount([FromRoute] Guid accountId)
     {
         var userId = GetUserId();
         var result = await _expenseService.GetAllByAccountAsync(accountId, userId);
