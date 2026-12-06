@@ -131,7 +131,15 @@ public class Program
                 
         // Builds the application
         var app = builder.Build();
-        
+
+        // In the container (Database__MigrateOnStartup=true) the database is created/updated on startup;
+        // locally it stays off and migrations keep running with "dotnet ef database update"
+        if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        {
+            using var scope = app.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+        }
+
         // --- HTTP REQUEST PIPELINE ---
         // Catches exceptions from everything registered after it and runs GlobalExceptionHandler
         app.UseExceptionHandler();
