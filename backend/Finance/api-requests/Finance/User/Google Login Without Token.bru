@@ -1,0 +1,25 @@
+meta {
+  name: Google Login Without Token
+  type: http
+  seq: 9
+  tags: [
+    User
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/User/google
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("google login without the id token is rejected (400)", function () {
+    expect(res.status).to.equal(400);
+    expect(res.body.errors.IdToken.length).to.equal(1);
+  });
+}

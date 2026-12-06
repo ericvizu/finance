@@ -1,0 +1,36 @@
+meta {
+  name: Google Login Invalid Token
+  type: http
+  seq: 10
+  tags: [
+    User
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/User/google
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "idToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6InRlc3RlIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJlbWFpbCI6ImJydW5vQHRlc3QubG9jYWwiLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZXhwIjoxfQ.YXNzaW5hdHVyYS1mYWxzYQ"
+  }
+}
+
+tests {
+  // A token not signed by Google (here: fake signature, expired) never signs anyone in.
+  // 401 when Google:ClientId is configured; 503 when it isn't (Google login turned off)
+  test("google login with an invalid token is rejected (401 or 503)", function () {
+    expect([401, 503].includes(res.status)).to.equal(true);
+  });
+}
+
+docs {
+  The happy path needs a real ID token from Google, so it can't run here. To try it by hand:
+  1. Create an OAuth Client ID (Web application) in Google Cloud Console and set it on the API:
+     dotnet user-secrets set "Google:ClientId" "<client-id>.apps.googleusercontent.com" (or GOOGLE_CLIENT_ID in .env for Docker).
+  2. Get an ID token for that client (e.g. the "Sign in with Google" button of the frontend, F17, or the OAuth 2.0 Playground with your own client).
+  3. Send it here as idToken: 200 with accessToken + refreshToken cookie; the first sign in creates the user.
+}
