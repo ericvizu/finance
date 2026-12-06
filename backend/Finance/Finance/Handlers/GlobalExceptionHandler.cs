@@ -46,6 +46,7 @@ public class GlobalExceptionHandler : IExceptionHandler
     {
         NotFoundException => (StatusCodes.Status404NotFound, "Resource not found.", exception.Message),
         ConflictException => (StatusCodes.Status409Conflict, "Conflict.", exception.Message),
+        UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized.", exception.Message),
         _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
     };
 }
