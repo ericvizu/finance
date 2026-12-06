@@ -16,6 +16,9 @@ public record CreateExpenseRequest(
     [StringLength(255, ErrorMessage = "Description cannot exceed 255 characters.")]
     string Description,
 
-    // Optional: must be one of the user's categories of type Expense
-    Guid? CategoryId = null
+    // Optional: must be one of the user's categories of type Expense. Leave empty when using items
+    Guid? CategoryId = null,
+
+    // Optional split of a mixed purchase: 2 to 20 items that add up exactly to the amount
+    IReadOnlyList<ExpenseItemRequest>? Items = null
 );

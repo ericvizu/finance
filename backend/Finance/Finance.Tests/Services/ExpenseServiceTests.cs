@@ -193,6 +193,131 @@ public class ExpenseServiceTests
         _expenseRepository.DidNotReceive().Remove(Arg.Any<Expense>());
     }
 
+    // Mixed purchase: Monster (energético) + pão de queijo in one charge
+    private Category NewExpenseCategory(string name)
+    {
+        var category = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = name, Type = CategoryType.Expense };
+        _categoryRepository.GetByIdAsync(category.Id, _userId).Returns(category);
+        return category;
+    }
+
+    private List<ExpenseItemRequest> MixedItems(decimal first = 11.99m, decimal second = 8.50m) =>
+    [
+        new(NewExpenseCategory("Energético").Id, first, "Monster"),
+        new(NewExpenseCategory("Pão de queijo").Id, second)
+    ];
+
+    [Fact]
+    public async Task CreateAsync_SavesItems_WhenTheyAddUpToTheAmount()
+    {
+        var request = new CreateExpenseRequest(_account.Id, 20.49m, new DateOnly(2026, 6, 1), "Posto", null, MixedItems());
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Null(result.CategoryId);
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal("Monster", result.Items[0].Description);
+        Assert.Null(result.Items[1].Description);
+        _expenseRepository.Received(1).Add(Arg.Is<Expense>(e => e.Items.Count == 2 && e.Items.Sum(i => i.Amount) == 20.49m));
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenItemsDoNotAddUpToTheAmount()
+    {
+        var request = new CreateExpenseRequest(_account.Id, 25m, new DateOnly(2026, 6, 1), "Posto", null, MixedItems());
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Equal("Items must add up to the expense amount (25.00); they add up to 20.49.", ex.Message);
+        _expenseRepository.DidNotReceive().Add(Arg.Any<Expense>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenExpenseHasCategoryAndItems()
+    {
+        var request = new CreateExpenseRequest(_account.Id, 20.49m, new DateOnly(2026, 6, 1), "Posto", _expenseCategory.Id, MixedItems());
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Contains("each item has one", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenThereIsOnlyOneItem()
+    {
+        var items = new List<ExpenseItemRequest> { new(_expenseCategory.Id, 20m) };
+        var request = new CreateExpenseRequest(_account.Id, 20m, new DateOnly(2026, 6, 1), "Posto", null, items);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenAnItemCategoryIsOfTypeIncome()
+    {
+        var items = new List<ExpenseItemRequest> { new(_expenseCategory.Id, 10m), new(_incomeCategory.Id, 10m) };
+        var request = new CreateExpenseRequest(_account.Id, 20m, new DateOnly(2026, 6, 1), "Posto", null, items);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Contains("Expense", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_KeepsItems_WhenNotInformed()
+    {
+        var expense = NewExpense();
+        expense.Items.Add(new ExpenseItem { Amount = 12m, CategoryId = _expenseCategory.Id });
+        expense.Items.Add(new ExpenseItem { Amount = 8m, CategoryId = _expenseCategory.Id });
+        var request = new UpdateExpenseRequest(_account.Id, 20m, new DateOnly(2026, 6, 2), "Posto");
+
+        var result = await _service.UpdateByIdAsync(expense.Id, request, _userId);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal("Posto", expense.Description);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_Throws_WhenKeptItemsNoLongerMatchTheAmount()
+    {
+        var expense = NewExpense();
+        expense.Items.Add(new ExpenseItem { Amount = 12m, CategoryId = _expenseCategory.Id });
+        expense.Items.Add(new ExpenseItem { Amount = 8m, CategoryId = _expenseCategory.Id });
+        var request = new UpdateExpenseRequest(_account.Id, 30m, new DateOnly(2026, 6, 1), "Posto");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateByIdAsync(expense.Id, request, _userId));
+
+        Assert.Equal(20m, expense.Amount);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ReplacesItems_WhenInformed()
+    {
+        var expense = NewExpense();
+        expense.Items.Add(new ExpenseItem { Amount = 20m, CategoryId = _expenseCategory.Id });
+        var request = new UpdateExpenseRequest(_account.Id, 20.49m, new DateOnly(2026, 6, 1), "Posto", null, MixedItems());
+
+        var result = await _service.UpdateByIdAsync(expense.Id, request, _userId);
+
+        Assert.Equal(2, expense.Items.Count);
+        Assert.Equal(20.49m, result.Items.Sum(i => i.Amount));
+        _expenseRepository.Received(1).AddItems(Arg.Is<IEnumerable<ExpenseItem>>(items => items.Count() == 2));
+        Assert.Equal("Monster", result.Items[0].Description);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_RemovesItems_WhenEmptyListIsSent()
+    {
+        var expense = NewExpense();
+        expense.Items.Add(new ExpenseItem { Amount = 12m, CategoryId = _expenseCategory.Id });
+        expense.Items.Add(new ExpenseItem { Amount = 8m, CategoryId = _expenseCategory.Id });
+        var request = new UpdateExpenseRequest(_account.Id, 20m, new DateOnly(2026, 6, 1), "Mercado", _expenseCategory.Id, []);
+
+        var result = await _service.UpdateByIdAsync(expense.Id, request, _userId);
+
+        Assert.Empty(expense.Items);
+        Assert.Equal(_expenseCategory.Id, result.CategoryId);
+    }
+
     private Expense NewExpense()
     {
         var expense = new Expense

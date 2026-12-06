@@ -17,7 +17,9 @@ public class ExpenseRepository : IExpenseRepository
 
     public async Task<Expense?> GetByIdAsync(Guid id, Guid userId)
     {
-        return await _context.Expenses.FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId);
+        return await _context.Expenses
+            .Include(e => e.Items)
+            .FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId);
     }
 
     // Each filter is applied only when informed; returns one page plus the total of matching rows
@@ -26,6 +28,7 @@ public class ExpenseRepository : IExpenseRepository
     {
         var query = _context.Expenses
             .AsNoTracking()
+            .Include(e => e.Items)
             .Where(e => e.UserId == userId);
 
         if (filter.From.HasValue)
@@ -34,8 +37,10 @@ public class ExpenseRepository : IExpenseRepository
             query = query.Where(e => e.Date <= filter.To.Value);
         if (filter.AccountId.HasValue)
             query = query.Where(e => e.AccountId == filter.AccountId.Value);
+        // The category of a mixed purchase is in its items
         if (filter.CategoryId.HasValue)
-            query = query.Where(e => e.CategoryId == filter.CategoryId.Value);
+            query = query.Where(e => e.CategoryId == filter.CategoryId.Value
+                || e.Items.Any(i => i.CategoryId == filter.CategoryId.Value));
 
         var totalCount = await query.CountAsync();
 
@@ -55,6 +60,7 @@ public class ExpenseRepository : IExpenseRepository
     {
         return await _context.Expenses
             .AsNoTracking()
+            .Include(e => e.Items)
             .Where(e => e.UserId == userId && e.AccountId == accountId)
             .OrderByDescending(e => e.Date)
             .ToListAsync();
@@ -68,6 +74,13 @@ public class ExpenseRepository : IExpenseRepository
     public void Remove(Expense expense)
     {
         _context.Expenses.Remove(expense);
+    }
+
+    public void AddItems(IEnumerable<ExpenseItem> items)
+    {
+        // A key set by hand on a tracked expense's new item would make EF Core assume the row exists
+        // (UPDATE instead of INSERT); marking them as Added avoids that
+        _context.ExpenseItems.AddRange(items);
     }
 
     public async Task<bool> SaveChangesAsync()

@@ -20,7 +20,7 @@ public class TransactionRepository : ITransactionRepository
     public async Task<(IReadOnlyList<TransactionResponse> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId, TransactionListFilter filter, int page, int pageSize)
     {
-        var query = Rows(userId, filter.Type);
+        var query = Rows(userId, filter.Type, filter.CategoryId);
 
         if (filter.From.HasValue)
             query = query.Where(t => t.Date >= filter.From.Value);
@@ -28,9 +28,6 @@ public class TransactionRepository : ITransactionRepository
             query = query.Where(t => t.Date <= filter.To.Value);
         if (filter.AccountId.HasValue)
             query = query.Where(t => t.AccountId == filter.AccountId.Value);
-        // A group also brings the transactions of its subcategories
-        if (filter.CategoryId.HasValue)
-            query = query.Where(t => t.CategoryId == filter.CategoryId.Value || t.CategoryParentId == filter.CategoryId.Value);
 
         var totalCount = await query.CountAsync();
 
@@ -43,18 +40,34 @@ public class TransactionRepository : ITransactionRepository
             .Take(pageSize)
             .Select(t => new TransactionResponse(
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
-                t.Amount, t.Description, t.Date, t.CreatedAt))
+                t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount))
             .ToListAsync();
 
         return (items, totalCount);
     }
 
-    // Both kinds in the same shape; only the kind asked for when a type is informed
-    private IQueryable<TransactionRow> Rows(Guid userId, TransactionType? type)
+    // Both kinds in the same shape; only the kind asked for when a type is informed.
+    // The category filter goes on each side (before the union): a group also brings its subcategories,
+    // and an expense matches when one of its items is in the category
+    private IQueryable<TransactionRow> Rows(Guid userId, TransactionType? type, Guid? categoryId)
     {
-        var expenses = _context.Expenses
+        var expenseQuery = _context.Expenses
             .AsNoTracking()
-            .Where(e => e.UserId == userId)
+            .Where(e => e.UserId == userId);
+        var incomeQuery = _context.Incomes
+            .AsNoTracking()
+            .Where(i => i.UserId == userId);
+
+        if (categoryId.HasValue)
+        {
+            var id = categoryId.Value;
+            expenseQuery = expenseQuery.Where(e =>
+                e.CategoryId == id || e.Category!.ParentId == id
+                || e.Items.Any(item => item.CategoryId == id || item.Category!.ParentId == id));
+            incomeQuery = incomeQuery.Where(i => i.CategoryId == id || i.Category!.ParentId == id);
+        }
+
+        var expenses = expenseQuery
             .Select(e => new TransactionRow
             {
                 Id = e.Id,
@@ -63,16 +76,14 @@ public class TransactionRepository : ITransactionRepository
                 AccountName = e.Account.Name,
                 CategoryId = e.CategoryId,
                 CategoryName = e.Category != null ? e.Category.Name : null,
-                CategoryParentId = e.Category != null ? e.Category.ParentId : null,
                 Amount = e.Amount,
                 Description = e.Description,
                 Date = e.Date,
-                CreatedAt = e.CreatedAt
+                CreatedAt = e.CreatedAt,
+                ItemCount = e.Items.Count()
             });
 
-        var incomes = _context.Incomes
-            .AsNoTracking()
-            .Where(i => i.UserId == userId)
+        var incomes = incomeQuery
             .Select(i => new TransactionRow
             {
                 Id = i.Id,
@@ -81,11 +92,11 @@ public class TransactionRepository : ITransactionRepository
                 AccountName = i.Account.Name,
                 CategoryId = i.CategoryId,
                 CategoryName = i.Category != null ? i.Category.Name : null,
-                CategoryParentId = i.Category != null ? i.Category.ParentId : null,
                 Amount = i.Amount,
                 Description = i.Description,
                 Date = i.Date,
-                CreatedAt = i.CreatedAt
+                CreatedAt = i.CreatedAt,
+                ItemCount = 0
             });
 
         return type switch
@@ -96,7 +107,7 @@ public class TransactionRepository : ITransactionRepository
         };
     }
 
-    // Shape shared by both sides of the union (with the category's group, used by the category filter)
+    // Shape shared by both sides of the union
     private sealed class TransactionRow
     {
         public Guid Id { get; init; }
@@ -105,10 +116,10 @@ public class TransactionRepository : ITransactionRepository
         public string AccountName { get; init; } = string.Empty;
         public Guid? CategoryId { get; init; }
         public string? CategoryName { get; init; }
-        public Guid? CategoryParentId { get; init; }
         public decimal Amount { get; init; }
         public string Description { get; init; } = string.Empty;
         public DateOnly Date { get; init; }
         public DateTime CreatedAt { get; init; }
+        public int ItemCount { get; init; }
     }
 }

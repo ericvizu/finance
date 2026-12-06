@@ -19,7 +19,7 @@ public class TransactionServiceTests
     }
 
     private static TransactionResponse Line(TransactionType type, decimal amount) =>
-        new(Guid.NewGuid(), type, Guid.NewGuid(), "Nubank", null, null, amount, "Teste", new DateOnly(2026, 6, 5), DateTime.UtcNow);
+        new(Guid.NewGuid(), type, Guid.NewGuid(), "Nubank", null, null, amount, "Teste", new DateOnly(2026, 6, 5), DateTime.UtcNow, 0);
 
     [Fact]
     public async Task GetAllByUserIdAsync_Throws_WhenFromIsLaterThanTo()

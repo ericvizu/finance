@@ -16,6 +16,10 @@ public record UpdateExpenseRequest(
     [StringLength(255, ErrorMessage = "Description cannot exceed 255 characters.")]
     string Description,
 
-    // Optional: must be one of the user's categories of type Expense
-    Guid? CategoryId = null
+    // Optional: must be one of the user's categories of type Expense. Leave empty when the expense has items
+    Guid? CategoryId = null,
+
+    // Replaces the items ([] removes them all); when null, the current items are kept
+    // (and must still add up to the amount)
+    IReadOnlyList<ExpenseItemRequest>? Items = null
 );

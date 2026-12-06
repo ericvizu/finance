@@ -11,6 +11,8 @@ public interface IExpenseRepository
     Task<IEnumerable<Expense>> GetByAccountIdAsync(Guid accountId, Guid userId);
     void Add(Expense expense);
     void Remove(Expense expense);
+    // Items with their ids already set, added to an expense that is already saved
+    void AddItems(IEnumerable<ExpenseItem> items);
     
     Task<bool> SaveChangesAsync();
 }

@@ -14,5 +14,6 @@ public record TransactionResponse(
     decimal Amount, // always positive; the type says whether it goes out or comes in
     string Description,
     DateOnly Date,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    int ItemCount // items of a mixed purchase (0 for regular expenses and incomes); the categories are in the items
 );

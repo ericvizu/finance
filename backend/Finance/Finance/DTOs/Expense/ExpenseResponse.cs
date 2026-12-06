@@ -7,5 +7,6 @@ public record ExpenseResponse(
     decimal Amount,
     string Description,
     DateOnly Date,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    IReadOnlyList<ExpenseItemResponse> Items // empty for a regular expense
 );
