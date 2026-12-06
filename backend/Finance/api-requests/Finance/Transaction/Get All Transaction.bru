@@ -1,0 +1,75 @@
+meta {
+  name: Get All Transaction
+  type: http
+  seq: 1
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction?page=1&pageSize=100
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  pageSize: 100
+}
+
+script:pre-request {
+  // The Expense and Income folders delete what they created, so this folder creates its own
+  // expense and income (removed at the end by "Delete Transaction Test Data")
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const expense = await axios.post(baseUrl + "/api/Expense", {
+    accountId: bru.getGlobalEnvVar("idAccount"),
+    categoryId: bru.getGlobalEnvVar("idCategory"),
+    amount: 45.9,
+    date: "2026-07-08",
+    description: "Lanche"
+  }, headers);
+  const income = await axios.post(baseUrl + "/api/Income", {
+    accountId: bru.getGlobalEnvVar("idAccount"),
+    categoryId: bru.getGlobalEnvVar("idIncomeCategory"),
+    amount: 150,
+    date: "2026-07-09",
+    description: "Reembolso"
+  }, headers);
+  bru.setGlobalEnvVar("idTransactionExpense", expense.data.id);
+  bru.setGlobalEnvVar("idTransactionIncome", income.data.id);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list has the expense and the income, each with its type", function () {
+    const expense = res.body.items.find(item => item.id === bru.getGlobalEnvVar("idTransactionExpense"));
+    const income = res.body.items.find(item => item.id === bru.getGlobalEnvVar("idTransactionIncome"));
+    expect(expense.type).to.equal("Expense");
+    expect(income.type).to.equal("Income");
+    expect(expense.amount).to.equal(45.9);
+  });
+
+  test("lines bring the account and category names", function () {
+    const expense = res.body.items.find(item => item.id === bru.getGlobalEnvVar("idTransactionExpense"));
+    expect(expense.accountName).to.be.a("string");
+    expect(expense.categoryName).to.be.a("string");
+  });
+
+  test("newest first", function () {
+    const dates = res.body.items.map(item => item.date);
+    const sorted = [...dates].sort().reverse();
+    expect(dates.join()).to.equal(sorted.join());
+  });
+
+  test("returns pagination info", function () {
+    expect(res.body.page).to.equal(1);
+    expect(res.body.pageSize).to.equal(100);
+    expect(res.body.totalCount).to.be.a("number");
+  });
+}

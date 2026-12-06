@@ -1,0 +1,36 @@
+meta {
+  name: Delete Transaction Test Data
+  type: http
+  seq: 6
+  tags: [
+    Transaction
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Expense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransactionExpense}}
+}
+
+docs {
+  Removes what "Get All Transaction" created: the expense here and the income in the script below.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  await axios.delete(baseUrl + "/api/Income/" + bru.getGlobalEnvVar("idTransactionIncome"), {
+    headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") }
+  });
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

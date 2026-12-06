@@ -1,0 +1,35 @@
+meta {
+  name: Filter Transaction by Type
+  type: http
+  seq: 2
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction?type=Income&pageSize=100
+  body: none
+  auth: inherit
+}
+
+params:query {
+  type: Income
+  pageSize: 100
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("only incomes", function () {
+    expect(res.body.items.every(item => item.type === "Income")).to.equal(true);
+  });
+
+  test("has the income and not the expense", function () {
+    const ids = res.body.items.map(item => item.id);
+    expect(ids.includes(bru.getGlobalEnvVar("idTransactionIncome"))).to.equal(true);
+    expect(ids.includes(bru.getGlobalEnvVar("idTransactionExpense"))).to.equal(false);
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Filter Transaction by Category Group
+  type: http
+  seq: 3
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction?categoryId={{idCategoryGroup}}&from=2026-07-01&to=2026-07-31
+  body: none
+  auth: inherit
+}
+
+params:query {
+  categoryId: {{idCategoryGroup}}
+  from: 2026-07-01
+  to: 2026-07-31
+}
+
+docs {
+  The expense is in {{idCategory}}, a subcategory of {{idCategoryGroup}}: filtering by the group brings it too.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("group brings the expense of its subcategory", function () {
+    const expense = res.body.items.find(item => item.id === bru.getGlobalEnvVar("idTransactionExpense"));
+    expect(expense.categoryId).to.equal(bru.getGlobalEnvVar("idCategory"));
+  });
+
+  test("leaves out the income of another category", function () {
+    expect(res.body.items.some(item => item.id === bru.getGlobalEnvVar("idTransactionIncome"))).to.equal(false);
+  });
+
+  test("every item is in the period", function () {
+    expect(res.body.items.every(item => item.date >= "2026-07-01" && item.date <= "2026-07-31")).to.equal(true);
+  });
+}
