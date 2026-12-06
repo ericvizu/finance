@@ -1,3 +1,4 @@
+using Finance.DTOs.Common;
 using Finance.DTOs.Income;
 using Finance.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -25,10 +26,11 @@ public class IncomeController : BaseApiController
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    // Optional filters: ?from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<IncomeResponse>>> GetAll()
+    public async Task<ActionResult<IEnumerable<IncomeResponse>>> GetAll([FromQuery] TransactionFilter filter)
     {
-        var result = await _incomeService.GetAllByUserIdAsync(GetUserId());
+        var result = await _incomeService.GetAllByUserIdAsync(GetUserId(), filter);
         return Ok(result);
     }
 

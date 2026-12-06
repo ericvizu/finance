@@ -1,3 +1,4 @@
+using Finance.DTOs.Common;
 using Finance.DTOs.Income;
 using Finance.Entities;
 using Finance.Enums;
@@ -93,6 +94,26 @@ public class IncomeServiceTests
         Assert.Equal(_incomeCategory.Id, income.CategoryId);
         Assert.Equal("Freela (editado)", income.Description);
         Assert.NotNull(income.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task GetAllByUserIdAsync_Throws_WhenFromIsLaterThanTo()
+    {
+        var filter = new TransactionFilter { From = new DateOnly(2026, 2, 1), To = new DateOnly(2026, 1, 1) };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetAllByUserIdAsync(_userId, filter));
+
+        await _incomeRepository.DidNotReceive().GetAllByUserIdAsync(Arg.Any<Guid>(), Arg.Any<TransactionFilter>());
+    }
+
+    [Fact]
+    public async Task GetAllByUserIdAsync_PassesFilterToRepository()
+    {
+        var filter = new TransactionFilter { From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 1, 31), AccountId = _account.Id };
+
+        await _service.GetAllByUserIdAsync(_userId, filter);
+
+        await _incomeRepository.Received(1).GetAllByUserIdAsync(_userId, filter);
     }
 
     [Fact]

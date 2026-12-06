@@ -1,4 +1,5 @@
-﻿using Finance.DTOs.Expense;
+using Finance.DTOs.Common;
+using Finance.DTOs.Expense;
 using Finance.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,11 +28,12 @@ public class ExpenseController : BaseApiController
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
+    // Optional filters: ?from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] TransactionFilter filter)
     {
         var userId = GetUserId();
-        var result = await _expenseService.GetAllByUserIdAsync(userId);
+        var result = await _expenseService.GetAllByUserIdAsync(userId, filter);
         return Ok(result);
     }
 

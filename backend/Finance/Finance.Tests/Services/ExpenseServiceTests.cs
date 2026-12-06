@@ -1,3 +1,4 @@
+using Finance.DTOs.Common;
 using Finance.DTOs.Expense;
 using Finance.Entities;
 using Finance.Enums;
@@ -135,6 +136,26 @@ public class ExpenseServiceTests
         Assert.NotNull(expense.UpdatedAt);
         // Same account: no need to check ownership again
         await _accountRepository.DidNotReceive().GetByIdAsync(_account.Id, _userId);
+    }
+
+    [Fact]
+    public async Task GetAllByUserIdAsync_Throws_WhenFromIsLaterThanTo()
+    {
+        var filter = new TransactionFilter { From = new DateOnly(2026, 2, 1), To = new DateOnly(2026, 1, 1) };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetAllByUserIdAsync(_userId, filter));
+
+        await _expenseRepository.DidNotReceive().GetAllByUserIdAsync(Arg.Any<Guid>(), Arg.Any<TransactionFilter>());
+    }
+
+    [Fact]
+    public async Task GetAllByUserIdAsync_PassesFilterToRepository()
+    {
+        var filter = new TransactionFilter { From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 1, 31), AccountId = _account.Id };
+
+        await _service.GetAllByUserIdAsync(_userId, filter);
+
+        await _expenseRepository.Received(1).GetAllByUserIdAsync(_userId, filter);
     }
 
     [Fact]

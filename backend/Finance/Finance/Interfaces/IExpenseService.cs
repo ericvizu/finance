@@ -1,11 +1,12 @@
-﻿using Finance.DTOs.Expense;
+using Finance.DTOs.Common;
+using Finance.DTOs.Expense;
 
 namespace Finance.Interfaces;
 
 public interface IExpenseService
 {
     Task<ExpenseResponse> CreateAsync(CreateExpenseRequest request, Guid userId);
-    Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId);
+    Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter);
     Task<ExpenseResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<IEnumerable<ExpenseResponse>> GetAllByAccountAsync(Guid accountId, Guid userId);
     Task<ExpenseResponse> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId);

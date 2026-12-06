@@ -1,4 +1,5 @@
-﻿using Finance.Data;
+using Finance.DTOs.Common;
+using Finance.Data;
 using Finance.Entities;
 using Finance.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -19,11 +20,23 @@ public class ExpenseRepository : IExpenseRepository
         return await _context.Expenses.FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId);
     }
 
-    public async Task<IEnumerable<Expense>> GetAllByUserIdAsync(Guid userId)
+    // Each filter is applied only when informed
+    public async Task<IEnumerable<Expense>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
     {
-        return await _context.Expenses
-            .AsNoTracking() 
-            .Where(e => e.UserId == userId)
+        var query = _context.Expenses
+            .AsNoTracking()
+            .Where(e => e.UserId == userId);
+
+        if (filter.From.HasValue)
+            query = query.Where(e => e.Date >= filter.From.Value);
+        if (filter.To.HasValue)
+            query = query.Where(e => e.Date <= filter.To.Value);
+        if (filter.AccountId.HasValue)
+            query = query.Where(e => e.AccountId == filter.AccountId.Value);
+        if (filter.CategoryId.HasValue)
+            query = query.Where(e => e.CategoryId == filter.CategoryId.Value);
+
+        return await query
             .OrderByDescending(e => e.Date)
             .ToListAsync();
     }

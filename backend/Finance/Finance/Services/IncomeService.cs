@@ -1,3 +1,4 @@
+using Finance.DTOs.Common;
 using Finance.DTOs.Income;
 using Finance.Entities;
 using Finance.Enums;
@@ -45,9 +46,10 @@ public class IncomeService : IIncomeService
         return MapToResponse(income);
     }
 
-    public async Task<IEnumerable<IncomeResponse>> GetAllByUserIdAsync(Guid userId)
+    public async Task<IEnumerable<IncomeResponse>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
     {
-        var incomes = await _incomeRepository.GetAllByUserIdAsync(userId);
+        filter.Validate();
+        var incomes = await _incomeRepository.GetAllByUserIdAsync(userId, filter);
         return incomes.Select(MapToResponse);
     }
 

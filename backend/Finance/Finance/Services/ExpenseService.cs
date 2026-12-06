@@ -1,4 +1,5 @@
-﻿using Finance.DTOs.Expense;
+using Finance.DTOs.Common;
+using Finance.DTOs.Expense;
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Exceptions;
@@ -45,9 +46,10 @@ public class ExpenseService : IExpenseService
         return MapToResponse(expense);
     }
 
-    public async Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId)
+    public async Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
     {
-        var expenses = await _expenseRepository.GetAllByUserIdAsync(userId);
+        filter.Validate();
+        var expenses = await _expenseRepository.GetAllByUserIdAsync(userId, filter);
         return expenses.Select(MapToResponse);
     }
 
