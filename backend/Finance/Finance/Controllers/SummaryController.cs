@@ -1,0 +1,29 @@
+using Finance.DTOs.Summary;
+using Finance.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Finance.Controllers;
+
+// Totals for the Month screen (and, later, the Year screen); read only
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class SummaryController : BaseApiController
+{
+    private readonly ISummaryService _summaryService;
+
+    public SummaryController(ISummaryService summaryService)
+    {
+        _summaryService = summaryService;
+    }
+
+    // GET api/summary/monthly?year=2026&month=12 -> income, expenses and what is left of the month,
+    // with totals by account and by category. Missing or invalid year/month -> 400
+    [HttpGet("monthly")]
+    public async Task<ActionResult<MonthlySummaryResponse>> GetMonthly([FromQuery] MonthlySummaryQuery query)
+    {
+        var result = await _summaryService.GetMonthlyAsync(GetUserId(), query.Year, query.Month);
+        return Ok(result);
+    }
+}
