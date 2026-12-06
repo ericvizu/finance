@@ -98,6 +98,39 @@ namespace Finance.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Finance.Entities.CategoryAlias", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<string>("Alias")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId", "Alias")
+                        .IsUnique();
+
+                    b.ToTable("CategoryAliases");
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -341,6 +374,23 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.CategoryAlias", b =>
+                {
+                    b.HasOne("Finance.Entities.Category", "Category")
+                        .WithMany("Aliases")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -413,6 +463,11 @@ namespace Finance.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Finance.Entities.Category", b =>
+                {
+                    b.Navigation("Aliases");
                 });
 
             modelBuilder.Entity("Finance.Entities.User", b =>
