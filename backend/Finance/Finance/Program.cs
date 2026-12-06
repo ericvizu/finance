@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Finance.Data;
 using Finance.Handlers;
 using Finance.Interfaces;
@@ -57,7 +58,9 @@ public class Program
         
         // 1. Swagger/OpenAPI Setup
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        builder.Services.AddControllers();
+        builder.Services.AddControllers()
+            // Enums are read and written as text in JSON ("Expense" instead of 0)
+            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
         {

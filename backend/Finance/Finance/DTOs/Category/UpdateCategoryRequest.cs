@@ -1,0 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Finance.DTOs.Category;
+
+// The type can't be changed: transactions already classified would end up with a category of the wrong type
+public record UpdateCategoryRequest(
+    [Required(ErrorMessage = "Category name is mandatory.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Category name must be between 2 and 100 characters.")]
+    string Name
+);
