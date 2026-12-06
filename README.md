@@ -1,7 +1,7 @@
 ﻿# Finance
 
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-9-purple)]()
+[![.NET](https://img.shields.io/badge/.NET-10-purple)]()
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-blue)]()
 [![Docker](https://img.shields.io/badge/Docker-enabled-2496ED)]()
 
@@ -15,78 +15,125 @@ Personal project created to improve and refine skills in:
 
 ## Tech Stack (so far)
 
-- ASP.NET Core Web API
-- PostgreSQL
-- Docker
-- Adminer
+- ASP.NET Core Web API (.NET 10)
+- Entity Framework Core + PostgreSQL
+- JWT authentication
+- Docker Compose (PostgreSQL + Adminer)
+- xUnit + NSubstitute (unit tests)
+- Bruno (API requests and tests)
+
+## Project Structure
+
+```text
+backend/Finance/
+├── compose.yaml          # PostgreSQL + Adminer
+├── .env.example          # database credentials template
+├── Finance/              # ASP.NET Core Web API
+├── Finance.Tests/        # unit tests
+└── api-requests/Finance/ # Bruno collection
+```
+
+The planned work is tracked in [ROADMAP.md](ROADMAP.md).
 
 ## Getting Started
 
-Clone the repository:
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Docker](https://www.docker.com/)
+- EF Core CLI: `dotnet tool install --global dotnet-ef`
+
+Clone the repository and enter the backend folder:
 
 ```bash
 git clone https://github.com/ericvizu/finance.git
+cd finance/backend/Finance
 ```
 
-Enter the project directory:
+All commands below run from `backend/Finance`.
+
+### 1. Database
+
+Create your `.env` from the template and set a strong `POSTGRES_PASSWORD`:
 
 ```bash
-cd finance
+cp .env.example .env
 ```
 
-## Running the Database
-
-Start the PostgreSQL container:
+Start PostgreSQL and Adminer:
 
 ```bash
 docker compose up -d
 ```
 
-PostgreSQL will be available at:
+- PostgreSQL: `localhost:5432`
+- Adminer (web database viewer): http://localhost:8080
+  - System: **PostgreSQL**, Server: **`db`**, user/password/database: the values from `.env`
 
-```text
-localhost:5432
+> PostgreSQL only reads `POSTGRES_PASSWORD` when the volume is created. To change it later, run `ALTER USER` inside the container or recreate the volume with `docker compose down -v` (this deletes all data).
+
+### 2. Secrets
+
+The API reads its secrets from [user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) (stored outside the repository) and fails on startup if they are missing.
+
+Generate a JWT secret (PowerShell):
+
+```powershell
+$bytes = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+dotnet user-secrets set "JwtSettings:Secret" ([Convert]::ToBase64String($bytes)) --project Finance
 ```
 
-Adminer will be available at:
-
-```text
-http://localhost:8080
-```
-
-### PostgreSQL Credentials
-
-```text
-Database: finance_db
-User: finance_user
-Password: admin
-```
-
-## Running the Backend
-
-Go to the backend directory:
+Or with bash:
 
 ```bash
-cd backend
+dotnet user-secrets set "JwtSettings:Secret" "$(openssl rand -base64 64)" --project Finance
 ```
 
-Run the API:
+Set the connection string, using the password from `.env`:
 
 ```bash
-dotnet run
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=finance_db;Username=finance_user;Password=<POSTGRES_PASSWORD>" --project Finance
 ```
 
-The API should be available at:
+Outside Development (e.g. a container), use the environment variables `JwtSettings__Secret` and `ConnectionStrings__DefaultConnection` instead.
 
-```text
-http://localhost:5000
+### 3. Migrations
+
+```bash
+dotnet ef database update --project Finance
 ```
 
-or
+### 4. Running the API
 
-```text
-https://localhost:5001
+```bash
+dotnet run --project Finance --launch-profile http
 ```
+
+- API: http://localhost:5285 (the `https` profile also listens on https://localhost:7012)
+- Swagger UI: http://localhost:5285/swagger
+  - Call `POST /api/User/login`, then click **Authorize** and paste the token
+
+The allowed frontend origins (CORS) are configured in `Finance/appsettings.json` under `Cors:AllowedOrigins` (default: `http://localhost:5173`).
+
+## Testing
+
+### Unit tests
+
+```bash
+dotnet test
+```
+
+### API requests (Bruno)
+
+Open the collection at `backend/Finance/api-requests/Finance` in [Bruno](https://www.usebruno.com/) and create an environment with:
+
+| Variable | Value |
+|---|---|
+| `baseUrl` | `http://localhost:5285` |
+
+The other variables are filled automatically: **Login** saves `token` and `idUser`, and each **Create** request saves its id (`idAccount`, `idSalary`, `idExpense`).
+
+Every request has tests, so the whole collection can be run with the **Collection Runner** (right-click the collection → **Run**) with the API running.
 
 ## License
 
