@@ -12,6 +12,15 @@ erDiagram
     Guid Id PK
     Guid UserId FK
     String Name ""
+    Decimal InitialBalance ""
+    DateTime CreatedAt ""
+    DateTime UpdatedAt ""
+  }
+  Category {
+    Guid Id PK
+    Guid UserId FK
+    String Name ""
+    String Type "Expense | Income"
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
   }
@@ -30,8 +39,9 @@ erDiagram
     Guid Id PK
     Guid UserId FK
     Guid AccountId FK
+    Guid CategoryId FK "nullable"
     Decimal Amount ""
-    DateOnly DateSpent ""
+    DateOnly Date ""
     String Description ""
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
@@ -40,16 +50,20 @@ erDiagram
     Guid Id PK
     Guid UserId FK
     Guid AccountId FK
+    Guid CategoryId FK "nullable"
     Decimal Amount ""
-    DateOnly ReceivedAt ""
+    DateOnly Date ""
     String Description ""
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
   }
 
   User ||--o{ Account : "possui"
+  User ||--o{ Category : "gerencia"
   User ||--o{ Salary : "contrato"
   User ||--o{ Expense : "realiza"
   User ||--o{ Income : "recebe"
   Account ||--o{ Expense : "debita"
   Account ||--o{ Income : "credita"
+  Category |o--o{ Expense : "classifica"
+  Category |o--o{ Income : "classifica"

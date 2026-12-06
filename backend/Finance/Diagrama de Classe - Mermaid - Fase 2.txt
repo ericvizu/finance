@@ -12,6 +12,7 @@ erDiagram
     Guid Id PK
     Guid UserId FK
     String Name ""
+    Decimal InitialBalance ""
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
   }
@@ -59,13 +60,13 @@ erDiagram
     Guid Id PK
     Guid UserId FK
     Guid AccountId FK
-    Guid CategoryId FK
+    Guid CategoryId FK "nullable"
     Guid InvoiceId FK
     Guid RecurringExpenseId FK
     Guid InstallmentGroupId FK
     Int InstallmentNumber ""
     Decimal Amount ""
-    DateOnly DateSpent ""
+    DateOnly Date ""
     String Description ""
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
@@ -76,7 +77,7 @@ erDiagram
     Guid AccountId FK
     Guid CategoryId FK
     Decimal Amount ""
-    DateOnly ReceivedAt ""
+    DateOnly Date ""
     String Description ""
     DateTime CreatedAt ""
     DateTime UpdatedAt ""
