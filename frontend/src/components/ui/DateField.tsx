@@ -29,6 +29,8 @@ export interface DateFieldProps extends FieldBaseProps {
   isRequired?: boolean;
   isDisabled?: boolean;
   autoFocus?: boolean;
+  /** Avisa quando há texto que ainda não é uma data (incompleto ou inválido): o valor fica null, mas o campo não está vazio */
+  onPendingChange?: (pending: boolean) => void;
   "aria-label"?: string;
 }
 
@@ -42,6 +44,7 @@ export function DateField({
   value,
   onChange,
   placeholder = "dd/mm/aaaa",
+  onPendingChange,
   ...props
 }: DateFieldProps) {
   const groupRef = useRef<HTMLDivElement>(null);
@@ -57,16 +60,17 @@ export function DateField({
     setInvalid(false);
   }
 
-  function emit(next: string | null) {
+  function emit(next: string | null, typed: string) {
     setLastValue(next);
     if (next !== value) onChange(next);
+    onPendingChange?.(next === null && typed.trim() !== "");
   }
 
   function handleChange(raw: string) {
     const masked = maskDate(raw);
     setText(masked);
     setInvalid(false);
-    emit(parseDate(masked)); // incompleta = sem data por enquanto
+    emit(parseDate(masked), masked); // incompleta = sem data por enquanto
   }
 
   function handleBlur() {
@@ -74,7 +78,7 @@ export function DateField({
     const resolved = resolveDate(text);
     if (resolved) {
       setText(formatDate(resolved));
-      emit(resolved);
+      emit(resolved, text);
     } else {
       setInvalid(true);
     }
@@ -83,7 +87,7 @@ export function DateField({
   function choose(iso: string) {
     setText(formatDate(iso));
     setInvalid(false);
-    emit(iso);
+    emit(iso, iso);
     setOpen(false);
   }
 

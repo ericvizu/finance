@@ -13,6 +13,13 @@ export function todayIso(offsetDays = 0): string {
   return toIsoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
 }
 
+// "2026-03-01" + (-1) → "2026-02-28"
+export function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const date = new Date(y, m - 1, d + days);
+  return toIsoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+}
+
 // "2026-03-15" → "15/03/2026"
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";

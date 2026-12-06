@@ -1,0 +1,55 @@
+/* Salário atual: bruto, líquido e descontos lado a lado */
+.current {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.current small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.current b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.none {
+  padding: 0 16px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.soon {
+  margin: 0 16px 16px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.period {
+  font-weight: 500;
+}
+
+.name {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
