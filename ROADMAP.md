@@ -69,58 +69,58 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 ## Fase 1 — Modelo revisado
 
 ### 9. `misc/class-diagram`
-- [ ] `misc: class diagram changed (fase 1 revisada)`
+- [x] `misc: class diagram changed (fase 1 revisada)`
 
 > Atualizar o Mermaid e o PNG antes de mexer no código.
 
 ### 10. `feat/account-initial-balance`
-- [ ] `feat: initial balance added to account entity and dtos`
-- [ ] `feat: migration AddAccountInitialBalance`
-- [ ] `fix: account delete restricted when it has expenses`
-- [ ] `feat: migration RestrictAccountDelete`
-- [ ] `fix: account delete returns 409 when account has transactions`
+- [x] `feat: initial balance added to account entity and dtos`
+- [x] `feat: migration AddAccountInitialBalance`
+- [x] `fix: account delete restricted when it has expenses`
+- [x] `feat: migration RestrictAccountDelete`
+- [x] `fix: account delete returns 409 when account has transactions`
 
 ### 11. `refactor/expense-date`
-- [ ] `refactor: expense DateSpent renamed to Date`
-- [ ] `feat: migration RenameExpenseDate`
-- [ ] `fix: bruno expense requests updated`
+- [x] `refactor: expense DateSpent renamed to Date`
+- [x] `feat: migration RenameExpenseDate`
+- [x] `fix: bruno expense requests updated`
 
 > Conferir se a migration gerada usa `RenameColumn`. Se vier `DropColumn` + `AddColumn`, os dados da coluna se perdem.
 
 ### 12. `feat/category`
-- [ ] `feat: category entity and type enum created and added to appdbcontext`
-- [ ] `feat: category dtos created`
-- [ ] `feat: migration category`
-- [ ] `feat: category repository created`
-- [ ] `feat: category service implemented`
-- [ ] `feat: category controller implemented`
-- [ ] `feat: bruno files for category api implemented`
+- [x] `feat: category entity and type enum created and added to appdbcontext`
+- [x] `feat: category dtos created`
+- [x] `feat: migration category`
+- [x] `feat: category repository created`
+- [x] `feat: category service implemented`
+- [x] `feat: category controller implemented`
+- [x] `feat: bruno files for category api implemented`
 
 ### 13. `feat/expense-category`
-- [ ] `feat: category id added to expense entity and dtos`
-- [ ] `feat: migration AddExpenseCategory`
-- [ ] `fix: expense service validates category ownership and type`
-- [ ] `fix: bruno expense requests updated`
+- [x] `feat: category id added to expense entity and dtos`
+- [x] `feat: migration AddExpenseCategory`
+- [x] `fix: expense service validates category ownership and type`
+- [x] `fix: bruno expense requests updated`
 
 ### 14. `feat/income`
-- [ ] `feat: income entity created and added to appdbcontext`
-- [ ] `feat: income dtos created`
-- [ ] `feat: migration income`
-- [ ] `feat: income repository created`
-- [ ] `feat: income service implemented`
-- [ ] `feat: income controller implemented`
-- [ ] `feat: bruno files for income api implemented`
+- [x] `feat: income entity created and added to appdbcontext`
+- [x] `feat: income dtos created`
+- [x] `feat: migration income`
+- [x] `feat: income repository created`
+- [x] `feat: income service implemented`
+- [x] `feat: income controller implemented`
+- [x] `feat: bruno files for income api implemented`
 
 > Income já nasce com `Date`, `CategoryId` opcional e `Restrict` na conta, por isso vem depois das branches 10 a 13. A regra de excluir conta (branch 10) passa a verificar receitas também.
 
 ### 15. `feat/account-balance`
-- [ ] `feat: account balance endpoint (initial balance + incomes - expenses)`
-- [ ] `feat: bruno files for account balance implemented`
+- [x] `feat: account balance endpoint (initial balance + incomes - expenses)`
+- [x] `feat: bruno files for account balance implemented`
 
 ### 16. `feat/filters-pagination`
-- [ ] `feat: date range, account and category filters on expense and income`
-- [ ] `feat: pagination on list endpoints`
-- [ ] `fix: bruno requests updated`
+- [x] `feat: date range, account and category filters on expense and income`
+- [x] `feat: pagination on list endpoints`
+- [x] `fix: bruno requests updated`
 
 ---
 
