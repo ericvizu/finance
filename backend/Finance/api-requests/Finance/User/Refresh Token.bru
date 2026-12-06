@@ -1,0 +1,43 @@
+meta {
+  name: Refresh Token
+  type: http
+  seq: 3
+  tags: [
+    User
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/User/refresh
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Keeps the current token to check that a new one is issued
+  bru.setVar("previousToken", bru.getGlobalEnvVar("token"));
+}
+
+script:post-response {
+  // The refresh token travels in the cookie (sent automatically); the new access token comes in the body
+  if (res.status === 200 && res.body && res.body.token) {
+    bru.setGlobalEnvVar("token", res.body.token);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns a new access token", function () {
+    expect(res.body.token).to.be.a("string").and.not.be.empty;
+    expect(res.body.token).to.not.equal(bru.getVar("previousToken"));
+  });
+
+  test("sets the refresh token in an httpOnly cookie", function () {
+    const cookie = [].concat(res.getHeader("set-cookie") || []).join(";").toLowerCase();
+    expect(cookie).to.contain("refreshtoken=");
+    expect(cookie).to.contain("httponly");
+  });
+}

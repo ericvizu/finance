@@ -1,0 +1,25 @@
+meta {
+  name: Logout
+  type: http
+  seq: 7
+  tags: [
+    User
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/User/logout
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+
+  test("removes the refresh token cookie", function () {
+    const cookie = [].concat(res.getHeader("set-cookie") || []).join(";").toLowerCase();
+    expect(cookie).to.contain("refreshtoken=;");
+  });
+}

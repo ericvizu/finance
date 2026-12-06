@@ -46,6 +46,13 @@ tests {
 
   test("returns a token", function () {
     expect(res.body.token).to.be.a("string").and.not.be.empty;
+    expect(res.body.expiresAt).to.be.a("string");
+  });
+
+  test("sets the refresh token in an httpOnly cookie", function () {
+    const cookie = [].concat(res.getHeader("set-cookie") || []).join(";").toLowerCase();
+    expect(cookie).to.contain("refreshtoken=");
+    expect(cookie).to.contain("httponly");
   });
 }
 
