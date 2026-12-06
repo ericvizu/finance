@@ -174,11 +174,13 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - Ajustes de gosto são feitos com o app rodando; estados (carregando, erro, vazio), responsividade e acessibilidade entram por padrão.
 
 ### F1. `feat/front-setup`
-- [ ] `feat: vite react typescript project created`
-- [ ] `feat: eslint and prettier configured`
-- [ ] `feat: design tokens with themes and accent colors added`
-- [ ] `feat: app shell with sidebar and routes created`
-- [ ] `feat: api client with types generated from openapi`
+- [x] `feat: vite react typescript project created`
+- [x] `feat: oxlint and prettier configured`
+- [x] `feat: design tokens with themes and accent colors added`
+- [x] `feat: app shell with sidebar and routes created`
+- [x] `feat: api client with types generated from openapi`
+
+> O template atual do Vite já vem com **oxlint** (no lugar do ESLint) e TypeScript 7; o plugin TypeScript do ESLint ainda não suporta TS 7, então ficou oxlint. O `gen:api` roda o `openapi-typescript` via `npx` com TypeScript 5 próprio pelo mesmo motivo.
 
 ### F2. `feat/front-auth`
 - [ ] `feat: login and register pages implemented`
@@ -218,9 +220,10 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - [ ] `feat: transaction list dtos created`
 - [ ] `feat: unified expense and income query with filters and pagination`
 - [ ] `feat: transaction controller implemented`
+- [ ] `fix: expense controller returns typed responses`
 - [ ] `feat: bruno files for transaction list implemented`
 
-> `GET /api/Transaction` → despesas e receitas numa lista só (tipo, conta, categoria, período, paginação).
+> `GET /api/Transaction` → despesas e receitas numa lista só (tipo, conta, categoria, período, paginação). O `ExpenseController` hoje devolve `IActionResult`, então o Swagger não descreve as respostas e os tipos do front saem vazios — trocar por `ActionResult<T>`.
 
 ### F8. `feat/expense-items` **(backend)**
 - [ ] `feat: expense item entity created and added to appdbcontext`
