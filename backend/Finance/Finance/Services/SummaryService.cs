@@ -5,7 +5,8 @@ using Finance.Interfaces;
 
 namespace Finance.Services;
 
-// Summaries for the Month screen: totals of the month by account and by category
+// Summaries for the Month screen: totals of the month by account and by category, and what is settled
+// with each person
 public class SummaryService : ISummaryService
 {
     private readonly IExpenseRepository _expenseRepository;
@@ -27,13 +28,7 @@ public class SummaryService : ISummaryService
 
     public async Task<MonthlySummaryResponse> GetMonthlyAsync(Guid userId, int year, int month)
     {
-        if (year is < 2000 or > 2100 || month is < 1 or > 12)
-        {
-            throw new ArgumentException("Invalid month.");
-        }
-
-        var from = new DateOnly(year, month, 1);
-        var to = from.AddMonths(1).AddDays(-1);
+        var (from, to) = MonthBounds(year, month);
 
         var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
         var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
@@ -58,6 +53,46 @@ public class SummaryService : ISummaryService
             ByAccount(expenses, incomes, accounts),
             ByCategory(expenses, categories),
             ByCategory(realIncomes, categories));
+    }
+
+    // Expense in a Person account = she paid for you; income = you paid for her. Every Person account comes in,
+    // the biggest balances (either way) first
+    public async Task<PeopleBalanceResponse> GetPeopleBalanceAsync(Guid userId, int year, int month)
+    {
+        var (from, to) = MonthBounds(year, month);
+
+        var people = await _accountRepository.GetAllByUserIdAsync(userId, AccountType.Person);
+        var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+        var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+
+        var balances = people
+            .Select(person =>
+            {
+                var paid = expenses.Where(r => r.AccountId == person.Id).ToList();
+                var received = incomes.Where(r => r.AccountId == person.Id).ToList();
+                var paidForYou = paid.Sum(r => r.Total);
+                var youPaid = received.Sum(r => r.Total);
+                return new PersonBalanceResponse(
+                    person.Id, person.Name, paidForYou, paid.Sum(r => r.Count),
+                    youPaid, received.Sum(r => r.Count), paidForYou - youPaid);
+            })
+            .OrderByDescending(p => Math.Abs(p.Balance))
+            .ThenBy(p => p.Name)
+            .ToList();
+
+        return new PeopleBalanceResponse(year, month, balances.Sum(p => p.Balance), balances);
+    }
+
+    // First and last day of the month
+    private static (DateOnly From, DateOnly To) MonthBounds(int year, int month)
+    {
+        if (year is < 2000 or > 2100 || month is < 1 or > 12)
+        {
+            throw new ArgumentException("Invalid month.");
+        }
+
+        var from = new DateOnly(year, month, 1);
+        return (from, from.AddMonths(1).AddDays(-1));
     }
 
     // Accounts with some movement in the month, the ones that spent the most first

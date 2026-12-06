@@ -127,4 +127,49 @@ public class SummaryServiceTests
         Assert.Equal(75.5m, mercado.Total);
         Assert.Equal(3, mercado.Count);
     }
+
+    [Fact]
+    public async Task GetPeopleBalanceAsync_PaidForYouMinusYouPaid_ForEachPerson()
+    {
+        var tia = new Account { Id = Guid.NewGuid(), Name = "Tia", Type = AccountType.Person };
+        var vo = new Account { Id = Guid.NewGuid(), Name = "Vó", Type = AccountType.Person };
+        _accountRepository.GetAllByUserIdAsync(_userId, AccountType.Person).Returns([_mae, tia, vo]);
+        Totals(
+            [new(_mae.Id, _mercado.Id, 40m, 2), new(_mae.Id, null, 10m, 1), new(tia.Id, _mercado.Id, 5m, 1), new(_nubank.Id, _mercado.Id, 999m, 9)],
+            [new(_mae.Id, _salario.Id, 15m, 1), new(tia.Id, _salario.Id, 30m, 2), new(_picpay.Id, _salario.Id, 3000m, 1)]);
+
+        var result = await _service.GetPeopleBalanceAsync(_userId, 2026, 12);
+
+        Assert.Equal(["Mãe", "Tia", "Vó"], result.People.Select(p => p.Name));
+        var mae = result.People[0];
+        Assert.Equal(50m, mae.PaidForYou);
+        Assert.Equal(3, mae.PaidForYouCount);
+        Assert.Equal(15m, mae.YouPaid);
+        Assert.Equal(1, mae.YouPaidCount);
+        Assert.Equal(35m, mae.Balance); // you send her 35
+        Assert.Equal(-25m, result.People[1].Balance); // Tia owes you 25
+        Assert.Equal(0m, result.People[2].Balance); // nothing this month, still listed
+        Assert.Equal(10m, result.Total);
+        Assert.Equal(2026, result.Year);
+        Assert.Equal(12, result.Month);
+    }
+
+    [Fact]
+    public async Task GetPeopleBalanceAsync_AsksForTheWholeMonth()
+    {
+        _accountRepository.GetAllByUserIdAsync(_userId, AccountType.Person).Returns([]);
+        Totals([], []);
+
+        var result = await _service.GetPeopleBalanceAsync(_userId, 2026, 2);
+
+        Assert.Empty(result.People);
+        Assert.Equal(0m, result.Total);
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28));
+    }
+
+    [Fact]
+    public async Task GetPeopleBalanceAsync_Throws_WhenTheMonthIsInvalid()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetPeopleBalanceAsync(_userId, 2026, 13));
+    }
 }
