@@ -148,6 +148,8 @@ Resumo de um mês — é a coluna "Restante" da planilha e a tela principal do f
 - [ ] `feat: bruno files for monthly summary implemented`
 
 > `GET /api/Summary/monthly?year=2026&month=12` → total de receitas, despesas e sobra do mês; totais por conta (as colunas Nubank / Picpay / Extra) e por categoria.
+>
+> Executado na fase Frontend (F10). Regras: totais por categoria usam os itens (F8); receitas em conta do tipo Pessoa abatem despesas em vez de contar como receita (F11).
 
 ### 19. `feat/yearly-summary`
 Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por mês).
@@ -157,17 +159,121 @@ Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por m�
 - [ ] `feat: bruno files for yearly summary implemented`
 
 > `GET /api/Summary/yearly?year=2026` → para cada mês: receitas, despesas por conta, total e sobra; totais do ano.
+>
+> Executado na fase Frontend (F13).
 
 ---
 
 ## Frontend
 
-A esquematizar — a proposta está em discussão e será detalhada aqui (branches e commits) quando a stack e as telas forem definidas. Vem **antes** da Fase 2: o objetivo é ter um front funcional com o que a API já oferece (+ 18 e 19).
+Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend entra logo antes da tela que precisa dela.
 
-Decidido até agora:
-- **Stack:** React + Vite + TypeScript, componentes headless (React Aria) com identidade visual própria — sem tema pronto de biblioteca.
-- **Identidade:** base do mockup "C" (menu lateral, faixa de indicadores, painéis) — mockups locais em `frontend/mockups/` (fora do git).
-- **Login com Google** (antes da parte de login do frontend): o front recebe o token do Google, a API valida, cria/encontra o usuário no nosso banco e devolve os nossos tokens (access + refresh). O login por e-mail/senha continua (Bruno e testes).
+- **Stack:** React + Vite + TypeScript, React Aria Components (headless) com identidade visual própria; TanStack Query, React Router, tipos gerados do Swagger.
+- **Identidade:** mockup v6 (`frontend/mockups/app-v6.html`, fora do git) — tokens de cor/tema (4 cores de destaque, claro e escuro).
+- **Branches de front:** `feat/front-<nome>`; as de backend seguem o padrão de sempre e estão marcadas com **(backend)**.
+- Ajustes de gosto são feitos com o app rodando; estados (carregando, erro, vazio), responsividade e acessibilidade entram por padrão.
+
+### F1. `feat/front-setup`
+- [ ] `feat: vite react typescript project created`
+- [ ] `feat: eslint and prettier configured`
+- [ ] `feat: design tokens with themes and accent colors added`
+- [ ] `feat: app shell with sidebar and routes created`
+- [ ] `feat: api client with types generated from openapi`
+
+### F2. `feat/front-auth`
+- [ ] `feat: login and register pages implemented`
+- [ ] `feat: session keeps access token in memory and refreshes on startup`
+- [ ] `feat: automatic refresh on 401 with a single request in flight`
+- [ ] `feat: protected routes and logout`
+
+### F3. `feat/account-type` **(backend)**
+- [ ] `feat: account type enum added to entity and dtos`
+- [ ] `feat: migration AddAccountType`
+- [ ] `feat: account list filter by type`
+- [ ] `fix: bruno account requests updated`
+
+> Tipos: Conta, Cartão de crédito, Dinheiro e **Pessoa** (base das Pessoas mínimas, F11).
+
+### F4. `feat/category-aliases` **(backend)**
+- [ ] `feat: category alias entity created and added to appdbcontext`
+- [ ] `feat: migration category aliases`
+- [ ] `feat: aliases on category dtos and service`
+- [ ] `fix: bruno category requests updated`
+
+> Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido.
+
+### F5. `feat/front-ui-kit`
+- [ ] `feat: button, input and select components`
+- [ ] `feat: combobox searching by name, group and alias`
+- [ ] `feat: date field accepting typed dates with calendar`
+- [ ] `feat: money field with cents mask`
+- [ ] `feat: table with selection and side panel layout`
+
+### F6. `feat/front-registers`
+- [ ] `feat: accounts page implemented`
+- [ ] `feat: categories page with groups and aliases implemented`
+- [ ] `feat: salary page implemented`
+
+### F7. `feat/transactions-list` **(backend)**
+- [ ] `feat: transaction list dtos created`
+- [ ] `feat: unified expense and income query with filters and pagination`
+- [ ] `feat: transaction controller implemented`
+- [ ] `feat: bruno files for transaction list implemented`
+
+> `GET /api/Transaction` → despesas e receitas numa lista só (tipo, conta, categoria, período, paginação).
+
+### F8. `feat/expense-items` **(backend)**
+- [ ] `feat: expense item entity created and added to appdbcontext`
+- [ ] `feat: migration expense items`
+- [ ] `feat: items on expense dtos with total validation`
+- [ ] `fix: bruno expense requests updated`
+
+> O lançamento mantém o total igual ao do banco; os itens (categoria + valor) somam exatamente o total. Os totais por categoria passam a usar os itens.
+
+### F9. `feat/front-transactions`
+- [ ] `feat: transactions page with filters and pagination`
+- [ ] `feat: table, by day and timeline views`
+- [ ] `feat: edit side panel with single and bulk selection`
+- [ ] `feat: quick add with text parser and editable preview`
+- [ ] `feat: create account or category from quick add keeping the draft`
+- [ ] `feat: expense items editor`
+
+### F10. → item 18 (`feat/monthly-summary`) **(backend)**
+
+### F11. `feat/people-balance` **(backend)**
+- [ ] `feat: people balance dtos created`
+- [ ] `feat: people balance service implemented`
+- [ ] `feat: people balance endpoint added to summary controller`
+- [ ] `feat: bruno files for people balance implemented`
+
+> **Pessoas mínima:** uma pessoa é uma conta do tipo Pessoa. Despesa na conta dela = ela pagou por você (soma); receita na conta dela = você pagou por ela (abate). Saldo do mês = valor do pix. "Registrar pix" como transferência fica para 21/30.
+
+### F12. `feat/front-month`
+- [ ] `feat: month page with indicators`
+- [ ] `feat: by account panel with details`
+- [ ] `feat: where it went panel with groups and subcategories`
+- [ ] `feat: people settlements indicator and panel`
+
+### F13. → item 19 (`feat/yearly-summary`) **(backend)**
+
+### F14. `feat/front-year`
+- [ ] `feat: year page with indicators and chart`
+- [ ] `feat: month by month table with order toggle`
+
+### F15. `feat/front-people`
+- [ ] `feat: people page with monthly balance and items`
+
+### F16. `feat/google-login` **(backend)**
+- [ ] `feat: google token validation service`
+- [ ] `feat: google login endpoint creates or finds the user`
+- [ ] `feat: bruno files for google login implemented`
+
+> O front recebe o token do Google, a API valida e devolve os nossos tokens (access + refresh). Passo manual: criar o "OAuth Client ID" no Google Cloud Console. Login por e-mail/senha continua (Bruno e testes).
+
+### F17. `feat/front-google-login`
+- [ ] `feat: sign in with google button`
+
+> **Caixa de entrada:** a tela vem com a Fase 4 (canais de entrada); até lá o item do menu fica oculto.
 
 ---
 
@@ -175,15 +281,10 @@ Decidido até agora:
 
 Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida).
 
-- **Itens do lançamento:** um lançamento continua com o total igual ao do banco (rastreabilidade com o app do Picpay), mas pode ser detalhado em itens com categoria (ex.: 15,00 = Monster 10,00 + pão de queijo 5,00). Os relatórios por categoria usam os itens.
-- **Apelidos de categoria e conta:** ex. `pdq` → Pão de queijo, configurados na tela de Categorias; usados pelo lançamento rápido por texto.
-- **Lançamento rápido por texto:** "pdq 7 picpay" vira um lançamento pré-preenchido e editável antes de salvar; "repetir um recente" preenche os campos, nunca salva direto.
-- **Criar a partir do lançamento rápido:** "Criar 'X'" leva à tela de cadastro com o nome preenchido e volta sem perder o rascunho.
-- **Conta do tipo Pessoa (acertos):** o que a pessoa pagou por você soma, o que você pagou por ela abate; o saldo é o valor do pix; registrar o pix como transferência (detalha 30).
+- **Registrar acerto com pessoa:** o pix para a Mãe como transferência que zera o saldo do mês, com histórico de acertos (depende de 21; detalha 30).
 - **Foto de cupom / extrato:** ler a imagem e sugerir os lançamentos (e os itens) na caixa de entrada.
 - **Histórico de preços:** a partir dos itens (ex.: pão de queijo a 1,75 por unidade ao longo do tempo).
-- **Visualizações dos lançamentos:** tabela, por dia e linha do tempo, escolhidas pelo usuário.
-- **Tela Ano:** alternar a ordem dos meses (mais recente primeiro).
+- **Canais de entrada (Fase 4):** caixa de entrada de pendentes, tokens pessoais de API, bot de Telegram/Discord, leitor de notificações (Android), lembretes.
 
 ---
 
@@ -244,18 +345,19 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 | Na planilha | Onde |
 |---|---|
 | Cada compra (somadas nas fórmulas de Nubank / Picpay) | ✅ Despesas com conta, categoria e descrição |
-| Coluna "Extra" e comentários do mês | ✅ Despesas com categoria e descrição; pessoas em 30 |
+| Coluna "Extra" e comentários do mês | ✅ Despesas com categoria e descrição; conta da Mãe em F3/F11 |
+| Compra mista (Monster + pão de queijo) | F8 (itens do lançamento) |
 | Receitas "Adicional" (Cartão, Dinheiro) | ✅ Receitas com categoria |
 | Salário bruto / líquido | ✅ Salary; descontos e adiantamentos em 29 |
-| "Restante" do mês | 18 |
-| Aba do ano (linha por mês) | 19 |
+| "Restante" do mês | 18 (F10) + tela Mês (F12) |
+| Aba do ano (linha por mês) | 19 (F13) + tela Ano (F14) |
 | Total da fatura Nubank / Picpay (por ciclo de fechamento) | 22, 23 |
 | Tabela "Parcelado" | 24 |
 | Tabela "Assinatura" e "Casa" | 25 |
 | Salário entrando todo mês | 26 |
 | Estornos e reembolsos (valores negativos) | 28 |
 | INSS, Vale (VT + VR), adiantamento de férias | 29 |
-| "Mãe: +remédio −pão", Unimed | 30 |
+| "Mãe: +remédio −pão", Unimed | Pessoas mínima (F11, F15); registrar o pix em 21/30 |
 | Cofrinho (Porta, Presentes...) | 21, 31 |
 | Abas futuras (2027, "Molde") | 32 |
 | Histórico 2024–2026 | 33 |
@@ -279,7 +381,8 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 - 3 (handler de erros) antes de 4 e 10, que usam `ConflictException`
 - 11 e 12 antes de 13 e 14
 - 15 depende de 10 e 14
-- 18 antes do dashboard do frontend; 19 antes da visão anual do frontend
+- Frontend: F3 e F4 antes de F6; F7 e F8 antes de F9; 18, F8 e F11 antes de F12; 19 antes de F14; F16 antes de F17
+- 18 usa os itens (F8) e a regra das contas do tipo Pessoa (F11)
 - 21 antes de 23 (pagamento da fatura) e de 31
 - 22 → 23 → 24 (parcelas caem nas faturas)
 - 24, 25 e 26 antes de 32
