@@ -65,7 +65,11 @@ public class AppDbContext : DbContext
             entity.Property(a => a.Name)
                 .IsRequired()
                 .HasMaxLength(100);
-            
+
+            // A user can't have two accounts with the same name
+            entity.HasIndex(a => new { a.UserId, a.Name })
+                .IsUnique();
+
             // CreatedAt configurations, auto set to now
             entity.Property(a => a.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
