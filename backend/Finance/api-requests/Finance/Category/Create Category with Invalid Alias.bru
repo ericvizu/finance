@@ -17,7 +17,7 @@ body:json {
   {
     "name": "Lanche {{$timestamp}}",
     "type": "Expense",
-    "aliases": ["pao de queijo"]
+    "aliases": ["pao de queijo mineiro da padaria"]
   }
 }
 
@@ -26,7 +26,7 @@ tests {
     expect(res.status).to.equal(400);
   });
 
-  test("points to the aliases field", function () {
+  test("alias over 30 characters points to the aliases field", function () {
     expect(res.body.errors).to.have.property("Aliases");
   });
 }
