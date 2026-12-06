@@ -119,6 +119,7 @@ public class Program
         builder.Services.AddScoped<IExpenseService, ExpenseService>();
 
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+        builder.Services.AddScoped<ICategoryService, CategoryService>();
                 
         // Builds the application
         var app = builder.Build();
