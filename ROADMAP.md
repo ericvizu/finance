@@ -229,11 +229,13 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Apelidos com mais de uma palavra, como no mockup (`pao de queijo`, `p. queijo`); espaços repetidos viram um só. No lançamento rápido (F9) o apelido precisa aparecer **inteiro e seguido**, e o mais longo vence: `pao de queijo 7 reais` acha Pão de queijo, `pao de 7 reais queijo` não.
 
 ### F5. `feat/front-ui-kit`
-- [ ] `feat: button, input and select components`
-- [ ] `feat: combobox searching by name, group and alias`
-- [ ] `feat: date field accepting typed dates with calendar`
-- [ ] `feat: money field with cents mask`
-- [ ] `feat: table with selection and side panel layout`
+- [x] `feat: button, input and select components`
+- [x] `feat: combobox searching by name, group and alias`
+- [x] `feat: date field accepting typed dates with calendar`
+- [x] `feat: money field with cents mask`
+- [x] `feat: table with selection and side panel layout`
+
+> React Aria Components entrou aqui (com `@internationalized/date` para o calendário). Vitrine das peças em `/ui-kit`, só no modo de desenvolvimento (fica fora do build de produção).
 
 ### F6. `feat/front-registers`
 - [ ] `feat: accounts page implemented`
