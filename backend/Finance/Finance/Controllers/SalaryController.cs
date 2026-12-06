@@ -31,17 +31,11 @@ public class SalaryController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SalaryResponse>> Create([FromBody] CreateSalaryRequest request)
     {
-        try
-        {
-            var userId = GetUserIdFromToken();
-            var result = await _service.CreateAsync(request, userId);
-            
-            return CreatedAtAction(nameof(GetById), new { id = result!.Id }, result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        // Invalid dates throw ArgumentException, which the GlobalExceptionHandler turns into 400
+        var userId = GetUserIdFromToken();
+        var result = await _service.CreateAsync(request, userId);
+
+        return CreatedAtAction(nameof(GetById), new { id = result!.Id }, result);
     }
 
     [HttpGet("{id:guid}")]
@@ -79,22 +73,15 @@ public class SalaryController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<SalaryResponse>> Update(Guid id, [FromBody] UpdateSalaryRequest request)
     {
-        try
+        var userId = GetUserIdFromToken();
+        var result = await _service.UpdateByIdAsync(id, request, userId);
+
+        if (result == null)
         {
-            var userId = GetUserIdFromToken();
-            var result = await _service.UpdateByIdAsync(id, request, userId);
-            
-            if (result == null)
-            {
-                return NotFound();
-            }
-            
-            return Ok(result);
+            return NotFound();
         }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+
+        return Ok(result);
     }
 
     [HttpDelete("{id:guid}")]
