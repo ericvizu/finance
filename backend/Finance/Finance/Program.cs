@@ -1,5 +1,6 @@
 using System.Text;
 using Finance.Data;
+using Finance.Handlers;
 using Finance.Interfaces;
 using Finance.Repositories;
 using Finance.Services;
@@ -57,6 +58,10 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(); // Required for Swagger UI generation
 
+        // Error handling: exceptions become ProblemDetails responses
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
         // Retrieves the connection string from appsettings.json
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -86,6 +91,9 @@ public class Program
         var app = builder.Build();
         
         // --- HTTP REQUEST PIPELINE ---
+        // Catches exceptions from everything registered after it and runs GlobalExceptionHandler
+        app.UseExceptionHandler();
+
         // 2. Enable Swagger UI in Development
         if (app.Environment.IsDevelopment())
         {
