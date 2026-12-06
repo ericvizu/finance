@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Finance.DTOs;
+﻿using Finance.DTOs;
 using Finance.DTOs.Auth;
 using Finance.DTOs.User;
 using Finance.Interfaces;
@@ -9,23 +8,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Finance.Controllers;
 [ApiController]
 [Route("api/[controller]")] // URL will be: api/user
-public class UserController : ControllerBase
+public class UserController : BaseApiController
 {
     private readonly IUserService _userService;
 
     public UserController(IUserService userService)
     {
         _userService = userService;
-    }
-
-    private Guid GetUserIdFromToken()
-    {
-        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
-        {
-            throw new UnauthorizedAccessException("Invalid token or unidentified user.");
-        }
-        return userId;
     }
 
     [HttpPost]
@@ -45,7 +34,7 @@ public class UserController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult<UserResponse>> GetMe()
     {
-        var result = await _userService.GetByIdAsync(GetUserIdFromToken());
+        var result = await _userService.GetByIdAsync(GetUserId());
         if (result == null)
         {
             return NotFound();
@@ -57,7 +46,7 @@ public class UserController : ControllerBase
     [HttpPut("me")]
     public async Task<ActionResult<UserResponse>> UpdateMe([FromBody] UpdateUserRequest request)
     {
-        var result = await _userService.UpdateByIdAsync(GetUserIdFromToken(), request);
+        var result = await _userService.UpdateByIdAsync(GetUserId(), request);
         if (result == null)
         {
             return NotFound();

@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Finance.DTOs.Expense;
+﻿using Finance.DTOs.Expense;
 using Finance.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,19 +8,13 @@ namespace Finance.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class ExpenseController : ControllerBase
+public class ExpenseController : BaseApiController
 {
     private readonly IExpenseService _expenseService;
 
     public ExpenseController(IExpenseService expenseService)
     {
         _expenseService = expenseService;
-    }
-
-    private Guid GetUserId()
-    {
-        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        return Guid.Parse(userIdClaim!);
     }
 
     [HttpPost]

@@ -1,5 +1,4 @@
-﻿using System.Security.Claims;
-using Finance.DTOs.Salary;
+﻿using Finance.DTOs.Salary;
 using Finance.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +8,7 @@ namespace Finance.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class SalaryController : ControllerBase
+public class SalaryController : BaseApiController
 {
     private readonly ISalaryService _service;
 
@@ -18,21 +17,11 @@ public class SalaryController : ControllerBase
         _service = service;
     }
 
-    private Guid GetUserIdFromToken()
-    {
-        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
-        {
-            throw new UnauthorizedAccessException("Invalid token or unidentified user.");
-        }
-        return userId;
-    }
-
     [HttpPost]
     public async Task<ActionResult<SalaryResponse>> Create([FromBody] CreateSalaryRequest request)
     {
         // Invalid dates throw ArgumentException, which the GlobalExceptionHandler turns into 400
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.CreateAsync(request, userId);
 
         return CreatedAtAction(nameof(GetById), new { id = result!.Id }, result);
@@ -41,7 +30,7 @@ public class SalaryController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<SalaryResponse>> GetById(Guid id)
     {
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.GetByIdAsync(id, userId);
         
         if (result == null)
@@ -55,7 +44,7 @@ public class SalaryController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SalaryResponse>>> GetAll()
     {
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.GetAllByUserIdAsync(userId);
         
         return Ok(result);
@@ -64,7 +53,7 @@ public class SalaryController : ControllerBase
     [HttpGet("active")]
     public async Task<ActionResult<IEnumerable<SalaryResponse>>> GetActive()
     {
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.GetActiveByUserIdAsync(userId);
         
         return Ok(result);
@@ -73,7 +62,7 @@ public class SalaryController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<SalaryResponse>> Update(Guid id, [FromBody] UpdateSalaryRequest request)
     {
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.UpdateByIdAsync(id, request, userId);
 
         if (result == null)
@@ -87,7 +76,7 @@ public class SalaryController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id)
     {
-        var userId = GetUserIdFromToken();
+        var userId = GetUserId();
         var result = await _service.DeleteByIdAsync(id, userId);
         
         if (!result)
