@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { AuthContext, type AuthResult, type AuthStatus, type User } from "./auth";
-import { refreshSession, setAccessToken } from "./session";
+import { queryClient } from "../api/queryClient";
+import { onSessionEnd, refreshSession, setAccessToken } from "./session";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
+
+  // Sessão encerrada pelo cliente da API (refresh falhou): volta a anônimo e apaga os dados em cache do usuário
+  useEffect(
+    () =>
+      onSessionEnd(() => {
+        setUser(null);
+        setStatus("anonymous");
+        queryClient.clear();
+      }),
+    [],
+  );
 
   // Com um access token válido, busca quem é o usuário
   const loadUser = useCallback(async () => {

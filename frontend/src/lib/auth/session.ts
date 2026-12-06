@@ -15,6 +15,22 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+// Quem precisa saber que a sessão acabou (ex.: o AuthProvider, para voltar ao login)
+const endListeners = new Set<() => void>();
+
+export function onSessionEnd(listener: () => void) {
+  endListeners.add(listener);
+  return () => {
+    endListeners.delete(listener);
+  };
+}
+
+// Descarta o token e avisa o app: acontece quando o refresh falha (cookie vencido ou revogado)
+export function endSession() {
+  accessToken = null;
+  endListeners.forEach((listener) => listener());
+}
+
 let refreshing: Promise<boolean> | null = null;
 
 // Troca o cookie por um access token novo. Só um pedido por vez: quem chamar enquanto um está em andamento
