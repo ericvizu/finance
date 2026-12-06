@@ -103,6 +103,9 @@ const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+// 3 → "Março"
+export const monthName = (month: number) => capitalize(MONTHS[month - 1]);
+
 // Primeiro e último dia do mês da data: "2026-11-18" → { from: "2026-11-01", to: "2026-11-30" }
 export function monthBounds(iso: string): { from: string; to: string } {
   const [y, m] = iso.split("-").map(Number);

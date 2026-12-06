@@ -1011,6 +1011,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Summary/yearly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Year?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["YearlySummaryResponse"];
+                        "application/json": components["schemas"]["YearlySummaryResponse"];
+                        "text/json": components["schemas"]["YearlySummaryResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Transaction": {
         parameters: {
             query?: never;
@@ -1331,6 +1370,12 @@ export interface components {
             /** Format: double */
             balance?: number;
         };
+        AccountExpenseResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: double */
+            expense?: number;
+        };
         AccountResponse: {
             /** Format: uuid */
             id?: string;
@@ -1509,6 +1554,19 @@ export interface components {
             email?: string | null;
             password?: string | null;
         };
+        MonthTotalsResponse: {
+            /** Format: int32 */
+            month?: number;
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
+            /** Format: double */
+            peopleDeduction?: number;
+            /** Format: double */
+            remaining?: number;
+            accounts?: components["schemas"]["AccountExpenseResponse"][] | null;
+        };
         MonthlySummaryResponse: {
             /** Format: int32 */
             year?: number;
@@ -1653,6 +1711,28 @@ export interface components {
             email?: string | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        YearAccountResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            name?: string | null;
+            type?: components["schemas"]["AccountType"];
+            /** Format: double */
+            expense?: number;
+        };
+        YearlySummaryResponse: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: double */
+            totalIncome?: number;
+            /** Format: double */
+            totalExpense?: number;
+            /** Format: double */
+            peopleDeduction?: number;
+            /** Format: double */
+            remaining?: number;
+            accounts?: components["schemas"]["YearAccountResponse"][] | null;
+            months?: components["schemas"]["MonthTotalsResponse"][] | null;
         };
     };
     responses: never;

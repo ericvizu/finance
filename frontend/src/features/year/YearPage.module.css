@@ -1,0 +1,55 @@
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chart {
+  padding: 0 16px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart text {
+  font: 11px var(--font);
+  fill: var(--muted);
+}
+
+.chart .chartLeft {
+  font-family: var(--mono);
+}
+
+.chartMonth {
+  cursor: pointer;
+}
+
+.chartMonth:hover > rect:first-of-type {
+  fill: var(--hover);
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  padding: 4px 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
