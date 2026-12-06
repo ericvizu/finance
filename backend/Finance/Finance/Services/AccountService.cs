@@ -1,5 +1,6 @@
 ﻿using Finance.DTOs.Account;
 using Finance.Entities;
+using Finance.Exceptions;
 using Finance.Interfaces;
 
 namespace Finance.Services;
@@ -53,7 +54,13 @@ public class AccountService : IAccountService
         {
             return null;
         }
-        
+
+        // Renaming to a name already used by another account of the same user is not allowed
+        if (account.Name != request.Name && await _repository.ExistsByNameAsync(request.Name, userId))
+        {
+            throw new ConflictException("Account with this name already exists.");
+        }
+
         account.Name = request.Name;
         account.UpdatedAt = DateTime.UtcNow;
         
