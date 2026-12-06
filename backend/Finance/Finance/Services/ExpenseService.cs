@@ -18,10 +18,12 @@ public class ExpenseService : IExpenseService
         _accountRepository = accountRepository;
     }
 
+    // DTO value types are nullable only so [Required] can reject missing fields;
+    // the request is validated before reaching the service, so `!.Value` is safe here
     public async Task<ExpenseResponse?> CreateAsync(CreateExpenseRequest request, Guid userId)
     {
         // Verify if the account exists and it belongs to the user
-        var account = await _accountRepository.GetByIdAsync(request.AccountId, userId);
+        var account = await _accountRepository.GetByIdAsync(request.AccountId!.Value, userId);
         if (account == null)
         {
             return null;
@@ -30,9 +32,9 @@ public class ExpenseService : IExpenseService
         var expense = new Expense
         {
             UserId = userId,
-            AccountId = request.AccountId,
-            Amount = request.Amount,
-            DateSpent = request.DateSpent,
+            AccountId = request.AccountId!.Value,
+            Amount = request.Amount!.Value,
+            DateSpent = request.DateSpent!.Value,
             Description = request.Description,
         };
         
@@ -66,18 +68,18 @@ public class ExpenseService : IExpenseService
 
         // If user is trying to change the expense for a different account
         // We need to validate if such account belongs to the same User
-        if (expense.AccountId != request.AccountId)
+        if (expense.AccountId != request.AccountId!.Value)
         {
-            var newAccount = await _accountRepository.GetByIdAsync(request.AccountId, userId);
+            var newAccount = await _accountRepository.GetByIdAsync(request.AccountId!.Value, userId);
             if (newAccount is null)
             {
                 throw new ArgumentException("Account not found.");
             }
         }
         
-        expense.AccountId = request.AccountId;
-        expense.Amount = request.Amount;
-        expense.DateSpent = request.DateSpent;
+        expense.AccountId = request.AccountId!.Value;
+        expense.Amount = request.Amount!.Value;
+        expense.DateSpent = request.DateSpent!.Value;
         expense.Description = request.Description;
         expense.UpdatedAt = DateTime.UtcNow;
         

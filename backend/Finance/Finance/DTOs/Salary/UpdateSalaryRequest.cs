@@ -9,14 +9,14 @@ public record UpdateSalaryRequest(
 
     [Required(ErrorMessage = "Gross amount is mandatory.")]
     [Range(0.01, double.MaxValue, ErrorMessage = "Gross amount must be greater than zero.")]
-    decimal GrossAmount,
+    decimal? GrossAmount,
 
     [Required(ErrorMessage = "Net amount is mandatory.")]
     [Range(0.01, double.MaxValue, ErrorMessage = "Net amount must be greater than zero.")]
-    decimal NetAmount,
+    decimal? NetAmount,
 
     [Required(ErrorMessage = "Start date is mandatory.")]
-    DateOnly StartDate,
+    DateOnly? StartDate,
 
     DateOnly? EndDate
 );

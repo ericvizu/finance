@@ -13,17 +13,19 @@ public class SalaryService : ISalaryService
         _repository = repository;
     }
 
+    // DTO value types are nullable only so [Required] can reject missing fields;
+    // the request is validated before reaching the service, so `!.Value` is safe here
     public async Task<SalaryResponse?> CreateAsync(CreateSalaryRequest request, Guid userId)
     {
-        ValidateDates(request.StartDate, request.EndDate);
+        ValidateDates(request.StartDate!.Value, request.EndDate);
 
         var salary = new Salary
         {
             UserId = userId,
             Name = request.Name,
-            GrossAmount = request.GrossAmount,
-            NetAmount = request.NetAmount,
-            StartDate = request.StartDate,
+            GrossAmount = request.GrossAmount!.Value,
+            NetAmount = request.NetAmount!.Value,
+            StartDate = request.StartDate!.Value,
             EndDate = request.EndDate
         };
         
@@ -52,15 +54,15 @@ public class SalaryService : ISalaryService
 
     public async Task<SalaryResponse?> UpdateByIdAsync(Guid id, UpdateSalaryRequest request, Guid userId)
     {
-        ValidateDates(request.StartDate, request.EndDate);
+        ValidateDates(request.StartDate!.Value, request.EndDate);
 
         var salary = await _repository.GetByIdAsync(id, userId);
         if (salary is null) return null;
 
         salary.Name = request.Name;
-        salary.GrossAmount = request.GrossAmount;
-        salary.NetAmount = request.NetAmount;
-        salary.StartDate = request.StartDate;
+        salary.GrossAmount = request.GrossAmount!.Value;
+        salary.NetAmount = request.NetAmount!.Value;
+        salary.StartDate = request.StartDate!.Value;
         salary.EndDate = request.EndDate;
         
         salary.UpdatedAt = DateTime.UtcNow;
