@@ -5,6 +5,7 @@ import { Button, IconButton } from "../../components/ui/Button";
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { Select } from "../../components/ui/Select";
 import { ComboBox } from "../../components/ui/ComboBox";
+import { DateField } from "../../components/ui/DateField";
 import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES } from "./sampleData";
 import styles from "./UiKitPage.module.css";
 
@@ -16,6 +17,7 @@ export default function UiKitPage() {
       <ButtonsDemo />
       <FieldsDemo />
       <ComboBoxDemo />
+      <DateDemo />
     </>
   );
 }
@@ -147,6 +149,28 @@ function ComboBoxDemo() {
       </div>
       <Value>
         categoria: {JSON.stringify(category)} · conta: {JSON.stringify(account)} · criar: {JSON.stringify(created)}
+      </Value>
+    </Section>
+  );
+}
+
+function DateDemo() {
+  const [date, setDate] = useState<string | null>("2026-11-30");
+  const [empty, setEmpty] = useState<string | null>(null);
+
+  return (
+    <Section title="Data (digitada ou no calendário)">
+      <div className={styles.columns}>
+        <DateField label="Data" value={date} onChange={setDate} isRequired />
+        <DateField
+          label="Sem valor"
+          value={empty}
+          onChange={setEmpty}
+          description='Tente 15032026, 1/3/2026, "hoje", "ontem", "15/03" ou 31/02/2026.'
+        />
+      </div>
+      <Value>
+        data: {JSON.stringify(date)} · sem valor: {JSON.stringify(empty)}
       </Value>
     </Section>
   );

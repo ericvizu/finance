@@ -1,0 +1,132 @@
+.popover {
+  width: 260px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--pop);
+  outline: none;
+}
+
+.dialog {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nav {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.nav[data-hovered] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.nav[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.weekday {
+  padding: 2px 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.cell {
+  padding: 5px 0;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.cell[data-hovered] {
+  background: var(--surface-2);
+}
+
+.cell[data-today] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.cell[data-selected] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cell[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cell[data-outside-month] {
+  visibility: hidden;
+}
+
+.cell[data-disabled] {
+  color: var(--faint);
+  cursor: default;
+}
+
+.quick {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quickButton {
+  flex: 1;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: 12px var(--font);
+  cursor: pointer;
+  outline: none;
+}
+
+.quickButton[data-hovered] {
+  background: var(--surface-2);
+}
+
+.quickButton[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tip {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--faint);
+}
