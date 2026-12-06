@@ -17,8 +17,15 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         
         // --- 1. AUTHENTICATION ---
+        // Secrets come from user-secrets (Development) or environment variables, never from appsettings.json
         var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-        var key = Encoding.ASCII.GetBytes(jwtSettings["Secret"]!);
+        var jwtSecret = jwtSettings["Secret"];
+        if (string.IsNullOrWhiteSpace(jwtSecret))
+        {
+            throw new InvalidOperationException(
+                "JwtSettings:Secret is not configured. Set it with user-secrets or the JwtSettings__Secret environment variable.");
+        }
+        var key = Encoding.ASCII.GetBytes(jwtSecret);
         
         builder.Services.AddAuthentication(x =>
             {
@@ -52,6 +59,11 @@ public class Program
 
         // Retrieves the connection string from appsettings.json
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings:DefaultConnection is not configured. Set it with user-secrets or the ConnectionStrings__DefaultConnection environment variable.");
+        }
 
         // Registers the AppDbContext with the Npgsql provider for PostgreSQL
         builder.Services.AddDbContext<AppDbContext>(options => 
