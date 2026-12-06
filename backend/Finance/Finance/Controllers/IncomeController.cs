@@ -27,10 +27,11 @@ public class IncomeController : BaseApiController
     }
 
     // Optional filters: ?from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...
+    // Pagination: &page=1&pageSize=20 (max 100)
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<IncomeResponse>>> GetAll([FromQuery] TransactionFilter filter)
+    public async Task<ActionResult<PagedResponse<IncomeResponse>>> GetAll([FromQuery] TransactionFilter filter, [FromQuery] PaginationQuery pagination)
     {
-        var result = await _incomeService.GetAllByUserIdAsync(GetUserId(), filter);
+        var result = await _incomeService.GetAllByUserIdAsync(GetUserId(), filter, pagination);
         return Ok(result);
     }
 

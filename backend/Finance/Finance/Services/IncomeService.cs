@@ -46,11 +46,20 @@ public class IncomeService : IIncomeService
         return MapToResponse(income);
     }
 
-    public async Task<IEnumerable<IncomeResponse>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
+    public async Task<PagedResponse<IncomeResponse>> GetAllByUserIdAsync(
+        Guid userId, TransactionFilter filter, PaginationQuery pagination)
     {
         filter.Validate();
-        var incomes = await _incomeRepository.GetAllByUserIdAsync(userId, filter);
-        return incomes.Select(MapToResponse);
+        var (items, totalCount) = await _incomeRepository.GetPagedByUserIdAsync(
+            userId, filter, pagination.Page, pagination.PageSize);
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pagination.PageSize);
+        return new PagedResponse<IncomeResponse>(
+            items.Select(MapToResponse).ToList(),
+            pagination.Page,
+            pagination.PageSize,
+            totalCount,
+            totalPages);
     }
 
     public async Task<IncomeResponse?> GetByIdAsync(Guid id, Guid userId)

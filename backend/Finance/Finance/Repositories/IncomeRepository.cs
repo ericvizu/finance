@@ -20,8 +20,9 @@ public class IncomeRepository : IIncomeRepository
         return await _context.Incomes.FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId);
     }
 
-    // Each filter is applied only when informed
-    public async Task<IEnumerable<Income>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
+    // Each filter is applied only when informed; returns one page plus the total of matching rows
+    public async Task<(IReadOnlyList<Income> Items, int TotalCount)> GetPagedByUserIdAsync(
+        Guid userId, TransactionFilter filter, int page, int pageSize)
     {
         var query = _context.Incomes
             .AsNoTracking()
@@ -36,9 +37,18 @@ public class IncomeRepository : IIncomeRepository
         if (filter.CategoryId.HasValue)
             query = query.Where(i => i.CategoryId == filter.CategoryId.Value);
 
-        return await query
+        var totalCount = await query.CountAsync();
+
+        // Stable order (date, then creation, then id) so items don't jump between pages
+        var items = await query
             .OrderByDescending(i => i.Date)
+            .ThenByDescending(i => i.CreatedAt)
+            .ThenBy(i => i.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<IEnumerable<Income>> GetByAccountIdAsync(Guid accountId, Guid userId)

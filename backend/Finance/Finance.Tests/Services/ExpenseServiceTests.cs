@@ -143,19 +143,42 @@ public class ExpenseServiceTests
     {
         var filter = new TransactionFilter { From = new DateOnly(2026, 2, 1), To = new DateOnly(2026, 1, 1) };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetAllByUserIdAsync(_userId, filter));
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetAllByUserIdAsync(_userId, filter, new PaginationQuery()));
 
-        await _expenseRepository.DidNotReceive().GetAllByUserIdAsync(Arg.Any<Guid>(), Arg.Any<TransactionFilter>());
+        await _expenseRepository.DidNotReceive().GetPagedByUserIdAsync(
+            Arg.Any<Guid>(), Arg.Any<TransactionFilter>(), Arg.Any<int>(), Arg.Any<int>());
     }
 
     [Fact]
-    public async Task GetAllByUserIdAsync_PassesFilterToRepository()
+    public async Task GetAllByUserIdAsync_PassesFilterAndDefaultPaginationToRepository()
     {
         var filter = new TransactionFilter { From = new DateOnly(2026, 1, 1), To = new DateOnly(2026, 1, 31), AccountId = _account.Id };
+        _expenseRepository.GetPagedByUserIdAsync(_userId, filter, 1, 20).Returns((new List<Expense>(), 0));
 
-        await _service.GetAllByUserIdAsync(_userId, filter);
+        var result = await _service.GetAllByUserIdAsync(_userId, filter, new PaginationQuery());
 
-        await _expenseRepository.Received(1).GetAllByUserIdAsync(_userId, filter);
+        Assert.Empty(result.Items);
+        Assert.Equal(0, result.TotalPages);
+        await _expenseRepository.Received(1).GetPagedByUserIdAsync(_userId, filter, 1, 20);
+    }
+
+    [Fact]
+    public async Task GetAllByUserIdAsync_CalculatesTotalPages()
+    {
+        var filter = new TransactionFilter();
+        var lastPage = new List<Expense>
+        {
+            new() { Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 1m, Description = "a" },
+            new() { Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 2m, Description = "b" }
+        };
+        _expenseRepository.GetPagedByUserIdAsync(_userId, filter, 3, 20).Returns((lastPage, 42));
+
+        var result = await _service.GetAllByUserIdAsync(_userId, filter, new PaginationQuery { Page = 3, PageSize = 20 });
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(3, result.Page);
+        Assert.Equal(42, result.TotalCount);
+        Assert.Equal(3, result.TotalPages);
     }
 
     [Fact]

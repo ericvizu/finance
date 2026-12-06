@@ -46,11 +46,20 @@ public class ExpenseService : IExpenseService
         return MapToResponse(expense);
     }
 
-    public async Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId, TransactionFilter filter)
+    public async Task<PagedResponse<ExpenseResponse>> GetAllByUserIdAsync(
+        Guid userId, TransactionFilter filter, PaginationQuery pagination)
     {
         filter.Validate();
-        var expenses = await _expenseRepository.GetAllByUserIdAsync(userId, filter);
-        return expenses.Select(MapToResponse);
+        var (items, totalCount) = await _expenseRepository.GetPagedByUserIdAsync(
+            userId, filter, pagination.Page, pagination.PageSize);
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pagination.PageSize);
+        return new PagedResponse<ExpenseResponse>(
+            items.Select(MapToResponse).ToList(),
+            pagination.Page,
+            pagination.PageSize,
+            totalCount,
+            totalPages);
     }
 
     public async Task<ExpenseResponse?> GetByIdAsync(Guid id, Guid userId)
