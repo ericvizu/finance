@@ -347,6 +347,10 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 
 ---
 
+## Próximas implementações
+
+> Combinado em 06/12/2026: antes do resto da Fase 2 vêm a **29 (`feat/payslip`)** e a **26 (`feat/recurring-income`)**, para o salário com descontos virar a receita do mês e o "restante" sair certo desde janeiro. Os commits serão detalhados ao iniciar cada uma (descrições nas Fases 2 e 3 abaixo).
+
 ## Fase 2 — Cartão, parcelas e recorrências
 
 Os commits de cada branch serão detalhados ao iniciar a fase (mesmo padrão: um commit por camada + bruno).
