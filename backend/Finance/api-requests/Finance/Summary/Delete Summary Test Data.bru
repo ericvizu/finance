@@ -1,0 +1,41 @@
+meta {
+  name: Delete Summary Test Data
+  type: http
+  seq: 4
+  tags: [
+    Summary
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idSummaryPerson}}
+}
+
+docs {
+  Removes what "Get Monthly Summary" created: the expenses and incomes first (an account with transactions
+  can't be deleted), then the Person account here.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  for (const id of JSON.parse(bru.getGlobalEnvVar("idsSummaryExpense") || "[]")) {
+    await axios.delete(baseUrl + "/api/Expense/" + id, headers);
+  }
+  for (const id of JSON.parse(bru.getGlobalEnvVar("idsSummaryIncome") || "[]")) {
+    await axios.delete(baseUrl + "/api/Income/" + id, headers);
+  }
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

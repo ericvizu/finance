@@ -1,0 +1,103 @@
+meta {
+  name: Get Monthly Summary
+  type: http
+  seq: 1
+  tags: [
+    Summary
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/monthly?year=2030&month=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2030
+  month: 3
+}
+
+docs {
+  Creates its own month (March 2030), removed at the end by "Delete Summary Test Data":
+  - {{idAccount}}: expense 40 in {{idCategory}}, mixed purchase 30 (20 in {{idCategory}} + 10 in {{idCategoryGroup}}), income 100
+  - a Person account: expense 25 in {{idCategory}} (she paid for you) and income 15 (you paid for her, deducts)
+
+  Expected: income 100, expenses 95 - 15 = 80, remaining 20.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const account = bru.getGlobalEnvVar("idAccount");
+  const category = bru.getGlobalEnvVar("idCategory");
+  const incomeCategory = bru.getGlobalEnvVar("idIncomeCategory");
+
+  const person = await axios.post(baseUrl + "/api/Account", { name: "Mae " + Date.now(), type: "Person" }, headers);
+  const expense = (body) => axios.post(baseUrl + "/api/Expense", { description: "", ...body }, headers);
+  const income = (body) => axios.post(baseUrl + "/api/Income", { description: "", ...body }, headers);
+
+  const expenses = [
+    await expense({ accountId: account, categoryId: category, amount: 40, date: "2030-03-02" }),
+    await expense({
+      accountId: account, amount: 30, date: "2030-03-10", items: [
+        { categoryId: category, amount: 20 },
+        { categoryId: bru.getGlobalEnvVar("idCategoryGroup"), amount: 10 }
+      ]
+    }),
+    await expense({ accountId: person.data.id, categoryId: category, amount: 25, date: "2030-03-15" })
+  ];
+  const incomes = [
+    await income({ accountId: account, categoryId: incomeCategory, amount: 100, date: "2030-03-05" }),
+    await income({ accountId: person.data.id, categoryId: incomeCategory, amount: 15, date: "2030-03-20" })
+  ];
+
+  bru.setGlobalEnvVar("idSummaryPerson", person.data.id);
+  bru.setGlobalEnvVar("idsSummaryExpense", JSON.stringify(expenses.map(r => r.data.id)));
+  bru.setGlobalEnvVar("idsSummaryIncome", JSON.stringify(incomes.map(r => r.data.id)));
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("income in the Person account deducts from the expenses", function () {
+    expect(res.body.year).to.equal(2030);
+    expect(res.body.month).to.equal(3);
+    expect(res.body.totalIncome).to.equal(100);
+    expect(res.body.peopleDeduction).to.equal(15);
+    expect(res.body.totalExpense).to.equal(80);
+    expect(res.body.remaining).to.equal(20);
+  });
+
+  test("totals by account", function () {
+    const account = res.body.accounts.find(a => a.accountId === bru.getGlobalEnvVar("idAccount"));
+    const person = res.body.accounts.find(a => a.accountId === bru.getGlobalEnvVar("idSummaryPerson"));
+    expect(res.body.accounts.length).to.equal(2);
+    expect(account.expense).to.equal(70);
+    expect(account.income).to.equal(100);
+    expect(person.type).to.equal("Person");
+    expect(person.expense).to.equal(25);
+    expect(person.income).to.equal(15);
+  });
+
+  test("expense categories count the mixed purchase by its items", function () {
+    const category = res.body.expenseCategories.find(c => c.categoryId === bru.getGlobalEnvVar("idCategory"));
+    const group = res.body.expenseCategories.find(c => c.categoryId === bru.getGlobalEnvVar("idCategoryGroup"));
+    expect(res.body.expenseCategories.length).to.equal(2);
+    expect(category.total).to.equal(85);
+    expect(category.count).to.equal(3);
+    expect(category.parentId).to.equal(bru.getGlobalEnvVar("idCategoryGroup"));
+    expect(group.total).to.equal(10);
+    expect(res.body.expenseCategories[0].categoryId).to.equal(bru.getGlobalEnvVar("idCategory"));
+  });
+
+  test("income categories leave the Person account out", function () {
+    expect(res.body.incomeCategories.length).to.equal(1);
+    expect(res.body.incomeCategories[0].categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(res.body.incomeCategories[0].total).to.equal(100);
+    expect(res.body.incomeCategories[0].count).to.equal(1);
+  });
+}
