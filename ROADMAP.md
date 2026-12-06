@@ -445,7 +445,10 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 ### `feat/db-backup-script`
 - [x] `feat: database backup script with rclone upload and weekly schedule`
 
-> `scripts/backup-db.ps1`: dump do banco do Docker (`pg_dump`) em `%USERPROFILE%FinanceBackups`, enviado ao Google Drive com rclone, uma vez por semana (agendado de hora em hora, só faz quando o último tem mais de 7 dias e o Docker está ligado). `scripts/register-backup-task.ps1` cria a tarefa no Agendador. Junto: banco `finance_dev` separado para a dev API e o Bruno; o `finance_db` (Docker, :3000) ficou só com os dados reais, recriado vazio em 06/12/2026.
+### `feat/db-backup-git`
+- [x] `feat: backup script pushes dumps to a private git repository`
+
+> `scripts/backup-db.ps1`: dump do banco do Docker (`pg_dump`) num repositório git privado (`C:devprojectsinance-backups`, commit + push), uma vez por semana (agendado de hora em hora, só faz quando o último tem mais de 7 dias e o Docker está ligado). `scripts/register-backup-task.ps1` cria a tarefa no Agendador. O rclone + Google Drive foi trocado pelo git: o client compartilhado do rclone está sendo desativado e um client próprio exigiria publicar o app no Google (branding, domínio). Junto: banco `finance_dev` separado para a dev API e o Bruno; o `finance_db` (Docker, :3000) ficou só com os dados reais, recriado vazio em 06/12/2026.
 
 > Achado no teste de fim de fase: login e refresh no mesmo segundo geravam o mesmo access token.
 
