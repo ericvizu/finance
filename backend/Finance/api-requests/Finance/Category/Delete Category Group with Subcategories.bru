@@ -1,0 +1,24 @@
+meta {
+  name: Delete Category Group with Subcategories
+  type: http
+  seq: 11
+  tags: [
+    Category
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Category/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idCategoryGroup}}
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

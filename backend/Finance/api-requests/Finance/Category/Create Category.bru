@@ -1,7 +1,7 @@
 meta {
   name: Create Category
   type: http
-  seq: 1
+  seq: 2
   tags: [
     Category
   ]
@@ -17,7 +17,8 @@ body:json {
   {
     "name": "Mercado {{$timestamp}}",
     "type": "Expense",
-    "aliases": ["PDQ{{$timestamp}}"]
+    "aliases": ["PDQ{{$timestamp}}"],
+    "parentId": "{{idCategoryGroup}}"
   }
 }
 
@@ -42,5 +43,9 @@ tests {
   test("alias is saved in lowercase", function () {
     expect(res.body.aliases.length).to.equal(1);
     expect(res.body.aliases[0]).to.match(/^pdq\d+$/);
+  });
+
+  test("belongs to the group", function () {
+    expect(res.body.parentId).to.equal(bru.getGlobalEnvVar("idCategoryGroup"));
   });
 }

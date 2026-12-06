@@ -1,7 +1,7 @@
 meta {
   name: Update Category by ID
   type: http
-  seq: 8
+  seq: 10
   tags: [
     Category
   ]
@@ -20,7 +20,8 @@ params:path {
 body:json {
   {
     "name": "Mercado editado {{$timestamp}}",
-    "aliases": ["{{aliasCategory}}", "mkt{{$timestamp}}"]
+    "aliases": ["{{aliasCategory}}", "mkt{{$timestamp}}"],
+    "parentId": "{{idCategoryGroup}}"
   }
 }
 
@@ -38,5 +39,9 @@ tests {
     expect(res.body.aliases.length).to.equal(2);
     expect(res.body.aliases.includes(bru.getGlobalEnvVar("aliasCategory"))).to.equal(true);
     expect(res.body.aliases.some(a => /^mkt\d+$/.test(a))).to.equal(true);
+  });
+
+  test("group kept (parentId is sent again: the PUT replaces it)", function () {
+    expect(res.body.parentId).to.equal(bru.getGlobalEnvVar("idCategoryGroup"));
   });
 }
