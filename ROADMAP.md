@@ -199,12 +199,12 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - [x] `feat: protected routes and logout`
 
 ### F3. `feat/account-type` **(backend)**
-- [ ] `feat: account type enum added to entity and dtos`
-- [ ] `feat: migration AddAccountType`
-- [ ] `feat: account list filter by type`
-- [ ] `fix: bruno account requests updated`
+- [x] `feat: account type enum added to entity and dtos`
+- [x] `feat: migration AddAccountType`
+- [x] `feat: account list filter by type`
+- [x] `fix: bruno account requests updated`
 
-> Tipos: Conta, Cartão de crédito, Dinheiro e **Pessoa** (base das Pessoas mínimas, F11).
+> Tipos: Conta, Cartão de crédito, Dinheiro e **Pessoa** (base das Pessoas mínimas, F11). No JSON: `Bank`, `CreditCard`, `Cash`, `Person`; sem tipo, a conta é criada como `Bank`.
 
 ### F4. `feat/category-aliases` **(backend)**
 - [ ] `feat: category alias entity created and added to appdbcontext`
