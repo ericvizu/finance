@@ -91,6 +91,7 @@ public class PayslipRepository : IPayslipRepository
         return await _context.PayslipItems
             .AsNoTracking()
             .Include(i => i.Payslip)
+            .Include(i => i.Repayments)
             .Where(i => i.Type == PayslipItemType.Advance
                 && i.Payslip.UserId == userId
                 && i.Payslip.Year * 12 + i.Payslip.Month < index

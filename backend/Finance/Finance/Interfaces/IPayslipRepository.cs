@@ -16,7 +16,8 @@ public interface IPayslipRepository
     // How much of each advance was paid back, in any payslip; the repayment lines in exceptIds are left out
     Task<IReadOnlyDictionary<Guid, decimal>> GetRepaidAmountsAsync(
         IReadOnlyCollection<Guid> advanceIds, IReadOnlyCollection<Guid>? exceptIds = null);
-    // Advance lines of payslips before the month that were not fully paid back yet, oldest first
+    // Advance lines of payslips before the month that were not fully paid back yet, oldest first,
+    // with their payslip and repayments
     Task<IReadOnlyList<PayslipItem>> GetOpenAdvancesAsync(Guid userId, int year, int month);
     Task<bool> HasRepaymentsAsync(IReadOnlyCollection<Guid> advanceIds);
 
