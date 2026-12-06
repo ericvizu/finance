@@ -69,6 +69,10 @@ namespace Finance.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("uuidv7()");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -78,6 +82,9 @@ namespace Finance.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -91,6 +98,8 @@ namespace Finance.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
 
                     b.HasIndex("UserId", "Name", "Type")
                         .IsUnique();
@@ -365,11 +374,18 @@ namespace Finance.Migrations
 
             modelBuilder.Entity("Finance.Entities.Category", b =>
                 {
+                    b.HasOne("Finance.Entities.Category", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Finance.Entities.User", "User")
                         .WithMany("Categories")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Parent");
 
                     b.Navigation("User");
                 });
@@ -468,6 +484,8 @@ namespace Finance.Migrations
             modelBuilder.Entity("Finance.Entities.Category", b =>
                 {
                     b.Navigation("Aliases");
+
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("Finance.Entities.User", b =>
