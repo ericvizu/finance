@@ -18,7 +18,8 @@ Personal project created to improve and refine skills in:
 - ASP.NET Core Web API (.NET 10)
 - Entity Framework Core + PostgreSQL
 - JWT authentication
-- Docker Compose (PostgreSQL + Adminer)
+- React + Vite + TypeScript (frontend, in progress)
+- Docker Compose (PostgreSQL + Adminer; optionally API + frontend)
 - xUnit + NSubstitute (unit tests)
 - Bruno (API requests and tests)
 
@@ -26,11 +27,12 @@ Personal project created to improve and refine skills in:
 
 ```text
 backend/Finance/
-├── compose.yaml          # PostgreSQL + Adminer
-├── .env.example          # database credentials template
+├── compose.yaml          # PostgreSQL + Adminer (+ API and frontend with --profile full)
+├── .env.example          # database credentials and JWT secret template
 ├── Finance/              # ASP.NET Core Web API
 ├── Finance.Tests/        # unit tests
 └── api-requests/Finance/ # Bruno collection
+frontend/                 # React app (see frontend/README.md)
 ```
 
 The planned work is tracked in [ROADMAP.md](ROADMAP.md).
@@ -51,6 +53,30 @@ cd finance/backend/Finance
 ```
 
 All commands below run from `backend/Finance`.
+
+There are two ways to run the project:
+
+| Mode | Command | What runs in Docker | Use it for |
+|---|---|---|---|
+| **Development** | `docker compose up -d` | PostgreSQL + Adminer | Coding: API and frontend run locally and reload on changes (steps 1–4 below) |
+| **All-in-one** | `docker compose --profile full up -d --build` | PostgreSQL + Adminer + API + frontend | Just using the app, no .NET or Node needed |
+
+### All-in-one
+
+Only Docker is required. Create your `.env` from the template and set strong values for `POSTGRES_PASSWORD` and `JWT_SECRET` (the file explains how to generate one):
+
+```bash
+cp .env.example .env
+docker compose --profile full up -d --build
+```
+
+- Frontend: http://localhost:3000
+- API: http://localhost:5000
+- Adminer: http://localhost:8080
+
+The API waits for the database to be healthy and applies pending migrations on startup. Secrets come from `.env` (user-secrets are not used in the container). Stop everything with `docker compose --profile full down` (data stays in the `pgdata` volume).
+
+> The API address is baked into the frontend at build time (the `VITE_API_URL` build arg in `compose.yaml`). If you change it, rebuild with `--build`.
 
 ### 1. Database
 
