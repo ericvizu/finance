@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import type { ComboOption } from "../../components/ui/ComboBox";
@@ -12,6 +12,7 @@ import { isWholeMonth, periodLabel, shiftMonth } from "../../lib/date";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "./categoryLookup";
 import { TransactionFiltersBar } from "./TransactionFiltersBar";
+import { QuickAdd } from "./QuickAdd";
 import { TransactionDays } from "./TransactionDays";
 import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
 import { TransactionTable } from "./TransactionTable";
@@ -30,6 +31,28 @@ export default function TransactionsPage() {
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const [view, setView] = useState<TransactionView>(loadView);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const quickInput = useRef<HTMLInputElement>(null);
+
+  // Abre o lançamento rápido com o foco no texto (o campo só existe depois de abrir)
+  function openQuick() {
+    setQuickOpen(true);
+    requestAnimationFrame(() => quickInput.current?.focus());
+  }
+
+  // Atalho N: abre o lançamento rápido, desde que não esteja digitando em outro campo
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      e.preventDefault();
+      setQuickOpen(true);
+      requestAnimationFrame(() => quickInput.current?.focus());
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
   // Compras mistas abertas na tabela (mostram os itens embaixo)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const items = useExpenseItems(transactions.data?.lines ?? []);
@@ -114,10 +137,22 @@ export default function TransactionsPage() {
             <IconButton label={wholeMonth ? "Próximo mês" : "Mês seguinte ao início"} onPress={() => moveMonth(1)}>
               <ChevronRight size={16} />
             </IconButton>
+            <Button variant="primary" onPress={openQuick}>
+              <Plus size={16} aria-hidden />
+              Lançar <kbd className={styles.kbd}>N</kbd>
+            </Button>
           </div>
         }
       />
       <SidePanelLayout panel={panel}>
+        <QuickAdd
+          open={quickOpen}
+          onOpenChange={setQuickOpen}
+          accounts={accounts.data ?? []}
+          accountOptions={accountOptions}
+          categories={categories}
+          inputRef={quickInput}
+        />
         <Panel
           title={periodLabel(filters.from, filters.to)}
           subtitle={data && `${data.totalCount} ${data.totalCount === 1 ? "lançamento" : "lançamentos"}`}
