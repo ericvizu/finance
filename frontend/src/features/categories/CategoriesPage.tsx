@@ -1,11 +1,356 @@
+import { useState, type CSSProperties, type FormEvent } from "react";
+import { GridList, GridListItem } from "react-aria-components";
+import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
-import { Placeholder } from "../../components/Placeholder/Placeholder";
+import { Button } from "../../components/ui/Button";
+import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
+import { Panel } from "../../components/ui/Panel";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { Select } from "../../components/ui/Select";
+import { PanelActions, PanelNote, SidePanel, SidePanelLayout } from "../../components/ui/SidePanel";
+import { FormGrid, TextField } from "../../components/ui/TextField";
+import { errorMessage } from "../../lib/api/errors";
+import { nameError } from "../../lib/validation";
+import { AliasesField } from "./AliasesField";
+import { ColorField } from "./ColorField";
+import {
+  buildTree,
+  useCategories,
+  useDeleteCategory,
+  useSaveCategory,
+  type Category,
+  type CategoryType,
+} from "./categoriesApi";
+import styles from "./CategoriesPage.module.css";
 
+const TYPES = [
+  { value: "Expense", label: "Despesas" },
+  { value: "Income", label: "Receitas" },
+] as const;
+
+const NEW_GROUP = "new-group";
+const NEW_SUB = "new-sub";
+
+// Linha da lista: o grupo (ou categoria solta) e, logo abaixo, as subcategorias dele
+interface TreeRow {
+  id: string;
+  category: Category;
+  level: 0 | 1;
+  childCount: number;
+}
+
+// Cadastro de categorias: grupos com subcategorias, cor do grupo e apelidos para a busca
 export default function CategoriesPage() {
+  const [type, setType] = useState<CategoryType>("Expense");
+  const [selected, setSelected] = useState<string | null>(null);
+  // Grupo em que a nova subcategoria começa (guardado no clique, antes de a seleção mudar)
+  const [newParent, setNewParent] = useState<string | null>(null);
+  const categories = useCategories(type);
+
+  const tree = buildTree(categories.data ?? []);
+  const rows: TreeRow[] = tree.flatMap(({ category, children }) => [
+    { id: category.id, category, level: 0, childCount: children.length },
+    ...children.map((child) => ({ id: child.id, category: child, level: 1 as const, childCount: 0 })),
+  ]);
+  const groups = tree.map((g) => g.category);
+  const current = rows.find((r) => r.id === selected);
+  const groupName = (id: string | null) => groups.find((g) => g.id === id)?.name;
+
+  const typeLabel = type === "Expense" ? "despesa" : "receita";
+
+  let panel;
+  if (selected === NEW_GROUP || selected === NEW_SUB) {
+    panel = (
+      <CategoryPanel
+        // Trocar o tipo recomeça o formulário (o grupo escolhido era do outro tipo)
+        key={`${selected}-${type}`}
+        kind={selected === NEW_GROUP ? "group" : "sub"}
+        type={type}
+        groups={groups}
+        defaultParentId={selected === NEW_SUB ? newParent : null}
+        onClose={() => setSelected(null)}
+        onSaved={setSelected}
+      />
+    );
+  } else if (current) {
+    panel = (
+      <CategoryPanel
+        key={current.id}
+        category={current.category}
+        childCount={current.childCount}
+        badge={
+          current.level === 1 ? groupName(current.category.parentId) : current.childCount > 0 ? "grupo" : undefined
+        }
+        type={type}
+        groups={groups}
+        onClose={() => setSelected(null)}
+        onSaved={setSelected}
+        onDeleted={() => setSelected(null)}
+      />
+    );
+  } else {
+    panel = (
+      <SidePanel title="Categoria" idle>
+        <PanelNote>Clique numa categoria para editar, ou crie um grupo e as subcategorias dele.</PanelNote>
+      </SidePanel>
+    );
+  }
+
   return (
     <>
-      <PageHeader section="Cadastros" title="Categorias" />
-      <Placeholder step="F6" />
+      <PageHeader
+        section="Cadastros"
+        title="Categorias"
+        actions={
+          <>
+            <Button onPress={() => setSelected(NEW_GROUP)}>
+              <Plus size={16} aria-hidden />
+              Novo grupo
+            </Button>
+            <Button
+              variant="primary"
+              onPress={() => {
+                // Já vem no grupo que está aberto (ou no grupo da subcategoria aberta)
+                setNewParent(current ? (current.level === 0 ? current.id : current.category.parentId) : null);
+                setSelected(NEW_SUB);
+              }}
+            >
+              <Plus size={16} aria-hidden />
+              Nova subcategoria
+            </Button>
+          </>
+        }
+      />
+      <SidePanelLayout panel={panel}>
+        <Panel
+          title="Grupos e subcategorias"
+          subtitle={categories.data && `${rows.length} ${rows.length === 1 ? "categoria" : "categorias"}`}
+          actions={
+            <SegmentedControl
+              aria-label="Tipo das categorias"
+              options={TYPES}
+              value={type}
+              onChange={(next) => {
+                setType(next);
+                setNewParent(null);
+                // A categoria aberta é do outro tipo; uma criação em andamento passa para o tipo novo
+                if (selected !== NEW_GROUP && selected !== NEW_SUB) setSelected(null);
+              }}
+            />
+          }
+        >
+          {categories.isPending ? (
+            <LoadingState />
+          ) : categories.isError ? (
+            <ErrorState message={errorMessage(categories.error)} onRetry={() => categories.refetch()} />
+          ) : (
+            <GridList
+              aria-label={`Categorias de ${typeLabel}`}
+              items={rows}
+              selectionMode="single"
+              selectionBehavior="replace"
+              disallowEmptySelection
+              selectedKeys={current ? [current.id] : []}
+              onSelectionChange={(keys) => {
+                const [id] = keys === "all" ? [] : [...keys];
+                if (id !== undefined) setSelected(String(id));
+              }}
+              renderEmptyState={() => (
+                <div className={styles.empty}>Nenhuma categoria de {typeLabel} ainda. Comece em Novo grupo.</div>
+              )}
+              className={styles.tree}
+            >
+              {(row) => <CategoryRow row={row} />}
+            </GridList>
+          )}
+        </Panel>
+      </SidePanelLayout>
     </>
+  );
+}
+
+function CategoryRow({ row }: { row: TreeRow }) {
+  const { category, level, childCount } = row;
+  const shown = category.aliases.slice(0, 2);
+  const hidden = category.aliases.length - shown.length;
+  return (
+    <GridListItem id={row.id} textValue={category.name} className={level === 0 ? styles.group : styles.sub}>
+      {level === 0 && (
+        <span
+          className={styles.dot}
+          data-empty={category.color ? undefined : true}
+          style={{ "--c": category.color ?? undefined } as CSSProperties}
+          aria-hidden
+        />
+      )}
+      <span className={styles.rowName}>{category.name}</span>
+      <span className={styles.aliases}>
+        {shown.map((alias) => (
+          <span key={alias} className={styles.aliasChip}>
+            {alias}
+          </span>
+        ))}
+        {hidden > 0 && (
+          <span className={`${styles.aliasChip} ${styles.more}`} title={category.aliases.slice(2).join(", ")}>
+            +{hidden}
+          </span>
+        )}
+      </span>
+      {/* Coluna vazia nas subcategorias, para os apelidos ficarem alinhados com os do grupo */}
+      <span className={styles.count}>
+        {childCount === 0 ? "" : `${childCount} ${childCount === 1 ? "subcategoria" : "subcategorias"}`}
+      </span>
+    </GridListItem>
+  );
+}
+
+interface CategoryPanelProps {
+  /** Sem categoria: criação */
+  category?: Category;
+  /** Na criação: grupo (fica no topo, com cor) ou subcategoria (dentro de um grupo) */
+  kind?: "group" | "sub";
+  type: CategoryType;
+  /** Categorias do topo do mesmo tipo: as que podem ser grupo */
+  groups: Category[];
+  childCount?: number;
+  defaultParentId?: string | null;
+  badge?: string;
+  onClose: () => void;
+  onSaved: (id: string) => void;
+  onDeleted?: () => void;
+}
+
+const NO_GROUP = "none";
+
+function CategoryPanel({
+  category,
+  kind,
+  type,
+  groups,
+  childCount = 0,
+  defaultParentId = null,
+  badge,
+  onClose,
+  onSaved,
+  onDeleted,
+}: CategoryPanelProps) {
+  const [name, setName] = useState(category?.name ?? "");
+  const [parentId, setParentId] = useState<string | null>(category ? category.parentId : defaultParentId);
+  const [color, setColor] = useState<string | null>(category?.color ?? null);
+  const [aliases, setAliases] = useState<string[]>(category?.aliases ?? []);
+  const [submitted, setSubmitted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const save = useSaveCategory();
+  const remove = useDeleteCategory();
+
+  const isNewSub = !category && kind === "sub";
+  const isNewGroup = !category && kind === "group";
+  // Uma categoria não pode ser o próprio grupo
+  const groupOptions = groups.filter((g) => g.id !== category?.id).map((g) => ({ value: g.id, label: g.name }));
+  const options = isNewSub ? groupOptions : [{ value: NO_GROUP, label: "Nenhum (fica no topo)" }, ...groupOptions];
+
+  const errors = {
+    name: nameError(name, 2),
+    group: isNewSub && !parentId ? "Escolha o grupo." : undefined,
+  };
+  const edit =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setSaved(false);
+    };
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    // Um erro antigo da exclusão não vale mais
+    remove.reset();
+    if (errors.name || errors.group) return;
+    save.mutate(
+      // A cor é só dos grupos: subcategoria vai sem
+      { id: category?.id, type, input: { name, parentId, color: parentId ? null : color, aliases } },
+      {
+        onSuccess: (result) => {
+          setSaved(true);
+          onSaved(result.id);
+        },
+      },
+    );
+  }
+
+  const title = category ? category.name : isNewGroup ? "Novo grupo" : "Nova subcategoria";
+  const submitLabel = category ? "Salvar" : isNewGroup ? "Criar grupo" : "Criar subcategoria";
+
+  return (
+    <SidePanel title={title} badge={badge} onClose={onClose}>
+      <form onSubmit={submit} noValidate className={styles.form}>
+        <FormGrid>
+          <TextField
+            label="Nome"
+            value={name}
+            onChange={edit(setName)}
+            isRequired
+            autoFocus={!category}
+            maxLength={100}
+            errorMessage={submitted ? errors.name : undefined}
+          />
+          {!isNewGroup && (
+            <Select
+              label="Grupo"
+              options={options}
+              value={parentId ?? (isNewSub ? null : NO_GROUP)}
+              onChange={edit((value: string | null) => setParentId(value === NO_GROUP ? null : value))}
+              placeholder="Escolha o grupo…"
+              isRequired={isNewSub}
+              isDisabled={childCount > 0 || (isNewSub && groupOptions.length === 0)}
+              description={
+                childCount > 0
+                  ? "Tem subcategorias, então fica no topo."
+                  : isNewSub && groupOptions.length === 0
+                    ? "Ainda não há grupos: crie um em Novo grupo."
+                    : undefined
+              }
+              errorMessage={submitted ? errors.group : undefined}
+            />
+          )}
+          {!parentId && !isNewSub && <ColorField value={color} onChange={edit(setColor)} />}
+          <AliasesField value={aliases} onChange={edit(setAliases)} />
+        </FormGrid>
+        <PanelNote>
+          {aliases.length > 0 && name.trim()
+            ? `Apelidos ajudam a achar a categoria na busca: “${aliases[0]}” já acha ${name.trim()}.`
+            : "Apelidos ajudam a achar a categoria na busca (ex.: “pdq” acha Pão de queijo)."}
+        </PanelNote>
+        {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
+        <PanelActions>
+          <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
+            {submitLabel}
+          </Button>
+          {category && (
+            <ConfirmDelete
+              question="Excluir esta categoria?"
+              isPending={remove.isPending}
+              onConfirm={() => {
+                save.reset();
+                remove.mutate(category.id, { onSuccess: onDeleted });
+              }}
+            />
+          )}
+          {saved && !save.isPending && (
+            <span className={styles.saved} role="status">
+              Salvo.
+            </span>
+          )}
+        </PanelActions>
+        {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
+        {category && (
+          <PanelNote>
+            {childCount > 0
+              ? "Para excluir um grupo, mova ou exclua as subcategorias dele antes."
+              : "Ao excluir, os lançamentos continuam, só que sem categoria."}
+          </PanelNote>
+        )}
+      </form>
+    </SidePanel>
   );
 }

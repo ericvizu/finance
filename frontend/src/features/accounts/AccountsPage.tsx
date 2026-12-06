@@ -164,6 +164,8 @@ function AccountPanel({ account, onClose, onSaved, onDeleted }: AccountPanelProp
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    // Um erro antigo da exclusão não vale mais
+    remove.reset();
     if (errors.name || errors.type || !type) return;
     save.mutate(
       { id: account?.id, input: { name, type, initialBalance: initialBalance ?? 0 } },
@@ -222,7 +224,10 @@ function AccountPanel({ account, onClose, onSaved, onDeleted }: AccountPanelProp
             <ConfirmDelete
               question="Excluir esta conta?"
               isPending={remove.isPending}
-              onConfirm={() => remove.mutate(account.id, { onSuccess: onDeleted })}
+              onConfirm={() => {
+                save.reset();
+                remove.mutate(account.id, { onSuccess: onDeleted });
+              }}
             />
           )}
           {saved && !save.isPending && (
