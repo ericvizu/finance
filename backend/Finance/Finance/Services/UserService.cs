@@ -18,8 +18,10 @@ public class UserService : IUserService
 
     public async Task<UserResponse?> CreateAsync(CreateUserRequest request)
     {
+        var email = NormalizeEmail(request.Email);
+
         // Checks if user with that email already exists
-        if (await _userRepository.ExistsByEmailAsync(request.Email))
+        if (await _userRepository.ExistsByEmailAsync(email))
         {
             return null;
         }
@@ -28,7 +30,7 @@ public class UserService : IUserService
         var user = new User
         {
             Name = request.Name,
-            Email = request.Email,
+            Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
         };
 
@@ -93,7 +95,7 @@ public class UserService : IUserService
 
     public async Task<string?> LoginAsync(string email, string password)
     {
-        var result = await _userRepository.GetByEmailAsync(email);
+        var result = await _userRepository.GetByEmailAsync(NormalizeEmail(email));
         if (result == null || !BCrypt.Net.BCrypt.Verify(password, result.PasswordHash))
         {
             return null;
@@ -101,4 +103,7 @@ public class UserService : IUserService
 
         return _tokenService.GenerateToken(result);
     }
+
+    // Emails are stored in lowercase, so "A@x.com" and "a@x.com" are the same user
+    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
