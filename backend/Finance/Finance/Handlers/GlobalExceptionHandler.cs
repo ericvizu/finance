@@ -48,6 +48,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         ConflictException => (StatusCodes.Status409Conflict, "Conflict.", exception.Message),
         UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized.", exception.Message),
         ArgumentException => (StatusCodes.Status400BadRequest, "Invalid request.", exception.Message),
+        ServiceUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Service unavailable.", exception.Message),
         _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
     };
 }
