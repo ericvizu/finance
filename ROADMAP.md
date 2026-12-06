@@ -238,9 +238,11 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > React Aria Components entrou aqui (com `@internationalized/date` para o calendário). Vitrine das peças em `/ui-kit`, só no modo de desenvolvimento (fica fora do build de produção).
 
 ### F6. `feat/front-registers`
-- [ ] `feat: accounts page implemented`
-- [ ] `feat: categories page with groups and aliases implemented`
-- [ ] `feat: salary page implemented`
+- [x] `feat: accounts page implemented`
+- [x] `feat: categories page with groups and aliases implemented`
+- [x] `feat: salary page implemented`
+
+> Erros da API traduzidos na tela (`lib/api/errors.ts`). Categorias em árvore (grupo → subcategorias), cor só nos grupos, apelidos em chips. No reajuste de salário, o atual pode ser encerrado junto (fim = dia antes do novo início).
 
 ### F7. `feat/transactions-list` **(backend)**
 - [ ] `feat: transaction list dtos created`
