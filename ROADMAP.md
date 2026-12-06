@@ -266,14 +266,16 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: `items` opcional no POST/PUT de despesa, de 2 a 20, cada um com categoria de despesa; com itens a despesa fica sem categoria própria. No PUT, sem `items` os itens ficam como estão (e ainda precisam somar o total), `[]` tira todos. Os itens voltam na ordem em que entraram. Filtrar por categoria (em `/api/Expense` e `/api/Transaction`) também acha a despesa por um item dela, e a lista unificada traz `itemCount`. Categoria de item excluída: o item fica, sem categoria. Os totais por categoria ainda não existem; usam os itens quando chegarem (F10).
 
 ### F9. `feat/front-transactions`
-- [ ] `feat: transactions page with filters and pagination`
-- [ ] `feat: table, by day and timeline views`
-- [ ] `feat: edit side panel with single and bulk selection`
-- [ ] `feat: quick add with text parser and editable preview`
-- [ ] `feat: create account or category from quick add keeping the draft`
-- [ ] `feat: expense items editor`
+- [x] `feat: transactions page with filters and pagination`
+- [x] `feat: table, by day and timeline views`
+- [x] `feat: edit side panel with single and bulk selection`
+- [x] `feat: quick add with text parser and editable preview`
+- [x] `feat: create account or category from quick add keeping the draft`
+- [x] `feat: expense items editor`
 
 > No lançamento rápido, o apelido só vale inteiro e seguido, e o mais longo vence (ver F4c).
+
+> Feito: filtros, página e tamanho ficam na URL (o padrão é o mês atual). Três visualizações (tabela, por dia, linha do tempo); a compra mista abre os itens na tabela. Painel lateral para editar um (trocar o tipo recria como o outro tipo), duplicar com a data de hoje e excluir; em lote, categoria, conta e data (compra com itens fica com a categoria nos itens). Lançamento rápido com N: `pdq 7 picpay ontem` vira a prévia editável, e Enter salva; o que foi mexido à mão não é sobrescrito pelo texto. "Criar …" leva ao cadastro de conta ou categoria e volta com o rascunho guardado. Compra mista direto no texto: `15 comida picpay = 10 monster + 5 pdq` (total antes do "=", itens separados por "+"; sem total vale a soma). Editor de itens no lançamento rápido e no painel, com a soma conferindo o total. Ficaram de fora a busca por descrição e a barra de totais: a API ainda não tem (os totais chegam na F10).
 
 ### F10. → item 18 (`feat/monthly-summary`) **(backend)**
 
