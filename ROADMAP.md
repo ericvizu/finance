@@ -139,12 +139,105 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 
 > Access token de 15 min no body; refresh token de 7 dias em cookie `httpOnly`, rotacionado a cada uso. Reuso de token antigo revoga todas as sessões do usuário.
 
+### 18. `feat/monthly-summary`
+Resumo de um mês — é a coluna "Restante" da planilha e a tela principal do frontend.
+- [ ] `feat: monthly summary dtos created`
+- [ ] `feat: monthly summary queries added to repositories`
+- [ ] `feat: monthly summary service implemented`
+- [ ] `feat: summary controller implemented`
+- [ ] `feat: bruno files for monthly summary implemented`
+
+> `GET /api/Summary/monthly?year=2026&month=12` → total de receitas, despesas e sobra do mês; totais por conta (as colunas Nubank / Picpay / Extra) e por categoria.
+
+### 19. `feat/yearly-summary`
+Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por mês).
+- [ ] `feat: yearly summary dtos created`
+- [ ] `feat: yearly summary service implemented`
+- [ ] `feat: yearly summary endpoint added to summary controller`
+- [ ] `feat: bruno files for yearly summary implemented`
+
+> `GET /api/Summary/yearly?year=2026` → para cada mês: receitas, despesas por conta, total e sobra; totais do ano.
+
 ---
 
-## Depois (sem ordem fixa)
+## Frontend
 
-- `refactor/feature-folders` — reorganizar as pastas por funcionalidade **antes** da Fase 2
-- **Fase 2:** `feat/category-hierarchy` (ParentId), `feat/transfer`, `feat/credit-card`, `feat/invoice`, `feat/recurring-expense`, `feat/installment`
+A esquematizar — a proposta está em discussão e será detalhada aqui (branches e commits) quando a stack e as telas forem definidas. Vem **antes** da Fase 2: o objetivo é ter um front funcional com o que a API já oferece (+ 18 e 19).
+
+---
+
+## Fase 2 — Cartão, parcelas e recorrências
+
+Os commits de cada branch serão detalhados ao iniciar a fase (mesmo padrão: um commit por camada + bruno).
+
+### 20. `refactor/feature-folders`
+Reorganizar o backend por funcionalidade (`Features/Expense/...`) antes de crescer.
+
+### 21. `feat/transfer`
+Mover dinheiro entre contas sem contar como receita/despesa (ex.: guardar no cofrinho, pagar a fatura com a conta corrente). Entra no saldo das contas, mas não nos totais do resumo mensal.
+
+### 22. `feat/credit-card`
+Conta do tipo cartão de crédito (Nubank, Picpay): limite, dia de fechamento e dia de vencimento.
+
+### 23. `feat/invoice`
+Faturas por ciclo de fechamento (não pelo mês do calendário): cada compra no cartão cai na fatura aberta; total da fatura (as colunas Nubank / Picpay); fechamento e pagamento da fatura (via transferência).
+
+### 24. `feat/installment`
+Compras parceladas ("4 de 6"): uma compra gera as parcelas nas faturas seguintes; lista de parcelados com valor total, parcela atual e quanto falta (a tabela "Parcelado" da planilha).
+
+### 25. `feat/recurring-expense`
+Despesas fixas e assinaturas (Spotify, Vivo, Faculdade, Remédio, Psicóloga, Academia, Casa): valor padrão, dia do mês e conta/forma de pagamento; os lançamentos do mês são gerados automaticamente e podem ser ajustados; lista com total mensal (a tabela "Assinatura").
+
+### 26. `feat/recurring-income`
+Receitas fixas (ex.: salário líquido todo mês) geradas automaticamente, como as despesas recorrentes.
+
+### 27. `feat/category-hierarchy`
+Subcategorias (ex.: Saúde → Remédio, Unimed, Psicóloga), com totais agregados pela categoria pai.
+
+---
+
+## Fase 3 — Demais necessidades da planilha
+
+### 28. `feat/refunds`
+Estornos e reembolsos vinculados à despesa original (ex.: "Estorno da Amazon", "reembolso PIX crédito"): abatem do total sem precisar de valor negativo.
+
+### 29. `feat/payslip`
+Holerite mensal: salário bruto, descontos (INSS, Vale VT + VR, outros) e adiantamentos (ex.: adiantamento de férias descontado nos meses seguintes); o líquido calculado vira a receita do mês. Evolui o `Salary` atual (hoje só bruto/líquido).
+
+### 30. `feat/contacts`
+Pessoas com quem você divide gastos (ex.: Mãe, Vó, amigos): despesas pagas por você para outra pessoa (a receber) ou por outra pessoa para você (a pagar), saldo por pessoa e quitação. Atende os comentários do tipo "Mãe: +remédio −pão" e os reembolsos (Unimed).
+
+### 31. `feat/savings-goals`
+Cofrinhos com meta (ex.: Porta, Presentes): alimentados por transferências, com progresso até a meta. Depende de 21.
+
+### 32. `feat/projection`
+Projeção dos próximos meses (as abas futuras / "Molde"): salário + recorrências + parcelas futuras → sobra prevista por mês.
+
+### 33. `feat/import`
+Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não começar do zero.
+
+---
+
+## Necessidades da planilha → onde são atendidas
+
+| Na planilha | Onde |
+|---|---|
+| Cada compra (somadas nas fórmulas de Nubank / Picpay) | ✅ Despesas com conta, categoria e descrição |
+| Coluna "Extra" e comentários do mês | ✅ Despesas com categoria e descrição; pessoas em 30 |
+| Receitas "Adicional" (Cartão, Dinheiro) | ✅ Receitas com categoria |
+| Salário bruto / líquido | ✅ Salary; descontos e adiantamentos em 29 |
+| "Restante" do mês | 18 |
+| Aba do ano (linha por mês) | 19 |
+| Total da fatura Nubank / Picpay (por ciclo de fechamento) | 22, 23 |
+| Tabela "Parcelado" | 24 |
+| Tabela "Assinatura" e "Casa" | 25 |
+| Salário entrando todo mês | 26 |
+| Estornos e reembolsos (valores negativos) | 28 |
+| INSS, Vale (VT + VR), adiantamento de férias | 29 |
+| "Mãe: +remédio −pão", Unimed | 30 |
+| Cofrinho (Porta, Presentes...) | 21, 31 |
+| Abas futuras (2027, "Molde") | 32 |
+| Histórico 2024–2026 | 33 |
 
 ## Extras (fora do plano original)
 
@@ -165,4 +258,8 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 - 3 (handler de erros) antes de 4 e 10, que usam `ConflictException`
 - 11 e 12 antes de 13 e 14
 - 15 depende de 10 e 14
+- 18 antes do dashboard do frontend; 19 antes da visão anual do frontend
+- 21 antes de 23 (pagamento da fatura) e de 31
+- 22 → 23 → 24 (parcelas caem nas faturas)
+- 24, 25 e 26 antes de 32
 - O resto pode trocar de lugar
