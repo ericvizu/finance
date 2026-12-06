@@ -57,6 +57,42 @@ namespace Finance.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name", "Type")
+                        .IsUnique();
+
+                    b.ToTable("Categories");
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -198,6 +234,17 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Category", b =>
+                {
+                    b.HasOne("Finance.Entities.User", "User")
+                        .WithMany("Categories")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -231,6 +278,8 @@ namespace Finance.Migrations
             modelBuilder.Entity("Finance.Entities.User", b =>
                 {
                     b.Navigation("Accounts");
+
+                    b.Navigation("Categories");
 
                     b.Navigation("Expenses");
 
