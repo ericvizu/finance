@@ -379,6 +379,11 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 ### `misc/class-diagram-png`
 - [x] `misc: class diagram png updated`
 
+### `fix/jwt-unique-id`
+- [x] `fix: access token gets a unique id (jti)`
+
+> Achado no teste de fim de fase: login e refresh no mesmo segundo geravam o mesmo access token.
+
 ## Dependências
 
 - 3 (handler de erros) antes de 4 e 10, que usam `ConflictException`
