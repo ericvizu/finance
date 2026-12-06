@@ -20,6 +20,13 @@ body:json {
   }
 }
 
+script:post-response {
+  // Saves the JWT to the global environment so every request using {{token}} is authenticated
+  if (res.status === 200 && res.body && res.body.token) {
+    bru.setGlobalEnvVar("token", res.body.token);
+  }
+}
+
 example {
   name: 200 Response
   description: OK
