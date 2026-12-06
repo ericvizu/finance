@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Account> Accounts { get; set; }
     public DbSet<Salary> Salaries { get; set; }
     public DbSet<Expense> Expenses { get; set; }
+    public DbSet<Category> Categories { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -154,6 +155,38 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(e => e.AccountId)
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<Category>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Name configurations
+            entity.Property(c => c.Name)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            // Type stored as text ("Expense" / "Income"), like UserRole
+            entity.Property(c => c.Type)
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasConversion<string>();
+
+            // A user can't have two categories with the same name and type
+            entity.HasIndex(c => new { c.UserId, c.Name, c.Type })
+                .IsUnique();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(c => c.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Relationship
+            entity.HasOne(c => c.User)
+                .WithMany(u => u.Categories)
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
