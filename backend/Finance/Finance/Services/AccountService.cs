@@ -25,8 +25,7 @@ public class AccountService : IAccountService
         var account = new Account()
         {
             UserId = userId,
-            Name = request.Name,
-            CreatedAt = DateTime.UtcNow
+            Name = request.Name
         };
         
         _repository.Add(account);
