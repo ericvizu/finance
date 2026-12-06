@@ -1,5 +1,6 @@
 ﻿using Finance.DTOs.Expense;
 using Finance.Entities;
+using Finance.Enums;
 using Finance.Exceptions;
 using Finance.Interfaces;
 
@@ -9,26 +10,26 @@ public class ExpenseService : IExpenseService
 {
     private readonly IExpenseRepository _expenseRepository;
     private readonly IAccountRepository _accountRepository;
+    private readonly ICategoryRepository _categoryRepository;
 
     public ExpenseService(
-        IExpenseRepository expenseRepository, 
-        IAccountRepository accountRepository)
+        IExpenseRepository expenseRepository,
+        IAccountRepository accountRepository,
+        ICategoryRepository categoryRepository)
     {
         _expenseRepository = expenseRepository;
         _accountRepository = accountRepository;
+        _categoryRepository = categoryRepository;
     }
 
     // DTO value types are nullable only so [Required] can reject missing fields;
     // the request is validated before reaching the service, so `!.Value` is safe here
-    public async Task<ExpenseResponse?> CreateAsync(CreateExpenseRequest request, Guid userId)
+    public async Task<ExpenseResponse> CreateAsync(CreateExpenseRequest request, Guid userId)
     {
-        // Verify if the account exists and it belongs to the user
-        var account = await _accountRepository.GetByIdAsync(request.AccountId!.Value, userId);
-        if (account == null)
-        {
-            return null;
-        }
-        
+        // Invalid account or category -> ArgumentException -> 400 via GlobalExceptionHandler
+        await EnsureAccountBelongsToUserAsync(request.AccountId!.Value, userId);
+        await EnsureValidCategoryAsync(request.CategoryId, userId);
+
         var expense = new Expense
         {
             UserId = userId,
@@ -38,7 +39,7 @@ public class ExpenseService : IExpenseService
             Date = request.Date!.Value,
             Description = request.Description,
         };
-        
+
         _expenseRepository.Add(expense);
         await _expenseRepository.SaveChangesAsync();
         return MapToResponse(expense);
@@ -71,20 +72,21 @@ public class ExpenseService : IExpenseService
         // We need to validate if such account belongs to the same User
         if (expense.AccountId != request.AccountId!.Value)
         {
-            var newAccount = await _accountRepository.GetByIdAsync(request.AccountId!.Value, userId);
-            if (newAccount is null)
-            {
-                throw new ArgumentException("Account not found.");
-            }
+            await EnsureAccountBelongsToUserAsync(request.AccountId!.Value, userId);
         }
-        
+
+        if (expense.CategoryId != request.CategoryId)
+        {
+            await EnsureValidCategoryAsync(request.CategoryId, userId);
+        }
+
         expense.AccountId = request.AccountId!.Value;
         expense.CategoryId = request.CategoryId;
         expense.Amount = request.Amount!.Value;
         expense.Date = request.Date!.Value;
         expense.Description = request.Description;
         expense.UpdatedAt = DateTime.UtcNow;
-        
+
         await _expenseRepository.SaveChangesAsync();
         return MapToResponse(expense);
     }
@@ -96,11 +98,37 @@ public class ExpenseService : IExpenseService
         {
             return false;
         }
-        
+
         _expenseRepository.Remove(expense);
         return await  _expenseRepository.SaveChangesAsync();
     }
-    
+
+    private async Task EnsureAccountBelongsToUserAsync(Guid accountId, Guid userId)
+    {
+        var account = await _accountRepository.GetByIdAsync(accountId, userId);
+        if (account is null)
+        {
+            throw new ArgumentException("Account not found.");
+        }
+    }
+
+    // The category is optional, but when informed it must be the user's and of type Expense
+    private async Task EnsureValidCategoryAsync(Guid? categoryId, Guid userId)
+    {
+        if (categoryId is null)
+        {
+            return;
+        }
+
+        var category = await _categoryRepository.GetByIdAsync(categoryId.Value, userId)
+            ?? throw new ArgumentException("Category not found.");
+
+        if (category.Type != CategoryType.Expense)
+        {
+            throw new ArgumentException("Category must be of type Expense.");
+        }
+    }
+
     private static ExpenseResponse MapToResponse(Expense expense)
     {
         return new ExpenseResponse(
@@ -113,5 +141,5 @@ public class ExpenseService : IExpenseService
             expense.CreatedAt
         );
     }
-    
+
 }

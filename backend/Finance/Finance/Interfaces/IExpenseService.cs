@@ -4,7 +4,7 @@ namespace Finance.Interfaces;
 
 public interface IExpenseService
 {
-    Task<ExpenseResponse?> CreateAsync(CreateExpenseRequest request, Guid userId);
+    Task<ExpenseResponse> CreateAsync(CreateExpenseRequest request, Guid userId);
     Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId);
     Task<ExpenseResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<IEnumerable<ExpenseResponse>> GetAllByAccountAsync(Guid accountId, Guid userId);

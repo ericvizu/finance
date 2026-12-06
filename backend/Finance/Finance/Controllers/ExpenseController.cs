@@ -20,14 +20,10 @@ public class ExpenseController : BaseApiController
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateExpenseRequest request)
     {
+        // Invalid account or category -> 400 via GlobalExceptionHandler
         var userId = GetUserId();
         var result = await _expenseService.CreateAsync(request, userId);
 
-        if (result is null)
-        {
-            return BadRequest();
-        }
-        
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 

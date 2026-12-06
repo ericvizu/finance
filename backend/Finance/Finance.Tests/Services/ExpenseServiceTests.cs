@@ -1,5 +1,6 @@
 using Finance.DTOs.Expense;
 using Finance.Entities;
+using Finance.Enums;
 using Finance.Exceptions;
 using Finance.Interfaces;
 using Finance.Services;
@@ -11,28 +12,77 @@ public class ExpenseServiceTests
 {
     private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
+    private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
     private readonly ExpenseService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _account;
+    private readonly Category _expenseCategory;
+    private readonly Category _incomeCategory;
 
     public ExpenseServiceTests()
     {
-        _service = new ExpenseService(_expenseRepository, _accountRepository);
+        _service = new ExpenseService(_expenseRepository, _accountRepository, _categoryRepository);
         _account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
         _accountRepository.GetByIdAsync(_account.Id, _userId).Returns(_account);
+
+        _expenseCategory = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Mercado", Type = CategoryType.Expense };
+        _incomeCategory = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Salário", Type = CategoryType.Income };
+        _categoryRepository.GetByIdAsync(_expenseCategory.Id, _userId).Returns(_expenseCategory);
+        _categoryRepository.GetByIdAsync(_incomeCategory.Id, _userId).Returns(_incomeCategory);
     }
 
     [Fact]
-    public async Task CreateAsync_ReturnsNull_WhenAccountDoesNotBelongToTheUser()
+    public async Task CreateAsync_Throws_WhenAccountDoesNotBelongToTheUser()
     {
         var otherAccountId = Guid.NewGuid();
         _accountRepository.GetByIdAsync(otherAccountId, _userId).Returns((Account?)null);
         var request = new CreateExpenseRequest(otherAccountId, 50m, new DateOnly(2026, 6, 1), "Mercado");
 
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        _expenseRepository.DidNotReceive().Add(Arg.Any<Expense>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenCategoryDoesNotBelongToTheUser()
+    {
+        var otherCategoryId = Guid.NewGuid();
+        _categoryRepository.GetByIdAsync(otherCategoryId, _userId).Returns((Category?)null);
+        var request = new CreateExpenseRequest(_account.Id, 50m, new DateOnly(2026, 6, 1), "Mercado", otherCategoryId);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenCategoryIsOfTypeIncome()
+    {
+        var request = new CreateExpenseRequest(_account.Id, 50m, new DateOnly(2026, 6, 1), "Mercado", _incomeCategory.Id);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Contains("Expense", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesCategory_WhenItIsAnExpenseCategory()
+    {
+        var request = new CreateExpenseRequest(_account.Id, 50m, new DateOnly(2026, 6, 1), "Mercado", _expenseCategory.Id);
+
         var result = await _service.CreateAsync(request, _userId);
 
-        Assert.Null(result);
-        _expenseRepository.DidNotReceive().Add(Arg.Any<Expense>());
+        Assert.Equal(_expenseCategory.Id, result.CategoryId);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_RemovesCategory_WhenNotInformed()
+    {
+        var expense = NewExpense();
+        expense.CategoryId = _expenseCategory.Id;
+        var request = new UpdateExpenseRequest(_account.Id, 20m, new DateOnly(2026, 6, 1), "Mercado");
+
+        var result = await _service.UpdateByIdAsync(expense.Id, request, _userId);
+
+        Assert.Null(result.CategoryId);
     }
 
     [Fact]
