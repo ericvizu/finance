@@ -1,19 +1,48 @@
+import { Button as AriaButton } from "react-aria-components";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../components/ui/Table";
 import { formatDate } from "../../lib/date";
+import { formatCents } from "../../lib/money";
 import { CategoryChip } from "./CategoryChip";
 import type { CategoryLookup } from "./categoryLookup";
+import { LineCategory } from "./LineCategory";
 import { SignedAmount } from "./SignedAmount";
-import type { TransactionLine } from "./transactionsApi";
+import type { ExpenseItem, TransactionLine } from "./transactionsApi";
 import styles from "./TransactionsPage.module.css";
+
+// Linha da tabela: o lançamento ou, logo abaixo dele quando aberto, um dos seus itens
+type TableRow =
+  | { id: string; kind: "line"; line: TransactionLine }
+  | { id: string; kind: "item"; line: TransactionLine; item: ExpenseItem };
 
 interface TransactionTableProps {
   lines: TransactionLine[];
+  items: Record<string, ExpenseItem[] | undefined>;
   categories: CategoryLookup;
+  expanded: ReadonlySet<string>;
+  onToggleExpanded: (key: string) => void;
   emptyText: string;
 }
 
-// Visualização em tabela: data, descrição, categoria, conta e valor
-export function TransactionTable({ lines, categories, emptyText }: TransactionTableProps) {
+// Visualização em tabela: data, descrição, categoria, conta e valor. "2 itens" abre os itens da compra mista.
+export function TransactionTable({
+  lines,
+  items,
+  categories,
+  expanded,
+  onToggleExpanded,
+  emptyText,
+}: TransactionTableProps) {
+  const rows: TableRow[] = lines.flatMap((line) => [
+    { id: line.key, kind: "line" as const, line },
+    ...(expanded.has(line.key) ? (items[line.id] ?? []) : []).map((item) => ({
+      id: `${line.key}#${item.id}`,
+      kind: "item" as const,
+      line,
+      item,
+    })),
+  ]);
+
   return (
     <DataTable aria-label="Lançamentos">
       <TableHeader>
@@ -23,31 +52,61 @@ export function TransactionTable({ lines, categories, emptyText }: TransactionTa
         <Column>Conta</Column>
         <Column align="end">Valor</Column>
       </TableHeader>
-      <TableBody items={lines} renderEmptyState={() => emptyText}>
-        {(line) => (
-          <Row id={line.key}>
-            <Cell numeric>
-              <span className="muted">{formatDate(line.date)}</span>
-            </Cell>
-            <Cell truncate>
-              {line.description || <span className="muted">Sem descrição</span>}
-              {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}
-            </Cell>
-            <Cell>
-              {line.itemCount > 0 ? (
-                <span className="muted">nos itens</span>
-              ) : (
-                <CategoryChip category={categories.get(line.categoryId)} fallbackName={line.categoryName} />
-              )}
-            </Cell>
-            <Cell>
-              <span className={styles.account}>{line.accountName}</span>
-            </Cell>
-            <Cell numeric align="end">
-              <SignedAmount line={line} />
-            </Cell>
-          </Row>
-        )}
+      <TableBody
+        items={rows}
+        // As linhas ficam em cache pelo item: categorias e itens que chegam depois precisam avisar que mudaram
+        dependencies={[items, categories.all.length]}
+        renderEmptyState={() => emptyText}
+      >
+        {(row) =>
+          row.kind === "item" ? (
+            <Row id={row.id}>
+              <Cell />
+              <Cell>
+                <span className={styles.itemRow}>↳ {row.item.description ?? "item"}</span>
+              </Cell>
+              <Cell>
+                <CategoryChip category={categories.get(row.item.categoryId)} />
+              </Cell>
+              <Cell />
+              <Cell numeric align="end">
+                <span className="muted">{formatCents(row.item.amount)}</span>
+              </Cell>
+            </Row>
+          ) : (
+            <Row id={row.id}>
+              <Cell numeric>
+                <span className="muted">{formatDate(row.line.date)}</span>
+              </Cell>
+              <Cell>
+                <span className={styles.desc}>
+                  <span className={styles.descText}>
+                    {row.line.description || <span className="muted">Sem descrição</span>}
+                  </span>
+                  {row.line.itemCount > 0 && (
+                    <AriaButton
+                      className={styles.itemTag}
+                      aria-expanded={expanded.has(row.line.key)}
+                      onPress={() => onToggleExpanded(row.line.key)}
+                    >
+                      {row.line.itemCount} itens
+                      {expanded.has(row.line.key) ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                    </AriaButton>
+                  )}
+                </span>
+              </Cell>
+              <Cell>
+                <LineCategory line={row.line} items={items[row.line.id]} categories={categories} />
+              </Cell>
+              <Cell>
+                <span className={styles.account}>{row.line.accountName}</span>
+              </Cell>
+              <Cell numeric align="end">
+                <SignedAmount line={row.line} />
+              </Cell>
+            </Row>
+          )
+        }
       </TableBody>
     </DataTable>
   );

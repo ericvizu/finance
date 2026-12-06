@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
@@ -41,6 +41,16 @@ export interface TransactionPage {
   totalPages: number;
 }
 
+// Parte de uma compra mista (ex.: Monster + pão de queijo): categoria e valor próprios
+export interface ExpenseItem {
+  id: string;
+  /** null só se a categoria foi excluída depois */
+  categoryId: string | null;
+  /** Centavos */
+  amount: number;
+  description: string | null;
+}
+
 export const lineKey = (type: TransactionType, id: string) => `${type === "Expense" ? "e" : "i"}:${id}`;
 
 type TransactionResponse = components["schemas"]["TransactionResponse"];
@@ -65,7 +75,32 @@ export const transactionKeys = {
   all: ["transactions"] as const,
   list: (filters: TransactionFilters, page: number, pageSize: number) =>
     ["transactions", "list", filters, page, pageSize] as const,
+  expense: (id: string) => ["transactions", "expense", id] as const,
 };
+
+type ExpenseResponse = components["schemas"]["ExpenseResponse"];
+
+const toItems = (r: ExpenseResponse): ExpenseItem[] =>
+  (r.items ?? []).map((i) => ({
+    id: i.id ?? "",
+    categoryId: i.categoryId ?? null,
+    amount: toCents(i.amount ?? 0),
+    description: i.description ?? null,
+  }));
+
+const fetchExpense = async (id: string) => unwrap(api.GET("/api/Expense/{id}", { params: { path: { id } } }));
+
+// Itens das despesas mistas da página (a lista só traz quantos são); undefined enquanto carrega
+export function useExpenseItems(lines: TransactionLine[]): Record<string, ExpenseItem[] | undefined> {
+  const ids = lines.filter((l) => l.type === "Expense" && l.itemCount > 0).map((l) => l.id);
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: transactionKeys.expense(id),
+      queryFn: async () => toItems(await fetchExpense(id)),
+    })),
+    combine: (results) => Object.fromEntries(ids.map((id, i) => [id, results[i].data])),
+  });
+}
 
 export function useTransactions(filters: TransactionFilters, page: number, pageSize: number) {
   return useQuery({

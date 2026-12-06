@@ -32,7 +32,29 @@
   width: 190px;
 }
 
+/* Descrição + selo "2 itens" (o selo não é cortado; o texto sim) */
+.desc {
+  display: inline-flex;
+  align-items: center;
+  max-width: 280px;
+  min-width: 0;
+}
+
+.descText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .itemTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  border: 0;
+  font-family: var(--font);
+  cursor: pointer;
+  outline: none;
   margin-left: 6px;
   padding: 0 7px;
   border-radius: 999px;
@@ -72,4 +94,56 @@
 
 .pageSize {
   width: 150px;
+}
+
+.itemTag[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.itemChips {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.itemRow {
+  padding-left: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Troca de visualização: só ícones */
+.views {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.viewButton {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.viewButton[data-hovered] {
+  color: var(--text);
+}
+
+.viewButton[data-selected] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.viewButton[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

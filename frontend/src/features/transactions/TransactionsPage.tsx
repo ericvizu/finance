@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
@@ -11,8 +11,11 @@ import { isWholeMonth, periodLabel, shiftMonth } from "../../lib/date";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "./categoryLookup";
 import { TransactionFiltersBar } from "./TransactionFiltersBar";
+import { TransactionDays } from "./TransactionDays";
 import { TransactionTable } from "./TransactionTable";
-import { useTransactions, type TransactionFilters } from "./transactionsApi";
+import { useExpenseItems, useTransactions, type TransactionFilters } from "./transactionsApi";
+import { ViewSwitcher } from "./ViewSwitcher";
+import { loadView, saveView, type TransactionView } from "./viewStorage";
 import { PAGE_SIZES, useTransactionFilters } from "./useTransactionFilters";
 import styles from "./TransactionsPage.module.css";
 
@@ -24,6 +27,24 @@ export default function TransactionsPage() {
   const transactions = useTransactions(filters, page, pageSize);
   const accounts = useAccounts();
   const categories = useCategoryLookup();
+  const [view, setView] = useState<TransactionView>(loadView);
+  // Compras mistas abertas na tabela (mostram os itens embaixo)
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const items = useExpenseItems(transactions.data?.lines ?? []);
+
+  function changeView(next: TransactionView) {
+    setView(next);
+    saveView(next);
+  }
+
+  function toggleExpanded(key: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const accountOptions: ComboOption[] = (accounts.data ?? []).map((a) => ({
     id: a.id,
@@ -41,6 +62,7 @@ export default function TransactionsPage() {
     update(changes);
   }
 
+  const emptyText = hasFilters ? "Nenhum lançamento com esses filtros." : "Nenhum lançamento neste período.";
   const wholeMonth = isWholeMonth(filters.from, filters.to);
   const moveMonth = (delta: number) => update(shiftMonth(filters.from, delta));
 
@@ -74,6 +96,7 @@ export default function TransactionsPage() {
       <Panel
         title={periodLabel(filters.from, filters.to)}
         subtitle={data && `${data.totalCount} ${data.totalCount === 1 ? "lançamento" : "lançamentos"}`}
+        actions={<ViewSwitcher value={view} onChange={changeView} />}
       >
         <TransactionFiltersBar
           filters={filters}
@@ -89,11 +112,24 @@ export default function TransactionsPage() {
           <ErrorState message={errorMessage(transactions.error)} onRetry={() => transactions.refetch()} />
         ) : (
           <>
-            <TransactionTable
-              lines={data?.lines ?? []}
-              categories={categories}
-              emptyText={hasFilters ? "Nenhum lançamento com esses filtros." : "Nenhum lançamento neste período."}
-            />
+            {view === "table" ? (
+              <TransactionTable
+                lines={data?.lines ?? []}
+                items={items}
+                categories={categories}
+                expanded={expanded}
+                onToggleExpanded={toggleExpanded}
+                emptyText={emptyText}
+              />
+            ) : (
+              <TransactionDays
+                variant={view}
+                lines={data?.lines ?? []}
+                items={items}
+                categories={categories}
+                emptyText={emptyText}
+              />
+            )}
             <footer className={styles.pager}>
               <span>
                 Página <b className="num">{Math.min(page, totalPages)}</b> de <span className="num">{totalPages}</span>
