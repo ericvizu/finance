@@ -4,6 +4,7 @@ import {
   CalendarDays,
   House,
   List,
+  LogOut,
   Monitor,
   Moon,
   Sun,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ACCENTS, useTheme, type ThemePreference } from "../../theme/theme";
+import { useAuth } from "../../lib/auth/auth";
 import styles from "./Sidebar.module.css";
 
 interface NavItem {
@@ -51,6 +53,7 @@ function Item({ to, label, icon: Icon }: NavItem) {
 export function Sidebar() {
   const { theme, setTheme, accent, setAccent } = useTheme();
   const ThemeIcon = themeCycle[theme].icon;
+  const { user, logout } = useAuth();
 
   return (
     <aside className={styles.sidebar}>
@@ -69,6 +72,20 @@ export function Sidebar() {
       </nav>
 
       <div className={styles.footer}>
+        {user && (
+          <div className={styles.user}>
+            <span className={styles.avatar} aria-hidden>
+              {user.name?.trim().charAt(0).toUpperCase()}
+            </span>
+            <div className={styles.who}>
+              <span className={styles.name}>{user.name}</span>
+              <span className={styles.email}>{user.email}</span>
+            </div>
+            <button className={styles.iconButton} onClick={logout} aria-label="Sair" title="Sair">
+              <LogOut size={16} />
+            </button>
+          </div>
+        )}
         <div className={styles.prefs}>
           <button
             className={styles.iconButton}

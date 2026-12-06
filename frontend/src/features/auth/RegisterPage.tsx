@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useAuth } from "../../lib/auth/auth";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordField } from "./PasswordField";
 import styles from "./Auth.module.css";
 
 export default function RegisterPage() {
-  const navigate = useNavigate();
   const { register } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -20,12 +19,9 @@ export default function RegisterPage() {
     setPending(true);
     setError(null);
     try {
-      // Conta criada já entra direto, sem pedir os dados de novo
+      // Conta criada já entra direto, sem pedir os dados de novo (a rota GuestOnly leva para o app)
       const result = await register(name, email, password);
-      if (result.ok) {
-        navigate("/");
-        return;
-      }
+      if (result.ok) return;
       // A API responde 400 quando o e-mail já existe; as outras regras já são checadas no formulário
       setError(
         result.status === 400

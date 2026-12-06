@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useAuth } from "../../lib/auth/auth";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordField } from "./PasswordField";
 import styles from "./Auth.module.css";
 
+// Depois de entrar, a rota GuestOnly leva para a página que a pessoa tentou abrir (ou para o mês)
 export default function LoginPage() {
-  const navigate = useNavigate();
   const { login } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -18,10 +18,7 @@ export default function LoginPage() {
     setError(null);
     try {
       const result = await login(String(form.get("email")).trim(), String(form.get("password")));
-      if (result.ok) {
-        navigate("/");
-        return;
-      }
+      if (result.ok) return;
       setError(result.status === 401 ? "E-mail ou senha inválidos." : "Não foi possível entrar. Tente novamente.");
     } catch {
       setError("Não foi possível conectar ao servidor. Verifique se a API está rodando.");

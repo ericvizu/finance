@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { api } from "../api/client";
 import { AuthContext, type AuthResult, type AuthStatus, type User } from "./auth";
 import { queryClient } from "../api/queryClient";
-import { onSessionEnd, refreshSession, setAccessToken } from "./session";
+import { endSession, onSessionEnd, refreshSession, setAccessToken } from "./session";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
@@ -66,6 +66,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [login],
   );
 
-  const value = useMemo(() => ({ status, user, login, register }), [status, user, login, register]);
+  // Revoga o refresh token na API e descarta o access token da memória. Mesmo se a API não responder,
+  // a sessão local acaba (o token antigo ainda valeria até 15 min, mas não fica guardado em lugar nenhum)
+  const logout = useCallback(async () => {
+    try {
+      await api.POST("/api/User/logout");
+    } catch {
+      // Sem conexão com a API: encerra só a sessão local
+    }
+    endSession();
+  }, []);
+
+  const value = useMemo(() => ({ status, user, login, register, logout }), [status, user, login, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

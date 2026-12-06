@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { AppLayout } from "./AppLayout";
+import { GuestOnly, RequireAuth } from "./routeGuards";
 import MonthPage from "../features/month/MonthPage";
 import TransactionsPage from "../features/transactions/TransactionsPage";
 import YearPage from "../features/year/YearPage";
@@ -14,19 +15,31 @@ import RegisterPage from "../features/auth/RegisterPage";
 // Rotas em inglês (código); textos da interface em português
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <AppLayout />,
+    // Páginas do app: só com sessão
+    element: <RequireAuth />,
     children: [
-      { index: true, element: <MonthPage /> },
-      { path: "transactions", element: <TransactionsPage /> },
-      { path: "year", element: <YearPage /> },
-      { path: "accounts", element: <AccountsPage /> },
-      { path: "categories", element: <CategoriesPage /> },
-      { path: "people", element: <PeoplePage /> },
-      { path: "salary", element: <SalaryPage /> },
+      {
+        path: "/",
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <MonthPage /> },
+          { path: "transactions", element: <TransactionsPage /> },
+          { path: "year", element: <YearPage /> },
+          { path: "accounts", element: <AccountsPage /> },
+          { path: "categories", element: <CategoriesPage /> },
+          { path: "people", element: <PeoplePage /> },
+          { path: "salary", element: <SalaryPage /> },
+        ],
+      },
     ],
   },
-  { path: "login", element: <LoginPage /> },
-  { path: "register", element: <RegisterPage /> },
+  {
+    // Entrada: só sem sessão
+    element: <GuestOnly />,
+    children: [
+      { path: "login", element: <LoginPage /> },
+      { path: "register", element: <RegisterPage /> },
+    ],
+  },
   { path: "*", element: <NotFoundPage /> },
 ]);
