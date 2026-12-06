@@ -187,6 +187,36 @@ namespace Finance.Migrations
                     b.ToTable("Expenses");
                 });
 
+            modelBuilder.Entity("Finance.Entities.ExpenseItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("ExpenseId");
+
+                    b.ToTable("ExpenseItems");
+                });
+
             modelBuilder.Entity("Finance.Entities.Income", b =>
                 {
                     b.Property<Guid>("Id")
@@ -433,6 +463,24 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.ExpenseItem", b =>
+                {
+                    b.HasOne("Finance.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Finance.Entities.Expense", "Expense")
+                        .WithMany("Items")
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Expense");
+                });
+
             modelBuilder.Entity("Finance.Entities.Income", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -486,6 +534,11 @@ namespace Finance.Migrations
                     b.Navigation("Aliases");
 
                     b.Navigation("Children");
+                });
+
+            modelBuilder.Entity("Finance.Entities.Expense", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Finance.Entities.User", b =>
