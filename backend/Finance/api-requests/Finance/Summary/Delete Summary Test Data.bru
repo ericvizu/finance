@@ -1,7 +1,7 @@
 meta {
   name: Delete Summary Test Data
   type: http
-  seq: 6
+  seq: 8
   tags: [
     Summary
   ]
@@ -18,8 +18,8 @@ params:path {
 }
 
 docs {
-  Removes what "Get Monthly Summary" created (also used by "Get People Balance"): the expenses and incomes first (an account with transactions
-  can't be deleted), then the Person account here.
+  Removes what "Get Monthly Summary" created (also used by "Get People Balance" and "Get Yearly Summary"):
+  the expenses and incomes first (an account with transactions can't be deleted), then the Person account here.
 }
 
 script:pre-request {

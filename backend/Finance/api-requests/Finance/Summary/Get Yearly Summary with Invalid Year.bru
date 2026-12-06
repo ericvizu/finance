@@ -1,0 +1,28 @@
+meta {
+  name: Get Yearly Summary with Invalid Year
+  type: http
+  seq: 7
+  tags: [
+    Summary
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/yearly?year=1999
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 1999
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("says which field is wrong", function () {
+    expect(res.body.errors.Year[0]).to.equal("Year must be between 2000 and 2100.");
+  });
+}
