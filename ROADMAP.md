@@ -141,15 +141,17 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 
 ### 18. `feat/monthly-summary`
 Resumo de um mês — é a coluna "Restante" da planilha e a tela principal do frontend.
-- [ ] `feat: monthly summary dtos created`
-- [ ] `feat: monthly summary queries added to repositories`
-- [ ] `feat: monthly summary service implemented`
-- [ ] `feat: summary controller implemented`
-- [ ] `feat: bruno files for monthly summary implemented`
+- [x] `feat: monthly summary dtos created`
+- [x] `feat: monthly summary queries added to repositories`
+- [x] `feat: monthly summary service implemented`
+- [x] `feat: summary controller implemented`
+- [x] `feat: bruno files for monthly summary implemented`
 
 > `GET /api/Summary/monthly?year=2026&month=12` → total de receitas, despesas e sobra do mês; totais por conta (as colunas Nubank / Picpay / Extra) e por categoria.
 >
 > Executado na fase Frontend (F10). Regras: totais por categoria usam os itens (F8); receitas em conta do tipo Pessoa abatem despesas em vez de contar como receita (F11).
+>
+> Feito: `totalIncome`, `totalExpense`, `peopleDeduction` e `remaining` (sobra = receitas − despesas). Receita em conta do tipo Pessoa não conta como receita: entra em `peopleDeduction` e abate as despesas, então a regra da F11 já vale aqui. `accounts` traz só as contas com movimento no mês (receita e despesa de cada uma, as que mais gastaram primeiro). `expenseCategories` soma por categoria contando a compra mista pelos itens (dá `totalExpense + peopleDeduction`), com `parentId` para a tela somar o grupo; `categoryId` nulo = sem categoria. `incomeCategories` deixa as contas Pessoa de fora. Agrupado no banco; nenhuma migration.
 
 ### 19. `feat/yearly-summary`
 Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por mês).
@@ -278,6 +280,8 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: filtros, página e tamanho ficam na URL (o padrão é o mês atual). Três visualizações (tabela, por dia, linha do tempo); a compra mista abre os itens na tabela. Painel lateral para editar um (trocar o tipo recria como o outro tipo), duplicar com a data de hoje e excluir; em lote, categoria, conta e data (compra com itens fica com a categoria nos itens). Lançamento rápido com N: `pdq 7 picpay ontem` vira a prévia editável, e Enter salva; o que foi mexido à mão não é sobrescrito pelo texto. "Criar …" leva ao cadastro de conta ou categoria e volta com o rascunho guardado. Compra mista direto no texto: `15 comida picpay = 10 monster + 5 pdq` (total antes do "=", itens separados por "+"; sem total vale a soma). Editor de itens no lançamento rápido e no painel, com a soma conferindo o total. Ficaram de fora a busca por descrição e a barra de totais: a API ainda não tem (os totais chegam na F10).
 
 ### F10. → item 18 (`feat/monthly-summary`) **(backend)**
+
+> Feito (ver item 18).
 
 ### F11. `feat/people-balance` **(backend)**
 - [ ] `feat: people balance dtos created`
