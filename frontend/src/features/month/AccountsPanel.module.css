@@ -156,3 +156,15 @@
 .more:hover {
   text-decoration: underline;
 }
+
+.settle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.settle .more {
+  margin-top: 0;
+}

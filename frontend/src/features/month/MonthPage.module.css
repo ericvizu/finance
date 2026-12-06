@@ -96,3 +96,18 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.statWide {
+  width: 100%;
+}
+
+.pair {
+  display: flex;
+  gap: 18px;
+}
+
+.pair small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}

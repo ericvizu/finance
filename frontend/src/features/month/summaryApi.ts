@@ -36,9 +36,21 @@ export interface MonthlySummary {
   incomeCategories: CategorySummary[];
 }
 
+// Acerto do mês com uma pessoa (conta do tipo Pessoa): balance positivo = você manda o pix; negativo = ela te deve
+export interface PersonBalance {
+  accountId: string;
+  name: string;
+  /** Despesas na conta dela: o que ela pagou por você */
+  paidForYou: number;
+  /** Receitas na conta dela: o que você pagou por ela */
+  youPaid: number;
+  balance: number;
+}
+
 export const summaryKeys = {
   all: ["summary"] as const,
   monthly: (year: number, month: number) => ["summary", "monthly", year, month] as const,
+  people: (year: number, month: number) => ["summary", "people", year, month] as const,
 };
 
 type CategoryResponse = components["schemas"]["CategorySummaryResponse"];
@@ -73,6 +85,23 @@ export function useMonthlySummary(year: number, month: number) {
       };
     },
     // Trocar de mês mantém os números anteriores na tela até os novos chegarem
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePeopleBalance(year: number, month: number) {
+  return useQuery({
+    queryKey: summaryKeys.people(year, month),
+    queryFn: async (): Promise<PersonBalance[]> => {
+      const r = await unwrap(api.GET("/api/Summary/people", { params: { query: { Year: year, Month: month } } }));
+      return (r.people ?? []).map((p) => ({
+        accountId: p.accountId ?? "",
+        name: p.name ?? "",
+        paidForYou: toCents(p.paidForYou ?? 0),
+        youPaid: toCents(p.youPaid ?? 0),
+        balance: toCents(p.balance ?? 0),
+      }));
+    },
     placeholderData: keepPreviousData,
   });
 }

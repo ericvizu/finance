@@ -13,7 +13,8 @@ import { AccountsPanel } from "./AccountsPanel";
 import { CategoriesPanel } from "./CategoriesPanel";
 import { MonthStats } from "./MonthStats";
 import { MonthTransactions } from "./MonthTransactions";
-import { useMonthlySummary } from "./summaryApi";
+import { PeopleSection, PeopleStat } from "./PeopleSection";
+import { useMonthlySummary, usePeopleBalance } from "./summaryApi";
 import { useMonthParam } from "./useMonthParam";
 import styles from "./MonthPage.module.css";
 
@@ -21,6 +22,7 @@ import styles from "./MonthPage.module.css";
 export default function MonthPage() {
   const { year, month, from, to, label, current, shift, goToCurrent } = useMonthParam();
   const summary = useMonthlySummary(year, month);
+  const people = usePeopleBalance(year, month);
   // Só a contagem de despesas do mês (uma linha basta: o total vem junto)
   const expenses = useTransactions({ from, to, type: "Expense", accountId: null, categoryId: null }, 1, 1);
   const accounts = useAccounts();
@@ -57,7 +59,9 @@ export default function MonthPage() {
       {summary.isError ? (
         <ErrorState message={errorMessage(summary.error)} onRetry={() => summary.refetch()} />
       ) : (
-        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount} />
+        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount}>
+          {people.data && people.data.length > 0 && <PeopleStat people={people.data} />}
+        </MonthStats>
       )}
       <div className={styles.grid}>
         <div className={styles.col}>
@@ -72,7 +76,11 @@ export default function MonthPage() {
           />
           {summary.data && (
             <>
-              <AccountsPanel accounts={summary.data.accounts} from={from} to={to} categories={categories} />
+              <AccountsPanel accounts={summary.data.accounts} from={from} to={to} categories={categories}>
+                {people.data && people.data.length > 0 && (
+                  <PeopleSection people={people.data} from={from} to={to} label={label} categories={categories} />
+                )}
+              </AccountsPanel>
               <CategoriesPanel categories={summary.data.expenseCategories} lookup={categories} from={from} to={to} />
             </>
           )}
