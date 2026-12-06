@@ -167,3 +167,31 @@
 .switch a:hover {
   text-decoration: underline;
 }
+
+/* Entrar com Google, embaixo do formulário */
+.google {
+  display: grid;
+  gap: 12px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.googleButton {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}

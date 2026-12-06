@@ -1284,6 +1284,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/User/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GoogleLoginRequest"];
+                    "text/json": components["schemas"]["GoogleLoginRequest"];
+                    "application/*+json": components["schemas"]["GoogleLoginRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AuthResponse"];
+                        "application/json": components["schemas"]["AuthResponse"];
+                        "text/json": components["schemas"]["AuthResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/User/refresh": {
         parameters: {
             query?: never;
@@ -1523,6 +1566,9 @@ export interface components {
             totalCount?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        GoogleLoginRequest: {
+            idToken?: string | null;
         };
         IncomeResponse: {
             /** Format: uuid */

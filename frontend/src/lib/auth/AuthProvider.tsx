@@ -56,6 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [loadUser],
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken: string): Promise<AuthResult> => {
+      const { data, response } = await api.POST("/api/User/google", { body: { idToken } });
+      if (!data?.token) return { ok: false, status: response.status };
+      setAccessToken(data.token);
+      await loadUser();
+      return { ok: true };
+    },
+    [loadUser],
+  );
+
   // Cria a conta e já entra com ela
   const register = useCallback(
     async (name: string, email: string, password: string): Promise<AuthResult> => {
@@ -77,6 +88,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endSession();
   }, []);
 
-  const value = useMemo(() => ({ status, user, login, register, logout }), [status, user, login, register, logout]);
+  const value = useMemo(
+    () => ({ status, user, login, loginWithGoogle, register, logout }),
+    [status, user, login, loginWithGoogle, register, logout],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

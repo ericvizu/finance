@@ -13,6 +13,8 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
   login: (email: string, password: string) => Promise<AuthResult>;
+  /** Entra (ou cria a conta no primeiro acesso) com o ID token do botão do Google */
+  loginWithGoogle: (idToken: string) => Promise<AuthResult>;
   register: (name: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
 }

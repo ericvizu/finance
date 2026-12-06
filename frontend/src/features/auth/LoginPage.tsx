@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../lib/auth/auth";
 import { AuthLayout } from "./AuthLayout";
+import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
 import styles from "./Auth.module.css";
 
@@ -62,6 +63,7 @@ export default function LoginPage() {
           {pending ? "Entrando…" : "Entrar"}
         </button>
       </form>
+      <GoogleButton text="signin_with" />
     </AuthLayout>
   );
 }
