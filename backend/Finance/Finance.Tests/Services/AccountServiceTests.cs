@@ -81,6 +81,19 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task GetAllByUserIdAsync_PassesTypeFilterToRepository()
+    {
+        var card = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank Card", Type = AccountType.CreditCard };
+        _repository.GetAllByUserIdAsync(_userId, AccountType.CreditCard).Returns([card]);
+
+        var result = (await _service.GetAllByUserIdAsync(_userId, AccountType.CreditCard)).ToList();
+
+        var item = Assert.Single(result);
+        Assert.Equal(AccountType.CreditCard, item.Type);
+        await _repository.Received(1).GetAllByUserIdAsync(_userId, AccountType.CreditCard);
+    }
+
+    [Fact]
     public async Task UpdateByIdAsync_KeepsType_WhenNotInformed()
     {
         var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Wallet", Type = AccountType.Cash };

@@ -1,5 +1,6 @@
 ﻿using Finance.Data;
 using Finance.Entities;
+using Finance.Enums;
 using Finance.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,11 +20,19 @@ public class AccountRepository : IAccountRepository
         return await _context.Accounts.FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId);
     }
 
-    public async Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId)
+    // Optionally filtered by type, newest first
+    public async Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId, AccountType? type = null)
     {
-        return await _context.Accounts
+        var query = _context.Accounts
             .AsNoTracking()
-            .Where(a => a.UserId == userId)
+            .Where(a => a.UserId == userId);
+
+        if (type.HasValue)
+        {
+            query = query.Where(a => a.Type == type.Value);
+        }
+
+        return await query
             .OrderByDescending(a => a.CreatedAt)
             .ToListAsync();
     }

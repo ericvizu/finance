@@ -37,9 +37,9 @@ public class AccountService : IAccountService
         return MapToResponse(account);
     }
 
-    public async Task<IEnumerable<AccountResponse>> GetAllByUserIdAsync(Guid userId)
+    public async Task<IEnumerable<AccountResponse>> GetAllByUserIdAsync(Guid userId, AccountType? type = null)
     {
-        var accounts = await _repository.GetAllByUserIdAsync(userId);
+        var accounts = await _repository.GetAllByUserIdAsync(userId, type);
         return accounts.Select(MapToResponse);
     }
 

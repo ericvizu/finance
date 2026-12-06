@@ -1,11 +1,12 @@
 ﻿using Finance.Entities;
+using Finance.Enums;
 
 namespace Finance.Interfaces;
 
 public interface IAccountRepository
 {
     Task<Account?> GetByIdAsync(Guid id, Guid userId);
-    Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId);
+    Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId, AccountType? type = null);
     void Add(Account account);
     Task<bool> ExistsByNameAsync(string name, Guid userId);
     Task<bool> HasTransactionsAsync(Guid accountId);

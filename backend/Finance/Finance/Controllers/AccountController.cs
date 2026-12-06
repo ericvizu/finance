@@ -1,4 +1,5 @@
 ﻿using Finance.DTOs.Account;
+using Finance.Enums;
 using Finance.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,11 +42,12 @@ public class AccountController : BaseApiController
         return Ok(result);
     }
 
+    // GET api/account?type=CreditCard filters by type; without it, returns all
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<AccountResponse>>> GetAll()
+    public async Task<ActionResult<IEnumerable<AccountResponse>>> GetAll([FromQuery] AccountType? type)
     {
         var userId = GetUserId();
-        var result = await _accountService.GetAllByUserIdAsync(userId);
+        var result = await _accountService.GetAllByUserIdAsync(userId, type);
         return Ok(result);
     }
 
