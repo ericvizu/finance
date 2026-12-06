@@ -10,5 +10,11 @@ public record UpdateCategoryRequest(
 
     // Replaces the category's aliases ([] removes all); when null, the current aliases are kept
     [ValidAliases]
-    IReadOnlyList<string>? Aliases = null
+    IReadOnlyList<string>? Aliases = null,
+
+    // Group and color are replaced by what is sent: null takes the category out of its group / removes the color
+    Guid? ParentId = null,
+
+    [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Color must be a hex value like #d1495b.")]
+    string? Color = null
 );

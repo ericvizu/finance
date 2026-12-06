@@ -197,6 +197,17 @@ public class AppDbContext : DbContext
             entity.Property(c => c.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+            // "#rrggbb"
+            entity.Property(c => c.Color)
+                .HasMaxLength(7);
+
+            // Group (parent category). NO ACTION: a group with subcategories can't be deleted on its own,
+            // but deleting the user still removes everything (PostgreSQL checks it at the end of the statement)
+            entity.HasOne(c => c.Parent)
+                .WithMany(c => c.Children)
+                .HasForeignKey(c => c.ParentId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // Relationship
             entity.HasOne(c => c.User)
                 .WithMany(u => u.Categories)

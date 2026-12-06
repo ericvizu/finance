@@ -33,6 +33,8 @@ public class CategoryService : ICategoryService
             UserId = userId,
             Name = request.Name,
             Type = type,
+            ParentId = request.ParentId,
+            Color = request.Color?.ToLowerInvariant(),
             Aliases = aliases.Select(alias => new CategoryAlias { UserId = userId, Alias = alias }).ToList()
         };
 
@@ -73,6 +75,8 @@ public class CategoryService : ICategoryService
         }
 
         category.Name = request.Name;
+        category.ParentId = request.ParentId;
+        category.Color = request.Color?.ToLowerInvariant();
         category.UpdatedAt = DateTime.UtcNow;
 
         await _repository.SaveChangesAsync();
@@ -131,6 +135,7 @@ public class CategoryService : ICategoryService
     private static CategoryResponse MapToResponse(Category category)
     {
         var aliases = category.Aliases.Select(a => a.Alias).Order().ToList();
-        return new CategoryResponse(category.Id, category.Name, category.Type, aliases, category.CreatedAt);
+        return new CategoryResponse(
+            category.Id, category.Name, category.Type, category.ParentId, category.Color, aliases, category.CreatedAt);
     }
 }

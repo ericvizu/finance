@@ -151,6 +151,27 @@ public class CategoryServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_SavesColorInLowercase()
+    {
+        var result = await _service.CreateAsync(new CreateCategoryRequest("Comida", CategoryType.Expense, Color: "#D1495B"), _userId);
+
+        Assert.Equal("#d1495b", result.Color);
+        Assert.Null(result.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ReplacesColor_RemovingItWhenNull()
+    {
+        var category = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Comida", Type = CategoryType.Expense, Color = "#d1495b" };
+        _repository.GetByIdAsync(category.Id, _userId).Returns(category);
+
+        var result = await _service.UpdateByIdAsync(category.Id, new UpdateCategoryRequest("Comida"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Null(result.Color);
+    }
+
+    [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenCategoryNotFound()
     {
         var id = Guid.NewGuid();
