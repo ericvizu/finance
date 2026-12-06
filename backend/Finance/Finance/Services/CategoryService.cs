@@ -2,6 +2,7 @@ using Finance.DTOs.Category;
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Exceptions;
+using Finance.Helpers;
 using Finance.Interfaces;
 
 namespace Finance.Services;
@@ -25,11 +26,14 @@ public class CategoryService : ICategoryService
             throw new ConflictException("Category with this name and type already exists.");
         }
 
+        var aliases = await PrepareAliasesAsync(request.Aliases ?? [], userId);
+
         var category = new Category
         {
             UserId = userId,
             Name = request.Name,
-            Type = type
+            Type = type,
+            Aliases = aliases.Select(alias => new CategoryAlias { UserId = userId, Alias = alias }).ToList()
         };
 
         _repository.Add(category);
@@ -63,6 +67,11 @@ public class CategoryService : ICategoryService
             throw new ConflictException("Category with this name and type already exists.");
         }
 
+        if (request.Aliases != null)
+        {
+            await ReplaceAliasesAsync(category, request.Aliases, userId);
+        }
+
         category.Name = request.Name;
         category.UpdatedAt = DateTime.UtcNow;
 
@@ -83,8 +92,45 @@ public class CategoryService : ICategoryService
         return true;
     }
 
+    // Normalizes (lowercase, no surrounding spaces), drops repeated ones and checks that no other
+    // category of the user already uses them
+    private async Task<List<string>> PrepareAliasesAsync(IEnumerable<string> aliases, Guid userId, Guid? categoryId = null)
+    {
+        var normalized = aliases.Select(AliasNormalizer.Normalize).Distinct().ToList();
+        if (normalized.Count == 0)
+        {
+            return normalized;
+        }
+
+        var inUse = await _repository.GetAliasesInUseAsync(normalized, userId, categoryId);
+        if (inUse.Count > 0)
+        {
+            var first = inUse[0];
+            throw new ConflictException($"Alias '{first.Alias}' is already used by category '{first.Category.Name}'.");
+        }
+
+        return normalized;
+    }
+
+    // Keeps the aliases that are still wanted, removes the others and adds the new ones
+    private async Task ReplaceAliasesAsync(Category category, IEnumerable<string> aliases, Guid userId)
+    {
+        var wanted = await PrepareAliasesAsync(aliases, userId, category.Id);
+
+        foreach (var removed in category.Aliases.Where(a => !wanted.Contains(a.Alias)).ToList())
+        {
+            category.Aliases.Remove(removed);
+        }
+
+        foreach (var alias in wanted.Where(w => category.Aliases.All(a => a.Alias != w)))
+        {
+            category.Aliases.Add(new CategoryAlias { UserId = userId, Alias = alias });
+        }
+    }
+
     private static CategoryResponse MapToResponse(Category category)
     {
-        return new CategoryResponse(category.Id, category.Name, category.Type, category.CreatedAt);
+        var aliases = category.Aliases.Select(a => a.Alias).Order().ToList();
+        return new CategoryResponse(category.Id, category.Name, category.Type, aliases, category.CreatedAt);
     }
 }

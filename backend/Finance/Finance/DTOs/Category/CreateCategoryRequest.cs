@@ -10,5 +10,9 @@ public record CreateCategoryRequest(
 
     // Sent as text: "Expense" or "Income"
     [Required(ErrorMessage = "Category type is mandatory.")]
-    CategoryType? Type
+    CategoryType? Type,
+
+    // Optional short names for the quick entry, e.g. ["pdq"]; unique among all the user's categories
+    [ValidAliases]
+    IReadOnlyList<string>? Aliases = null
 );

@@ -17,7 +17,9 @@ public class CategoryRepository : ICategoryRepository
 
     public async Task<Category?> GetByIdAsync(Guid id, Guid userId)
     {
-        return await _context.Categories.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+        return await _context.Categories
+            .Include(c => c.Aliases)
+            .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
     }
 
     // Optionally filtered by type, ordered by name for display
@@ -25,6 +27,7 @@ public class CategoryRepository : ICategoryRepository
     {
         var query = _context.Categories
             .AsNoTracking()
+            .Include(c => c.Aliases)
             .Where(c => c.UserId == userId);
 
         if (type.HasValue)
@@ -40,6 +43,19 @@ public class CategoryRepository : ICategoryRepository
     public async Task<bool> ExistsByNameAsync(string name, CategoryType type, Guid userId)
     {
         return await _context.Categories.AnyAsync(c => c.UserId == userId && c.Type == type && c.Name == name);
+    }
+
+    // Which of these aliases already belong to another category of the user (with the category, for the error message)
+    public async Task<IReadOnlyList<CategoryAlias>> GetAliasesInUseAsync(IEnumerable<string> aliases, Guid userId, Guid? exceptCategoryId = null)
+    {
+        var list = aliases.ToList();
+        return await _context.CategoryAliases
+            .AsNoTracking()
+            .Include(a => a.Category)
+            .Where(a => a.UserId == userId && list.Contains(a.Alias))
+            .Where(a => exceptCategoryId == null || a.CategoryId != exceptCategoryId)
+            .OrderBy(a => a.Alias)
+            .ToListAsync();
     }
 
     public void Add(Category category)

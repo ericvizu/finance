@@ -8,6 +8,7 @@ public interface ICategoryRepository
     Task<Category?> GetByIdAsync(Guid id, Guid userId);
     Task<IEnumerable<Category>> GetAllByUserIdAsync(Guid userId, CategoryType? type = null);
     Task<bool> ExistsByNameAsync(string name, CategoryType type, Guid userId);
+    Task<IReadOnlyList<CategoryAlias>> GetAliasesInUseAsync(IEnumerable<string> aliases, Guid userId, Guid? exceptCategoryId = null);
     void Add(Category category);
     void Remove(Category category);
 

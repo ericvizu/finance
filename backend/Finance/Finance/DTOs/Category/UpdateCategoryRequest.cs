@@ -6,5 +6,9 @@ namespace Finance.DTOs.Category;
 public record UpdateCategoryRequest(
     [Required(ErrorMessage = "Category name is mandatory.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "Category name must be between 2 and 100 characters.")]
-    string Name
+    string Name,
+
+    // Replaces the category's aliases ([] removes all); when null, the current aliases are kept
+    [ValidAliases]
+    IReadOnlyList<string>? Aliases = null
 );
