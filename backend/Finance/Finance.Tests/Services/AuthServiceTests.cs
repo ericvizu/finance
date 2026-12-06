@@ -59,6 +59,15 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public void GenerateAccessToken_IsUniqueEvenWithinTheSameSecond()
+    {
+        var first = _tokenService.GenerateAccessToken(_user).Token;
+        var second = _tokenService.GenerateAccessToken(_user).Token;
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
     public async Task LoginAsync_NormalizesEmail()
     {
         var result = await _service.LoginAsync("  TESTE@Gmail.com ", "teste");

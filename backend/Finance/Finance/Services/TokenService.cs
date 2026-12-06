@@ -32,7 +32,9 @@ public class TokenService : ITokenService
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), // Insert id on token
                 new Claim(ClaimTypes.Email, user.Email), // Insert email on token
-                new Claim(ClaimTypes.Role, user.Role.ToString()) // Insert role on token
+                new Claim(ClaimTypes.Role, user.Role.ToString()), // Insert role on token
+                // Unique id: two tokens issued in the same second (e.g. login + refresh) are still different
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             }),
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials(
