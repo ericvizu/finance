@@ -256,12 +256,14 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito com UNION ALL no banco (filtros, ordem e paginação valem para as duas listas). Cada linha traz o nome da conta e da categoria. Filtrar por um grupo traz também as subcategorias dele.
 
 ### F8. `feat/expense-items` **(backend)**
-- [ ] `feat: expense item entity created and added to appdbcontext`
-- [ ] `feat: migration expense items`
-- [ ] `feat: items on expense dtos with total validation`
-- [ ] `fix: bruno expense requests updated`
+- [x] `feat: expense item entity created and added to appdbcontext`
+- [x] `feat: migration expense items`
+- [x] `feat: items on expense dtos with total validation`
+- [x] `fix: bruno expense requests updated`
 
 > O lançamento mantém o total igual ao do banco; os itens (categoria + valor) somam exatamente o total. Os totais por categoria passam a usar os itens.
+
+> Feito: `items` opcional no POST/PUT de despesa, de 2 a 20, cada um com categoria de despesa; com itens a despesa fica sem categoria própria. No PUT, sem `items` os itens ficam como estão (e ainda precisam somar o total), `[]` tira todos. Os itens voltam na ordem em que entraram. Filtrar por categoria (em `/api/Expense` e `/api/Transaction`) também acha a despesa por um item dela, e a lista unificada traz `itemCount`. Categoria de item excluída: o item fica, sem categoria. Os totais por categoria ainda não existem; usam os itens quando chegarem (F10).
 
 ### F9. `feat/front-transactions`
 - [ ] `feat: transactions page with filters and pagination`
