@@ -33,6 +33,7 @@ public class ExpenseService : IExpenseService
         {
             UserId = userId,
             AccountId = request.AccountId!.Value,
+            CategoryId = request.CategoryId,
             Amount = request.Amount!.Value,
             Date = request.Date!.Value,
             Description = request.Description,
@@ -78,6 +79,7 @@ public class ExpenseService : IExpenseService
         }
         
         expense.AccountId = request.AccountId!.Value;
+        expense.CategoryId = request.CategoryId;
         expense.Amount = request.Amount!.Value;
         expense.Date = request.Date!.Value;
         expense.Description = request.Description;
@@ -104,6 +106,7 @@ public class ExpenseService : IExpenseService
         return new ExpenseResponse(
             expense.Id,
             expense.AccountId,
+            expense.CategoryId,
             expense.Amount,
             expense.Description,
             expense.Date,

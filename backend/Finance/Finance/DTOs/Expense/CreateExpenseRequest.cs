@@ -14,5 +14,8 @@ public record CreateExpenseRequest(
     DateOnly? Date,
 
     [StringLength(255, ErrorMessage = "Description cannot exceed 255 characters.")]
-    string Description
+    string Description,
+
+    // Optional: must be one of the user's categories of type Expense
+    Guid? CategoryId = null
 );

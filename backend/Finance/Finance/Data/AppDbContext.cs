@@ -155,6 +155,12 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(e => e.AccountId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // Optional category; deleting it keeps the expenses, just without category
+            entity.HasOne(e => e.Category)
+                .WithMany()
+                .HasForeignKey(e => e.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<Category>(entity =>
         {

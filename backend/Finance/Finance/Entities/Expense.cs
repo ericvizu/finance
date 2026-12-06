@@ -10,6 +10,9 @@ public class Expense
     public Guid AccountId { get; set; } // FK from Account
     public Account Account { get; set; } = null!;
     
+    public Guid? CategoryId { get; set; } // Optional FK from Category
+    public Category? Category { get; set; }
+    
     public decimal Amount { get; set; }
     public DateOnly Date { get; set; }
     public string Description { get; set; } = string.Empty;
