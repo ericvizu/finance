@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { api } from "../../lib/api/client";
+import { useAuth } from "../../lib/auth/auth";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordField } from "./PasswordField";
 import styles from "./Auth.module.css";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -19,19 +20,18 @@ export default function RegisterPage() {
     setPending(true);
     setError(null);
     try {
-      const { response } = await api.POST("/api/User", { body: { name, email, password } });
-      if (!response.ok) {
-        // A API responde 400 com texto quando o e-mail já existe; as outras regras já são checadas no formulário
-        setError(
-          response.status === 400
-            ? "Não foi possível criar a conta. Este e-mail pode já estar em uso."
-            : "Não foi possível criar a conta. Tente novamente.",
-        );
+      // Conta criada já entra direto, sem pedir os dados de novo
+      const result = await register(name, email, password);
+      if (result.ok) {
+        navigate("/");
         return;
       }
-      // Conta criada: entra direto, sem pedir os dados de novo
-      const login = await api.POST("/api/User/login", { body: { email, password } });
-      navigate(login.response.ok ? "/" : "/login");
+      // A API responde 400 quando o e-mail já existe; as outras regras já são checadas no formulário
+      setError(
+        result.status === 400
+          ? "Não foi possível criar a conta. Este e-mail pode já estar em uso."
+          : "Não foi possível criar a conta. Tente novamente.",
+      );
     } catch {
       setError("Não foi possível conectar ao servidor. Verifique se a API está rodando.");
     } finally {

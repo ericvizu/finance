@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { api } from "../../lib/api/client";
+import { useAuth } from "../../lib/auth/auth";
 import { AuthLayout } from "./AuthLayout";
 import { PasswordField } from "./PasswordField";
 import styles from "./Auth.module.css";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -16,14 +17,12 @@ export default function LoginPage() {
     setPending(true);
     setError(null);
     try {
-      const { response } = await api.POST("/api/User/login", {
-        body: { email: String(form.get("email")), password: String(form.get("password")) },
-      });
-      if (response.ok) {
+      const result = await login(String(form.get("email")).trim(), String(form.get("password")));
+      if (result.ok) {
         navigate("/");
         return;
       }
-      setError(response.status === 401 ? "E-mail ou senha inválidos." : "Não foi possível entrar. Tente novamente.");
+      setError(result.status === 401 ? "E-mail ou senha inválidos." : "Não foi possível entrar. Tente novamente.");
     } catch {
       setError("Não foi possível conectar ao servidor. Verifique se a API está rodando.");
     } finally {
