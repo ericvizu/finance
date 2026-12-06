@@ -93,6 +93,17 @@ public class CategoryServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_JoinsRepeatedSpacesInAliases()
+    {
+        _repository.GetAliasesInUseAsync(Arg.Any<IEnumerable<string>>(), _userId, null).Returns([]);
+
+        var result = await _service.CreateAsync(
+            new CreateCategoryRequest("Pão de queijo", CategoryType.Expense, ["  Pao   de\tQueijo ", "pao de queijo"]), _userId);
+
+        Assert.Equal(["pao de queijo"], result.Aliases);
+    }
+
+    [Fact]
     public async Task CreateAsync_ThrowsConflict_WhenAliasIsUsedByAnotherCategory()
     {
         var other = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Padaria" };

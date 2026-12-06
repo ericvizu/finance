@@ -3,8 +3,8 @@ using Finance.Helpers;
 
 namespace Finance.DTOs.Category;
 
-// Alias list of a category: at most 10, each with 1 to 30 characters and no spaces
-// (the quick entry reads "pdq 12,50" as alias + amount, so an alias can't contain a space)
+// Alias list of a category: at most 10, each with 1 to 30 characters (counted after normalizing).
+// Spaces between words are allowed ("pao de queijo"): the quick entry matches the whole alias, uninterrupted
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property)]
 public class ValidAliasesAttribute : ValidationAttribute
 {
@@ -27,11 +27,11 @@ public class ValidAliasesAttribute : ValidationAttribute
 
         foreach (var alias in list)
         {
-            var trimmed = alias?.Trim() ?? string.Empty;
-            if (trimmed.Length == 0 || trimmed.Length > AliasNormalizer.MaxLength || trimmed.Any(char.IsWhiteSpace))
+            var normalized = alias is null ? string.Empty : AliasNormalizer.Normalize(alias);
+            if (normalized.Length == 0 || normalized.Length > AliasNormalizer.MaxLength)
             {
                 return new ValidationResult(
-                    $"Each alias must have 1 to {AliasNormalizer.MaxLength} characters, without spaces.", memberNames);
+                    $"Each alias must have 1 to {AliasNormalizer.MaxLength} characters.", memberNames);
             }
         }
 

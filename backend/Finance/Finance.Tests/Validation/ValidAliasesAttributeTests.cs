@@ -18,13 +18,25 @@ public class ValidAliasesAttributeTests
     }
 
     [Fact]
-    public void AcceptsShortAliasesWithoutSpaces()
+    public void AcceptsShortAliases()
     {
-        Assert.True(IsValid(new List<string> { "pdq", "pão", "uber-eats", " mkt " }));
+        Assert.True(IsValid(new List<string> { "pdq", "pão", "uber-eats", " mkt ", "99" }));
+    }
+
+    [Fact]
+    public void AcceptsAliasesWithSpacesBetweenWords()
+    {
+        Assert.True(IsValid(new List<string> { "pao de queijo", "p. queijo", "pão q" }));
+    }
+
+    [Fact]
+    public void CountsTheLengthAfterJoiningRepeatedSpaces()
+    {
+        // 34 characters as typed, 21 once trimmed and the repeated spaces become one
+        Assert.True(IsValid(new List<string> { "pao          de queijo mineiro" + "    " }));
     }
 
     [Theory]
-    [InlineData("pão de queijo")]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("abcdefghijklmnopqrstuvwxyz12345")] // 31 characters
