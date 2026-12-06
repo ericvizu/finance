@@ -1,0 +1,32 @@
+meta {
+  name: Create Category with Used Alias
+  type: http
+  seq: 3
+  tags: [
+    Category
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Category
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Padaria {{$timestamp}}",
+    "type": "Expense",
+    "aliases": ["{{aliasCategory}}"]
+  }
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("says which category already uses the alias", function () {
+    expect(res.body.detail).to.match(/^Alias '.+' is already used by category 'Mercado /);
+  });
+}

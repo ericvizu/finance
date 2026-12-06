@@ -1,0 +1,32 @@
+meta {
+  name: Create Category with Invalid Alias
+  type: http
+  seq: 4
+  tags: [
+    Category
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Category
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Lanche {{$timestamp}}",
+    "type": "Expense",
+    "aliases": ["pao de queijo"]
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("points to the aliases field", function () {
+    expect(res.body.errors).to.have.property("Aliases");
+  });
+}

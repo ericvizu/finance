@@ -16,7 +16,8 @@ post {
 body:json {
   {
     "name": "Mercado {{$timestamp}}",
-    "type": "Expense"
+    "type": "Expense",
+    "aliases": ["PDQ{{$timestamp}}"]
   }
 }
 
@@ -24,6 +25,7 @@ script:post-response {
   // Saves the new expense category id so the other requests can use {{idCategory}}
   if (res.status === 201 && res.body && res.body.id) {
     bru.setGlobalEnvVar("idCategory", res.body.id);
+    bru.setGlobalEnvVar("aliasCategory", res.body.aliases[0]);
   }
 }
 
@@ -35,5 +37,10 @@ tests {
   test("returns an expense category", function () {
     expect(res.body).to.have.property("id");
     expect(res.body.type).to.equal("Expense");
+  });
+
+  test("alias is saved in lowercase", function () {
+    expect(res.body.aliases.length).to.equal(1);
+    expect(res.body.aliases[0]).to.match(/^pdq\d+$/);
   });
 }

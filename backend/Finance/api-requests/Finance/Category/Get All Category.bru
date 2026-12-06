@@ -1,7 +1,7 @@
 meta {
   name: Get All Category
   type: http
-  seq: 3
+  seq: 5
   tags: [
     Category
   ]
@@ -18,9 +18,11 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("list contains the expense category", function () {
+  test("list contains the expense category with its alias", function () {
     expect(res.body).to.be.an("array");
-    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idCategory"))).to.equal(true);
+    const category = res.body.find(item => item.id === bru.getGlobalEnvVar("idCategory"));
+    expect(category).to.not.equal(undefined);
+    expect(category.aliases.includes(bru.getGlobalEnvVar("aliasCategory"))).to.equal(true);
   });
 
   test("list contains the income category", function () {

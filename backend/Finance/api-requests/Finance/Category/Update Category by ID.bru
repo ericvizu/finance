@@ -1,7 +1,7 @@
 meta {
   name: Update Category by ID
   type: http
-  seq: 6
+  seq: 8
   tags: [
     Category
   ]
@@ -19,7 +19,8 @@ params:path {
 
 body:json {
   {
-    "name": "Mercado editado {{$timestamp}}"
+    "name": "Mercado editado {{$timestamp}}",
+    "aliases": ["{{aliasCategory}}", "mkt{{$timestamp}}"]
   }
 }
 
@@ -31,5 +32,11 @@ tests {
   test("name was updated and type kept", function () {
     expect(res.body.name).to.match(/^Mercado editado /);
     expect(res.body.type).to.equal("Expense");
+  });
+
+  test("aliases were replaced", function () {
+    expect(res.body.aliases.length).to.equal(2);
+    expect(res.body.aliases.includes(bru.getGlobalEnvVar("aliasCategory"))).to.equal(true);
+    expect(res.body.aliases.some(a => /^mkt\d+$/.test(a))).to.equal(true);
   });
 }
