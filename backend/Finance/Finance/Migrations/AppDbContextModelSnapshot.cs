@@ -264,6 +264,109 @@ namespace Finance.Migrations
                     b.ToTable("Incomes");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Payslip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("GrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("IncomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("PayDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("SalaryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("IncomeId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("SalaryId", "Year", "Month")
+                        .IsUnique();
+
+                    b.ToTable("Payslips");
+                });
+
+            modelBuilder.Entity("Finance.Entities.PayslipItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<Guid?>("AdvanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("InstallmentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PayslipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdvanceId");
+
+                    b.HasIndex("PayslipId");
+
+                    b.ToTable("PayslipItems");
+                });
+
             modelBuilder.Entity("Finance.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -507,6 +610,66 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Payslip", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Finance.Entities.Income", "Income")
+                        .WithOne()
+                        .HasForeignKey("Finance.Entities.Payslip", "IncomeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.Salary", "Salary")
+                        .WithMany("Payslips")
+                        .HasForeignKey("SalaryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.User", "User")
+                        .WithMany("Payslips")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Income");
+
+                    b.Navigation("Salary");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Finance.Entities.PayslipItem", b =>
+                {
+                    b.HasOne("Finance.Entities.PayslipItem", "Advance")
+                        .WithMany("Repayments")
+                        .HasForeignKey("AdvanceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Finance.Entities.Payslip", "Payslip")
+                        .WithMany("Items")
+                        .HasForeignKey("PayslipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Advance");
+
+                    b.Navigation("Payslip");
+                });
+
             modelBuilder.Entity("Finance.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Finance.Entities.User", "User")
@@ -541,6 +704,21 @@ namespace Finance.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Payslip", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Finance.Entities.PayslipItem", b =>
+                {
+                    b.Navigation("Repayments");
+                });
+
+            modelBuilder.Entity("Finance.Entities.Salary", b =>
+                {
+                    b.Navigation("Payslips");
+                });
+
             modelBuilder.Entity("Finance.Entities.User", b =>
                 {
                     b.Navigation("Accounts");
@@ -550,6 +728,8 @@ namespace Finance.Migrations
                     b.Navigation("Expenses");
 
                     b.Navigation("Incomes");
+
+                    b.Navigation("Payslips");
 
                     b.Navigation("RefreshTokens");
 
