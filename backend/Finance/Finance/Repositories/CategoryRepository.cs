@@ -58,6 +58,12 @@ public class CategoryRepository : ICategoryRepository
             .ToListAsync();
     }
 
+    // True when the category is a group with at least one subcategory
+    public async Task<bool> HasChildrenAsync(Guid categoryId)
+    {
+        return await _context.Categories.AnyAsync(c => c.ParentId == categoryId);
+    }
+
     public void Add(Category category)
     {
         _context.Categories.Add(category);

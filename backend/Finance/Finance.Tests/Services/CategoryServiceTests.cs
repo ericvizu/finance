@@ -171,6 +171,94 @@ public class CategoryServiceTests
         Assert.Null(result.Color);
     }
 
+    private Category Group(string name = "Comida", CategoryType type = CategoryType.Expense, Guid? parentId = null)
+    {
+        var group = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = name, Type = type, ParentId = parentId };
+        _repository.GetByIdAsync(group.Id, _userId).Returns(group);
+        return group;
+    }
+
+    [Fact]
+    public async Task CreateAsync_AddsSubcategory_WhenGroupIsValid()
+    {
+        var group = Group();
+
+        var result = await _service.CreateAsync(new CreateCategoryRequest("Mercado", CategoryType.Expense, ParentId: group.Id), _userId);
+
+        Assert.Equal(group.Id, result.ParentId);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenGroupNotFound()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(
+            new CreateCategoryRequest("Mercado", CategoryType.Expense, ParentId: Guid.NewGuid()), _userId));
+
+        _repository.DidNotReceive().Add(Arg.Any<Category>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenGroupHasAnotherType()
+    {
+        var group = Group("Renda", CategoryType.Income);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(
+            new CreateCategoryRequest("Mercado", CategoryType.Expense, ParentId: group.Id), _userId));
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenGroupIsASubcategory()
+    {
+        var subcategory = Group("Mercado", parentId: Guid.NewGuid());
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(
+            new CreateCategoryRequest("Hortifruti", CategoryType.Expense, ParentId: subcategory.Id), _userId));
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_Throws_WhenCategoryIsItsOwnGroup()
+    {
+        var category = Group();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateByIdAsync(
+            category.Id, new UpdateCategoryRequest("Comida", ParentId: category.Id), _userId));
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_Throws_WhenCategoryWithSubcategoriesGoesIntoAGroup()
+    {
+        var category = Group("Comida");
+        var otherGroup = Group("Casa");
+        _repository.HasChildrenAsync(category.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateByIdAsync(
+            category.Id, new UpdateCategoryRequest("Comida", ParentId: otherGroup.Id), _userId));
+
+        Assert.Null(category.ParentId);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_TakesCategoryOutOfItsGroup_WhenParentIsNull()
+    {
+        var category = Group("Mercado", parentId: Guid.NewGuid());
+
+        var result = await _service.UpdateByIdAsync(category.Id, new UpdateCategoryRequest("Mercado"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Null(result.ParentId);
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_ThrowsConflict_WhenCategoryHasSubcategories()
+    {
+        var group = Group();
+        _repository.HasChildrenAsync(group.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteByIdAsync(group.Id, _userId));
+
+        _repository.DidNotReceive().Remove(Arg.Any<Category>());
+    }
+
     [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenCategoryNotFound()
     {

@@ -26,6 +26,7 @@ public class CategoryService : ICategoryService
             throw new ConflictException("Category with this name and type already exists.");
         }
 
+        await ValidateParentAsync(request.ParentId, type, userId);
         var aliases = await PrepareAliasesAsync(request.Aliases ?? [], userId);
 
         var category = new Category
@@ -69,6 +70,11 @@ public class CategoryService : ICategoryService
             throw new ConflictException("Category with this name and type already exists.");
         }
 
+        if (request.ParentId != category.ParentId)
+        {
+            await ValidateParentAsync(request.ParentId, category.Type, userId, category);
+        }
+
         if (request.Aliases != null)
         {
             await ReplaceAliasesAsync(category, request.Aliases, userId);
@@ -91,9 +97,48 @@ public class CategoryService : ICategoryService
             return false;
         }
 
+        // Deleting a group would leave its subcategories pointing to nothing
+        if (await _repository.HasChildrenAsync(id))
+        {
+            throw new ConflictException("Category has subcategories; move or delete them first.");
+        }
+
         _repository.Remove(category);
         await _repository.SaveChangesAsync();
         return true;
+    }
+
+    // Groups have one level only: the group must be one of the user's categories, of the same type,
+    // not inside another group; and a category that already has subcategories can't go inside a group
+    private async Task ValidateParentAsync(Guid? parentId, CategoryType type, Guid userId, Category? category = null)
+    {
+        if (parentId == null)
+        {
+            return;
+        }
+
+        if (category != null && parentId == category.Id)
+        {
+            throw new ArgumentException("A category can't be its own group.");
+        }
+
+        var parent = await _repository.GetByIdAsync(parentId.Value, userId)
+            ?? throw new ArgumentException("Group not found.");
+
+        if (parent.Type != type)
+        {
+            throw new ArgumentException("The group must have the same type as the category.");
+        }
+
+        if (parent.ParentId != null)
+        {
+            throw new ArgumentException("A subcategory can't be used as a group.");
+        }
+
+        if (category != null && await _repository.HasChildrenAsync(category.Id))
+        {
+            throw new ArgumentException("A category with subcategories can't go inside a group.");
+        }
     }
 
     // Normalizes (lowercase, no surrounding spaces), drops repeated ones and checks that no other
