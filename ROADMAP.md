@@ -193,10 +193,10 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Dois jeitos de rodar: **desenvolvimento** (`docker compose up -d` sobe só banco + Adminer; API e front rodam locais, recarregando sozinhos) e **tudo em um** (`docker compose --profile full up -d --build` sobe também API e front em containers).
 
 ### F2. `feat/front-auth`
-- [ ] `feat: login and register pages implemented`
-- [ ] `feat: session keeps access token in memory and refreshes on startup`
-- [ ] `feat: automatic refresh on 401 with a single request in flight`
-- [ ] `feat: protected routes and logout`
+- [x] `feat: login and register pages implemented`
+- [x] `feat: session keeps access token in memory and refreshes on startup`
+- [x] `feat: automatic refresh on 401 with a single request in flight`
+- [x] `feat: protected routes and logout`
 
 ### F3. `feat/account-type` **(backend)**
 - [ ] `feat: account type enum added to entity and dtos`
