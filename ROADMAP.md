@@ -8,7 +8,7 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 - **Migrations:** nomes em PascalCase (`AddExpenseEntity`)
 - Ao terminar cada branch: merge em `main`
 
-**Antes de tudo:** merge de `feat/expense` em `main`.
+**Antes de tudo:** merge de `feat/expense` em `main`. ✅
 
 ---
 
@@ -21,9 +21,9 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 - [ ] `feat: migration NormalizeUserEmails for existing records`
 
 ### 2. `fix/secrets`
-- [ ] `fix: jwt secret and connection string moved to user-secrets`
-- [ ] `fix: compose credentials moved to .env file`
-- [ ] `fix: .env.example added and gitignore exception`
+- [x] `fix: jwt secret and connection string moved to user-secrets`
+- [x] `fix: compose credentials moved to .env file`
+- [x] `fix: .env.example added and gitignore exception`
 
 > Gerar uma **chave JWT nova**. A antiga continua no histórico do git, então só tirá-la do arquivo não resolve.
 
