@@ -26,4 +26,13 @@ public class SummaryController : BaseApiController
         var result = await _summaryService.GetMonthlyAsync(GetUserId(), query.Year, query.Month);
         return Ok(result);
     }
+
+    // GET api/summary/people?year=2026&month=12 -> for each Person account, what she paid for you, what you
+    // paid for her and the balance (the pix of the month). Missing or invalid year/month -> 400
+    [HttpGet("people")]
+    public async Task<ActionResult<PeopleBalanceResponse>> GetPeopleBalance([FromQuery] MonthlySummaryQuery query)
+    {
+        var result = await _summaryService.GetPeopleBalanceAsync(GetUserId(), query.Year, query.Month);
+        return Ok(result);
+    }
 }
