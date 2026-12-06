@@ -39,6 +39,46 @@ public class AuthService : IAuthService
         return result;
     }
 
+    // Exchanges a valid refresh token for a new pair (rotation): the old one is revoked and
+    // points to its replacement. Any failure -> UnauthorizedAccessException -> 401
+    public async Task<AuthResult> RefreshAsync(string? rawRefreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawRefreshToken))
+        {
+            throw new UnauthorizedAccessException("Refresh token is missing.");
+        }
+
+        var stored = await _refreshTokenRepository.GetByHashAsync(_tokenService.HashToken(rawRefreshToken))
+            ?? throw new UnauthorizedAccessException("Invalid refresh token.");
+
+        var now = DateTime.UtcNow;
+
+        // A revoked token being used again means it was copied (stolen) or replayed:
+        // revoke every active session of the user, forcing a new login everywhere
+        if (stored.RevokedAt != null)
+        {
+            var activeTokens = await _refreshTokenRepository.GetActiveByUserIdAsync(stored.UserId, now);
+            foreach (var token in activeTokens)
+            {
+                token.RevokedAt = now;
+            }
+            await _refreshTokenRepository.SaveChangesAsync();
+            throw new UnauthorizedAccessException("Refresh token reuse detected. All sessions were revoked.");
+        }
+
+        if (stored.ExpiresAt <= now)
+        {
+            throw new UnauthorizedAccessException("Refresh token expired.");
+        }
+
+        var result = IssueTokens(stored.User, out var newToken);
+        stored.RevokedAt = now;
+        stored.ReplacedByTokenId = newToken.Id;
+        _refreshTokenRepository.Add(newToken);
+        await _refreshTokenRepository.SaveChangesAsync();
+        return result;
+    }
+
     // Creates a new access token + refresh token pair; the caller decides when to save
     private AuthResult IssueTokens(User user, out RefreshToken refreshToken)
     {

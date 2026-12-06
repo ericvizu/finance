@@ -87,6 +87,25 @@ public class UserController : BaseApiController
         return Ok(new AuthResponse(result.AccessToken, result.AccessTokenExpiresAt));
     }
 
+    // Uses the refresh token cookie to issue a new access token (and rotates the cookie).
+    // Called by the frontend when the access token expires, so it doesn't require [Authorize]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponse>> Refresh()
+    {
+        try
+        {
+            var result = await _authService.RefreshAsync(Request.Cookies[RefreshTokenCookie]);
+            SetRefreshTokenCookie(result);
+            return Ok(new AuthResponse(result.AccessToken, result.AccessTokenExpiresAt));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // An invalid cookie is useless: remove it, then let GlobalExceptionHandler return the 401
+            DeleteRefreshTokenCookie();
+            throw;
+        }
+    }
+
     // httpOnly: JavaScript can't read it (protects against XSS).
     // SameSite=Strict: only sent by pages of the same site (frontend on localhost:5173 counts as the same site).
     // Secure only over HTTPS, so it still works on http://localhost during development.
@@ -99,6 +118,17 @@ public class UserController : BaseApiController
             SameSite = SameSiteMode.Strict,
             Path = RefreshTokenCookiePath,
             Expires = result.RefreshTokenExpiresAt
+        });
+    }
+
+    private void DeleteRefreshTokenCookie()
+    {
+        Response.Cookies.Delete(RefreshTokenCookie, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = RefreshTokenCookiePath
         });
     }
 }

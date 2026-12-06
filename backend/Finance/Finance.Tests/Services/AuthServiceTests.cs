@@ -85,4 +85,74 @@ public class AuthServiceTests
         Assert.Equal(_tokenService.HashToken(result.RefreshToken), stored.TokenHash);
         await _refreshTokenRepository.Received(1).SaveChangesAsync();
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task RefreshAsync_Throws_WhenTokenIsMissing(string? token)
+    {
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RefreshAsync(token));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_Throws_WhenTokenIsUnknown()
+    {
+        _refreshTokenRepository.GetByHashAsync(Arg.Any<string>()).Returns((RefreshToken?)null);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RefreshAsync("desconhecido"));
+    }
+
+    [Fact]
+    public async Task RefreshAsync_Throws_WhenTokenIsExpired()
+    {
+        StoreToken("expirado", expiresAt: DateTime.UtcNow.AddMinutes(-1));
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RefreshAsync("expirado"));
+        _refreshTokenRepository.DidNotReceive().Add(Arg.Any<RefreshToken>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_RevokesAllSessions_WhenRevokedTokenIsReused()
+    {
+        StoreToken("usado", expiresAt: DateTime.UtcNow.AddDays(1), revokedAt: DateTime.UtcNow.AddMinutes(-5));
+        var otherSession = new RefreshToken { Id = Guid.NewGuid(), UserId = _user.Id, ExpiresAt = DateTime.UtcNow.AddDays(3) };
+        _refreshTokenRepository.GetActiveByUserIdAsync(_user.Id, Arg.Any<DateTime>()).Returns(new[] { otherSession });
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.RefreshAsync("usado"));
+
+        Assert.NotNull(otherSession.RevokedAt);
+        await _refreshTokenRepository.Received(1).SaveChangesAsync();
+        _refreshTokenRepository.DidNotReceive().Add(Arg.Any<RefreshToken>());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_RotatesTheToken()
+    {
+        var old = StoreToken("valido", expiresAt: DateTime.UtcNow.AddDays(1));
+        RefreshToken? created = null;
+        _refreshTokenRepository.Add(Arg.Do<RefreshToken>(r => created = r));
+
+        var result = await _service.RefreshAsync("valido");
+
+        Assert.NotEqual("valido", result.RefreshToken);
+        Assert.NotNull(created);
+        Assert.NotNull(old.RevokedAt);
+        Assert.Equal(created.Id, old.ReplacedByTokenId);
+        Assert.Equal(_tokenService.HashToken(result.RefreshToken), created.TokenHash);
+    }
+
+    private RefreshToken StoreToken(string raw, DateTime expiresAt, DateTime? revokedAt = null)
+    {
+        var token = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = _user.Id,
+            User = _user,
+            TokenHash = _tokenService.HashToken(raw),
+            ExpiresAt = expiresAt,
+            RevokedAt = revokedAt
+        };
+        _refreshTokenRepository.GetByHashAsync(token.TokenHash).Returns(token);
+        return token;
+    }
 }
