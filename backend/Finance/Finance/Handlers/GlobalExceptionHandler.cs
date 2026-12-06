@@ -1,3 +1,4 @@
+using Finance.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,6 +44,8 @@ public class GlobalExceptionHandler : IExceptionHandler
     // Maps each known exception type to its HTTP status; anything else is a 500 without internal details
     private static (int Status, string Title, string? Detail) Map(Exception exception) => exception switch
     {
+        NotFoundException => (StatusCodes.Status404NotFound, "Resource not found.", exception.Message),
+        ConflictException => (StatusCodes.Status409Conflict, "Conflict.", exception.Message),
         _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null)
     };
 }
