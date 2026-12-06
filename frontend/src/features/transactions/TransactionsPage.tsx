@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
@@ -14,11 +14,11 @@ import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "./categoryLookup";
 import { TransactionFiltersBar } from "./TransactionFiltersBar";
 import { QuickAdd } from "./QuickAdd";
-import { setQuick } from "./quickDraftStore";
 import { TransactionDays } from "./TransactionDays";
 import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
 import { TransactionTable } from "./TransactionTable";
 import { useExpenseItems, useTransactions, type TransactionFilters } from "./transactionsApi";
+import { useQuickAdd } from "./useQuickAdd";
 import { ViewSwitcher } from "./ViewSwitcher";
 import { loadView, saveView, type TransactionView } from "./viewStorage";
 import { PAGE_SIZES, useTransactionFilters } from "./useTransactionFilters";
@@ -33,39 +33,18 @@ export default function TransactionsPage() {
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const [view, setView] = useState<TransactionView>(loadView);
-  const quickInput = useRef<HTMLInputElement>(null);
+  const quick = useQuickAdd();
   const location = useLocation();
 
-  // Voltando de um cadastro aberto pelo lançamento rápido (ou do aviso "Voltar a ele"): foco no texto
-  const focusQuick = (location.state as { focusQuick?: boolean } | null)?.focusQuick === true;
-  useEffect(() => {
-    if (focusQuick) requestAnimationFrame(() => quickInput.current?.focus());
-  }, [focusQuick, location.key]);
-
-  // Abre o lançamento rápido com o foco no texto (o campo só existe depois de abrir)
-  function openQuick() {
-    setQuick({ open: true });
-    requestAnimationFrame(() => quickInput.current?.focus());
-  }
-
-  // Atalho N: abre o lançamento rápido, desde que não esteja digitando em outro campo
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
-      e.preventDefault();
-      setQuick({ open: true });
-      requestAnimationFrame(() => quickInput.current?.focus());
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
   // Compras mistas abertas na tabela (mostram os itens embaixo)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const items = useExpenseItems(transactions.data?.lines ?? []);
-  // Lançamentos escolhidos (chaves das linhas); só valem os que estão na página atual
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // Lançamentos escolhidos (chaves das linhas); só valem os que estão na página atual.
+  // Vindo da tela do Mês com um lançamento clicado, ele já chega escolhido
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => {
+    const select = (location.state as { select?: string } | null)?.select;
+    return new Set(select ? [select] : []);
+  });
 
   function changeView(next: TransactionView) {
     setView(next);
@@ -145,7 +124,7 @@ export default function TransactionsPage() {
             <IconButton label={wholeMonth ? "Próximo mês" : "Mês seguinte ao início"} onPress={() => moveMonth(1)}>
               <ChevronRight size={16} />
             </IconButton>
-            <Button variant="primary" onPress={openQuick}>
+            <Button variant="primary" onPress={quick.open}>
               <Plus size={16} aria-hidden />
               Lançar <kbd className={styles.kbd}>N</kbd>
             </Button>
@@ -157,7 +136,7 @@ export default function TransactionsPage() {
           accounts={accounts.data ?? []}
           accountOptions={accountOptions}
           categories={categories}
-          inputRef={quickInput}
+          inputRef={quick.inputRef}
         />
         <Panel
           title={periodLabel(filters.from, filters.to)}

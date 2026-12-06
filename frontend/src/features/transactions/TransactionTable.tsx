@@ -24,6 +24,8 @@ interface TransactionTableProps {
   selected: ReadonlySet<string>;
   onSelectionChange: (keys: Set<string>) => void;
   emptyText: string;
+  /** "single": clicar escolhe um, sem as caixas de seleção (ex.: na tela do Mês, para abrir o lançamento) */
+  selectionMode?: "single" | "multiple";
 }
 
 // Visualização em tabela: data, descrição, categoria, conta e valor. "2 itens" abre os itens da compra mista.
@@ -36,6 +38,7 @@ export function TransactionTable({
   selected,
   onSelectionChange,
   emptyText,
+  selectionMode = "multiple",
 }: TransactionTableProps) {
   const rows: TableRow[] = lines.flatMap((line) => [
     { id: line.key, kind: "line" as const, line },
@@ -50,7 +53,7 @@ export function TransactionTable({
   return (
     <DataTable
       aria-label="Lançamentos"
-      selectionMode="multiple"
+      selectionMode={selectionMode}
       selectedKeys={selected}
       onSelectionChange={(keys) =>
         onSelectionChange(new Set(keys === "all" ? lines.map((l) => l.key) : [...keys].map(String)))

@@ -254,8 +254,9 @@ function useInvalidateTransactions() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
-      // Saldos das contas mudam junto
+      // Saldos das contas e resumos do mês mudam junto
       queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+      queryClient.invalidateQueries({ queryKey: ["summary"] }),
     ]);
 }
 

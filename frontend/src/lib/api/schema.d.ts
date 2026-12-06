@@ -931,6 +931,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Summary/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Year?: number;
+                    Month?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MonthlySummaryResponse"];
+                        "application/json": components["schemas"]["MonthlySummaryResponse"];
+                        "text/json": components["schemas"]["MonthlySummaryResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Summary/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Year?: number;
+                    Month?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PeopleBalanceResponse"];
+                        "application/json": components["schemas"]["PeopleBalanceResponse"];
+                        "text/json": components["schemas"]["PeopleBalanceResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Transaction": {
         parameters: {
             query?: never;
@@ -1261,6 +1341,16 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        AccountSummaryResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            name?: string | null;
+            type?: components["schemas"]["AccountType"];
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
+        };
         /** @enum {string} */
         AccountType: "Bank" | "CreditCard" | "Cash" | "Person";
         AuthResponse: {
@@ -1279,6 +1369,17 @@ export interface components {
             aliases?: string[] | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        CategorySummaryResponse: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: double */
+            total?: number;
+            /** Format: int32 */
+            count?: number;
         };
         /** @enum {string} */
         CategoryType: "Expense" | "Income";
@@ -1407,6 +1508,47 @@ export interface components {
         LoginRequest: {
             email?: string | null;
             password?: string | null;
+        };
+        MonthlySummaryResponse: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: double */
+            totalIncome?: number;
+            /** Format: double */
+            totalExpense?: number;
+            /** Format: double */
+            peopleDeduction?: number;
+            /** Format: double */
+            remaining?: number;
+            accounts?: components["schemas"]["AccountSummaryResponse"][] | null;
+            expenseCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
+            incomeCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
+        };
+        PeopleBalanceResponse: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: double */
+            total?: number;
+            people?: components["schemas"]["PersonBalanceResponse"][] | null;
+        };
+        PersonBalanceResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            name?: string | null;
+            /** Format: double */
+            paidForYou?: number;
+            /** Format: int32 */
+            paidForYouCount?: number;
+            /** Format: double */
+            youPaid?: number;
+            /** Format: int32 */
+            youPaidCount?: number;
+            /** Format: double */
+            balance?: number;
         };
         SalaryResponse: {
             /** Format: uuid */
