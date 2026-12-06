@@ -66,6 +66,11 @@ public class AppDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(100);
 
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid truncation)
+            entity.Property(a => a.InitialBalance)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
             // A user can't have two accounts with the same name
             entity.HasIndex(a => new { a.UserId, a.Name })
                 .IsUnique();

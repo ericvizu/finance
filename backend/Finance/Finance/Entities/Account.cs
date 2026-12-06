@@ -6,6 +6,7 @@ public class Account
     public Guid UserId { get; set; } // FK from User
     public User User { get; set; } = null!;
     public string Name { get; set; } = string.Empty;
+    public decimal InitialBalance { get; set; } // Balance when the account was added to the app
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

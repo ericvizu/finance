@@ -15,7 +15,8 @@ post {
 
 body:json {
   {
-    "name": "Conta {{$timestamp}}"
+    "name": "Conta {{$timestamp}}",
+    "initialBalance": 1000.00
   }
 }
 
@@ -34,6 +35,7 @@ tests {
   test("returns the created account", function () {
     expect(res.body).to.have.property("id");
     expect(res.body.name).to.match(/^Conta /);
+  expect(res.body.initialBalance).to.equal(1000);
   });
 }
 

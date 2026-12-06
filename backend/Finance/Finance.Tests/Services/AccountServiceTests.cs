@@ -43,6 +43,36 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_UsesZeroInitialBalance_WhenNotInformed()
+    {
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(0m, result.InitialBalance);
+    }
+
+    [Fact]
+    public async Task CreateAsync_KeepsInformedInitialBalance()
+    {
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank", -150.75m), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(-150.75m, result.InitialBalance);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_KeepsInitialBalance_WhenNotInformed()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", InitialBalance = 500m };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Nubank"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(500m, result.InitialBalance);
+    }
+
+    [Fact]
     public async Task UpdateByIdAsync_ReturnsNull_WhenAccountNotFound()
     {
         var id = Guid.NewGuid();

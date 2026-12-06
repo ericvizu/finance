@@ -13,7 +13,7 @@ public class AccountService : IAccountService
     {
         _repository = repository;
     }
-    
+
     public async Task<AccountResponse?> CreateAsync(CreateAccountRequest request, Guid userId)
     {
         var accountExists =  await _repository.ExistsByNameAsync(request.Name, userId);
@@ -25,25 +25,26 @@ public class AccountService : IAccountService
         var account = new Account()
         {
             UserId = userId,
-            Name = request.Name
+            Name = request.Name,
+            InitialBalance = request.InitialBalance ?? 0m
         };
-        
+
         _repository.Add(account);
         await _repository.SaveChangesAsync();
-        
-        return new AccountResponse(account.Id, account.Name, account.CreatedAt);
+
+        return MapToResponse(account);
     }
 
     public async Task<IEnumerable<AccountResponse>> GetAllByUserIdAsync(Guid userId)
-    { 
+    {
         var accounts = await _repository.GetAllByUserIdAsync(userId);
-        return accounts.Select(a => new AccountResponse(a.Id, a.Name, a.CreatedAt));
+        return accounts.Select(MapToResponse);
     }
 
     public async Task<AccountResponse?> GetByIdAsync(Guid id, Guid userId)
     {
         var account = await _repository.GetByIdAsync(id, userId);
-        return account == null ? null : new AccountResponse(account.Id, account.Name, account.CreatedAt);
+        return account == null ? null : MapToResponse(account);
     }
 
     public async Task<AccountResponse?> UpdateByIdAsync(Guid id, UpdateAccountRequest request, Guid userId)
@@ -61,11 +62,14 @@ public class AccountService : IAccountService
         }
 
         account.Name = request.Name;
+        if (request.InitialBalance.HasValue)
+        {
+            account.InitialBalance = request.InitialBalance.Value;
+        }
         account.UpdatedAt = DateTime.UtcNow;
-        
+
         await _repository.SaveChangesAsync();
-        return new AccountResponse(account.Id, account.Name, account.CreatedAt);
-        
+        return MapToResponse(account);
     }
 
     public async Task<bool> DeleteByIdAsync(Guid id, Guid userId)
@@ -78,5 +82,10 @@ public class AccountService : IAccountService
         _repository.Remove(account);
         await _repository.SaveChangesAsync();
         return true;
+    }
+
+    private static AccountResponse MapToResponse(Account account)
+    {
+        return new AccountResponse(account.Id, account.Name, account.InitialBalance, account.CreatedAt);
     }
 }
