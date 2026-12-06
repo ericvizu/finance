@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
@@ -22,6 +23,8 @@ import {
   type Account,
   type AccountType,
 } from "./accountsApi";
+import { finishQuickCreate, readQuickCreate } from "../transactions/quickDraftStore";
+import { QuickCreateBanner } from "../transactions/QuickCreateBanner";
 import styles from "./AccountsPage.module.css";
 
 const NEW = "new";
@@ -33,12 +36,30 @@ export default function AccountsPage() {
   const list = (accounts.data ?? []).filter((a) => a.type !== "Person");
   const balances = useAccountBalances(list.map((a) => a.id));
   const balanceKey = JSON.stringify(balances);
-  const [selected, setSelected] = useState<string | null>(null);
+  // "Criar …" no lançamento rápido abre direto a criação, com o nome digitado
+  const location = useLocation();
+  const navigate = useNavigate();
+  const quickCreate = readQuickCreate(location.state);
+  const [selected, setSelected] = useState<string | null>(quickCreate ? NEW : null);
+  const backToQuick = () => quickCreate && navigate(quickCreate.returnTo, { state: { focusQuick: true } });
   const current = list.find((a) => a.id === selected);
 
   let panel;
   if (selected === NEW) {
-    panel = <AccountPanel key={NEW} onClose={() => setSelected(null)} onSaved={setSelected} />;
+    panel = quickCreate ? (
+      <AccountPanel
+        key={NEW}
+        defaultName={quickCreate.name}
+        fromQuick
+        onClose={backToQuick}
+        onSaved={(id) => {
+          finishQuickCreate("accountId", id);
+          backToQuick();
+        }}
+      />
+    ) : (
+      <AccountPanel key={NEW} onClose={() => setSelected(null)} onSaved={setSelected} />
+    );
   } else if (current) {
     panel = (
       <AccountPanel
@@ -135,14 +156,18 @@ export default function AccountsPage() {
 
 interface AccountPanelProps {
   account?: Account;
+  /** Nome já preenchido na criação */
+  defaultName?: string;
+  /** Aberto pelo lançamento rápido: salvar (ou cancelar) volta para ele */
+  fromQuick?: boolean;
   onClose: () => void;
   onSaved: (id: string) => void;
   onDeleted?: () => void;
 }
 
 // Criar (sem account) ou editar uma conta
-function AccountPanel({ account, onClose, onSaved, onDeleted }: AccountPanelProps) {
-  const [name, setName] = useState(account?.name ?? "");
+function AccountPanel({ account, defaultName = "", fromQuick, onClose, onSaved, onDeleted }: AccountPanelProps) {
+  const [name, setName] = useState(account?.name ?? defaultName);
   const [type, setType] = useState<AccountType | null>(account?.type ?? null);
   const [initialBalance, setInitialBalance] = useState<number | null>(account?.initialBalance ?? null);
   const [submitted, setSubmitted] = useState(false);
@@ -185,6 +210,7 @@ function AccountPanel({ account, onClose, onSaved, onDeleted }: AccountPanelProp
       onClose={onClose}
     >
       <form onSubmit={submit} noValidate className={styles.form}>
+        {fromQuick && <QuickCreateBanner name={name} />}
         <FormGrid>
           <TextField
             label="Nome"
@@ -218,8 +244,13 @@ function AccountPanel({ account, onClose, onSaved, onDeleted }: AccountPanelProp
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
         <PanelActions>
           <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
-            {account ? "Salvar" : "Criar conta"}
+            {account ? "Salvar" : fromQuick ? "Salvar e voltar ao lançamento" : "Criar conta"}
           </Button>
+          {fromQuick && (
+            <Button size="sm" onPress={onClose}>
+              Cancelar e voltar
+            </Button>
+          )}
           {account && (
             <ConfirmDelete
               question="Excluir esta conta?"

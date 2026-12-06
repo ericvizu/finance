@@ -1,0 +1,18 @@
+.banner {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.banner b {
+  font-weight: 600;
+}
+
+.icon {
+  flex: none;
+  margin-top: 2px;
+}

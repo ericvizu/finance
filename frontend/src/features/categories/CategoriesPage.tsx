@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { GridList, GridListItem } from "react-aria-components";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
@@ -21,6 +22,8 @@ import {
   type Category,
   type CategoryType,
 } from "./categoriesApi";
+import { finishQuickCreate, readQuickCreate } from "../transactions/quickDraftStore";
+import { QuickCreateBanner } from "../transactions/QuickCreateBanner";
 import styles from "./CategoriesPage.module.css";
 
 const TYPES = [
@@ -30,6 +33,7 @@ const TYPES = [
 
 const NEW_GROUP = "new-group";
 const NEW_SUB = "new-sub";
+const NEW_QUICK = "new-quick";
 
 // Linha da lista: o grupo (ou categoria solta) e, logo abaixo, as subcategorias dele
 interface TreeRow {
@@ -41,8 +45,13 @@ interface TreeRow {
 
 // Cadastro de categorias: grupos com subcategorias, cor do grupo e apelidos para a busca
 export default function CategoriesPage() {
-  const [type, setType] = useState<CategoryType>("Expense");
-  const [selected, setSelected] = useState<string | null>(null);
+  // "Criar …" no lançamento rápido abre direto a criação, no tipo do lançamento e com o nome digitado
+  const location = useLocation();
+  const navigate = useNavigate();
+  const quickCreate = readQuickCreate(location.state);
+  const [type, setType] = useState<CategoryType>(quickCreate?.type ?? "Expense");
+  const [selected, setSelected] = useState<string | null>(quickCreate ? NEW_QUICK : null);
+  const backToQuick = () => quickCreate && navigate(quickCreate.returnTo, { state: { focusQuick: true } });
   // Grupo em que a nova subcategoria começa (guardado no clique, antes de a seleção mudar)
   const [newParent, setNewParent] = useState<string | null>(null);
   const categories = useCategories(type);
@@ -59,7 +68,23 @@ export default function CategoriesPage() {
   const typeLabel = type === "Expense" ? "despesa" : "receita";
 
   let panel;
-  if (selected === NEW_GROUP || selected === NEW_SUB) {
+  if (selected === NEW_QUICK && quickCreate) {
+    panel = (
+      <CategoryPanel
+        key={`${NEW_QUICK}-${type}`}
+        type={type}
+        groups={groups}
+        defaultName={quickCreate.name}
+        fromQuick
+        onClose={backToQuick}
+        onSaved={(id) => {
+          // Categoria do outro tipo não serve para o lançamento: volta sem escolher
+          if (type === quickCreate.type) finishQuickCreate("categoryId", id);
+          backToQuick();
+        }}
+      />
+    );
+  } else if (selected === NEW_GROUP || selected === NEW_SUB) {
     panel = (
       <CategoryPanel
         // Trocar o tipo recomeça o formulário (o grupo escolhido era do outro tipo)
@@ -134,7 +159,7 @@ export default function CategoriesPage() {
                 setType(next);
                 setNewParent(null);
                 // A categoria aberta é do outro tipo; uma criação em andamento passa para o tipo novo
-                if (selected !== NEW_GROUP && selected !== NEW_SUB) setSelected(null);
+                if (selected !== NEW_GROUP && selected !== NEW_SUB && selected !== NEW_QUICK) setSelected(null);
               }}
             />
           }
@@ -214,6 +239,10 @@ interface CategoryPanelProps {
   groups: Category[];
   childCount?: number;
   defaultParentId?: string | null;
+  /** Nome já preenchido na criação */
+  defaultName?: string;
+  /** Aberto pelo lançamento rápido: categoria solta ou dentro de um grupo; salvar (ou cancelar) volta para ele */
+  fromQuick?: boolean;
   badge?: string;
   onClose: () => void;
   onSaved: (id: string) => void;
@@ -229,12 +258,14 @@ function CategoryPanel({
   groups,
   childCount = 0,
   defaultParentId = null,
+  defaultName = "",
+  fromQuick,
   badge,
   onClose,
   onSaved,
   onDeleted,
 }: CategoryPanelProps) {
-  const [name, setName] = useState(category?.name ?? "");
+  const [name, setName] = useState(category?.name ?? defaultName);
   const [parentId, setParentId] = useState<string | null>(category ? category.parentId : defaultParentId);
   const [color, setColor] = useState<string | null>(category?.color ?? null);
   const [aliases, setAliases] = useState<string[]>(category?.aliases ?? []);
@@ -278,12 +309,25 @@ function CategoryPanel({
     );
   }
 
-  const title = category ? category.name : isNewGroup ? "Novo grupo" : "Nova subcategoria";
-  const submitLabel = category ? "Salvar" : isNewGroup ? "Criar grupo" : "Criar subcategoria";
+  const title = category
+    ? category.name
+    : fromQuick
+      ? "Nova categoria"
+      : isNewGroup
+        ? "Novo grupo"
+        : "Nova subcategoria";
+  const submitLabel = category
+    ? "Salvar"
+    : fromQuick
+      ? "Salvar e voltar ao lançamento"
+      : isNewGroup
+        ? "Criar grupo"
+        : "Criar subcategoria";
 
   return (
     <SidePanel title={title} badge={badge} onClose={onClose}>
       <form onSubmit={submit} noValidate className={styles.form}>
+        {fromQuick && <QuickCreateBanner name={name} />}
         <FormGrid>
           <TextField
             label="Nome"
@@ -326,6 +370,11 @@ function CategoryPanel({
           <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
             {submitLabel}
           </Button>
+          {fromQuick && (
+            <Button size="sm" onPress={onClose}>
+              Cancelar e voltar
+            </Button>
+          )}
           {category && (
             <ConfirmDelete
               question="Excluir esta categoria?"

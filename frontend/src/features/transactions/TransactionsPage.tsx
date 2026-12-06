@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
@@ -13,6 +14,7 @@ import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "./categoryLookup";
 import { TransactionFiltersBar } from "./TransactionFiltersBar";
 import { QuickAdd } from "./QuickAdd";
+import { setQuick } from "./quickDraftStore";
 import { TransactionDays } from "./TransactionDays";
 import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
 import { TransactionTable } from "./TransactionTable";
@@ -31,12 +33,18 @@ export default function TransactionsPage() {
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const [view, setView] = useState<TransactionView>(loadView);
-  const [quickOpen, setQuickOpen] = useState(false);
   const quickInput = useRef<HTMLInputElement>(null);
+  const location = useLocation();
+
+  // Voltando de um cadastro aberto pelo lançamento rápido (ou do aviso "Voltar a ele"): foco no texto
+  const focusQuick = (location.state as { focusQuick?: boolean } | null)?.focusQuick === true;
+  useEffect(() => {
+    if (focusQuick) requestAnimationFrame(() => quickInput.current?.focus());
+  }, [focusQuick, location.key]);
 
   // Abre o lançamento rápido com o foco no texto (o campo só existe depois de abrir)
   function openQuick() {
-    setQuickOpen(true);
+    setQuick({ open: true });
     requestAnimationFrame(() => quickInput.current?.focus());
   }
 
@@ -47,7 +55,7 @@ export default function TransactionsPage() {
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
       e.preventDefault();
-      setQuickOpen(true);
+      setQuick({ open: true });
       requestAnimationFrame(() => quickInput.current?.focus());
     }
     document.addEventListener("keydown", onKeyDown);
@@ -146,8 +154,6 @@ export default function TransactionsPage() {
       />
       <SidePanelLayout panel={panel}>
         <QuickAdd
-          open={quickOpen}
-          onOpenChange={setQuickOpen}
           accounts={accounts.data ?? []}
           accountOptions={accountOptions}
           categories={categories}

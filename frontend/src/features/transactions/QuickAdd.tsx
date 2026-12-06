@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useState, type FormEvent, type RefObject } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { Button as AriaButton, Input, TextField as AriaTextField } from "react-aria-components";
 import { ChevronRight, CornerDownLeft, Search } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -14,34 +15,19 @@ import type { Account } from "../accounts/accountsApi";
 import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
 import { parseQuick } from "./quickParser";
-import { useSaveTransaction, type TransactionType } from "./transactionsApi";
+import {
+  emptyDraft,
+  resetQuick,
+  setQuick,
+  useQuick,
+  type DraftField,
+  type QuickCreate,
+  type QuickDraft,
+} from "./quickDraftStore";
+import { useSaveTransaction } from "./transactionsApi";
 import styles from "./QuickAdd.module.css";
 
-const LAST_ACCOUNT_KEY = "finance.quick.lastAccount";
-
-interface Draft {
-  type: TransactionType;
-  amount: number | null;
-  categoryId: string | null;
-  accountId: string | null;
-  date: string | null;
-  description: string;
-}
-
-type Field = keyof Draft;
-
-const emptyDraft = (): Draft => ({
-  type: "Expense",
-  amount: null,
-  categoryId: null,
-  accountId: localStorage.getItem(LAST_ACCOUNT_KEY),
-  date: todayIso(),
-  description: "",
-});
-
 interface QuickAddProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   accounts: Account[];
   accountOptions: ComboOption[];
   categories: CategoryLookup;
@@ -51,10 +37,10 @@ interface QuickAddProps {
 
 // Lançamento rápido: digita "pdq 7 picpay", confere os campos já preenchidos e salva com Enter.
 // O que for mexido à mão nos campos fica como está quando o texto muda.
-export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categories, inputRef }: QuickAddProps) {
-  const [text, setText] = useState("");
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const touched = useRef(new Set<Field>());
+export function QuickAdd({ accounts, accountOptions, categories, inputRef }: QuickAddProps) {
+  const { open, text, draft } = useQuick();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [datePending, setDatePending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -64,7 +50,6 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
   const accountExists = !draft.accountId || accounts.some((a) => a.id === draft.accountId);
 
   function changeText(next: string) {
-    setText(next);
     setLastSaved(null);
     const parsed = parseQuick(
       next,
@@ -73,32 +58,46 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
       todayIso(),
     );
     const base = emptyDraft();
-    setDraft((current) => {
-      const pick = <K extends Field>(field: K, value: Draft[K]): Draft[K] =>
-        touched.current.has(field) ? current[field] : value;
+    setQuick((current) => {
+      const pick = <K extends DraftField>(field: K, value: QuickDraft[K]): QuickDraft[K] =>
+        current.touched.includes(field) ? current.draft[field] : value;
       return {
-        type: pick("type", parsed.type ?? base.type),
-        amount: pick("amount", parsed.amount),
-        categoryId: pick("categoryId", parsed.categoryId),
-        accountId: pick("accountId", parsed.accountId ?? base.accountId),
-        date: pick("date", parsed.date ?? base.date),
-        description: pick("description", parsed.description),
+        text: next,
+        draft: {
+          type: pick("type", parsed.type ?? base.type),
+          amount: pick("amount", parsed.amount),
+          categoryId: pick("categoryId", parsed.categoryId),
+          accountId: pick("accountId", parsed.accountId ?? base.accountId),
+          date: pick("date", parsed.date ?? base.date),
+          description: pick("description", parsed.description),
+        },
       };
     });
   }
 
   const edit =
-    <K extends Field>(field: K) =>
-    (value: Draft[K]) => {
-      touched.current.add(field);
+    <K extends DraftField>(field: K) =>
+    (value: QuickDraft[K]) => {
       setLastSaved(null);
-      setDraft((d) => {
-        const next = { ...d, [field]: value };
+      setQuick((current) => {
+        const next = { ...current.draft, [field]: value };
         // Trocar o tipo tira a categoria do outro tipo
         if (field === "type" && category && category.type !== value) next.categoryId = null;
-        return next;
+        return {
+          draft: next,
+          touched: current.touched.includes(field) ? current.touched : [...current.touched, field],
+        };
       });
     };
+
+  // "Criar …" na lista: vai ao cadastro levando o nome; o rascunho fica guardado e volta preenchido
+  function createFrom(kind: "account" | "category", name: string) {
+    const returnTo = location.pathname + location.search;
+    setQuick({ returnTo });
+    navigate(kind === "account" ? "/accounts" : "/categories", {
+      state: { quickCreate: { name, type: draft.type, returnTo } satisfies QuickCreate },
+    });
+  }
 
   const errors = {
     amount: draft.amount ? undefined : "Informe o valor.",
@@ -124,13 +123,10 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
       { input },
       {
         onSuccess: (saved) => {
-          localStorage.setItem(LAST_ACCOUNT_KEY, saved.accountId);
           setLastSaved(
             `${saved.description || category?.name || "Lançamento"} ${signedText(saved.type, saved.amount)}`,
           );
-          setText("");
-          setDraft(emptyDraft());
-          touched.current.clear();
+          resetQuick(saved.accountId);
           setSubmitted(false);
           inputRef.current?.focus();
         },
@@ -140,7 +136,7 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
 
   return (
     <section className={styles.panel} data-open={open || undefined}>
-      <AriaButton className={styles.header} aria-expanded={open} onPress={() => onOpenChange(!open)}>
+      <AriaButton className={styles.header} aria-expanded={open} onPress={() => setQuick({ open: !open })}>
         <ChevronRight size={16} className={styles.chevron} aria-hidden />
         Lançamento rápido
         <span className={styles.hint}>
@@ -155,7 +151,7 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
             onChange={changeText}
             className={styles.free}
             onKeyDown={(e) => {
-              if (e.key === "Escape") onOpenChange(false);
+              if (e.key === "Escape") setQuick({ open: false });
             }}
           >
             <Search size={16} aria-hidden className={styles.freeIcon} />
@@ -182,6 +178,7 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
                 value={draft.categoryId}
                 onChange={edit("categoryId")}
                 placeholder="Buscar categoria ou grupo…"
+                onCreate={(name) => createFrom("category", name)}
                 errorMessage={submitted ? errors.category : undefined}
               />
               <ComboBox
@@ -190,6 +187,7 @@ export function QuickAdd({ open, onOpenChange, accounts, accountOptions, categor
                 value={accountExists ? draft.accountId : null}
                 onChange={edit("accountId")}
                 placeholder="Buscar conta, cartão ou pessoa…"
+                onCreate={(name) => createFrom("account", name)}
                 isRequired
                 errorMessage={submitted ? errors.account : undefined}
               />
