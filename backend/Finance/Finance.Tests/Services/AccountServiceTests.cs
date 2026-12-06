@@ -111,6 +111,31 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task DeleteByIdAsync_ThrowsConflict_WhenAccountHasTransactions()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasTransactionsAsync(account.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteByIdAsync(account.Id, _userId));
+
+        _repository.DidNotReceive().Remove(Arg.Any<Account>());
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_RemovesAccount_WhenItHasNoTransactions()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasTransactionsAsync(account.Id).Returns(false);
+
+        var result = await _service.DeleteByIdAsync(account.Id, _userId);
+
+        Assert.True(result);
+        _repository.Received(1).Remove(account);
+    }
+
+    [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenAccountNotFound()
     {
         var id = Guid.NewGuid();

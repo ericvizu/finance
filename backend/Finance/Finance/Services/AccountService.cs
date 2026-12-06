@@ -79,6 +79,13 @@ public class AccountService : IAccountService
         {
             return false;
         }
+
+        // Deleting would erase the transaction history, so the user must remove or move them first
+        if (await _repository.HasTransactionsAsync(id))
+        {
+            throw new ConflictException("Account has transactions and cannot be deleted.");
+        }
+
         _repository.Remove(account);
         await _repository.SaveChangesAsync();
         return true;

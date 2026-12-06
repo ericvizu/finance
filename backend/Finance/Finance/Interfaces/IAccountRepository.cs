@@ -8,6 +8,7 @@ public interface IAccountRepository
     Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId);
     void Add(Account account);
     Task<bool> ExistsByNameAsync(string name, Guid userId);
+    Task<bool> HasTransactionsAsync(Guid accountId);
     void Remove(Account account);
     
     Task<bool> SaveChangesAsync();
