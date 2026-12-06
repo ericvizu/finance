@@ -1,4 +1,5 @@
 using Finance.DTOs.Common;
+using Finance.DTOs.Summary;
 using Finance.Entities;
 
 namespace Finance.Interfaces;
@@ -11,6 +12,8 @@ public interface IIncomeRepository
     Task<IEnumerable<Income>> GetByAccountIdAsync(Guid accountId, Guid userId);
     void Add(Income income);
     void Remove(Income income);
+    // Totals by account and category in the period
+    Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to);
 
     Task<bool> SaveChangesAsync();
 }

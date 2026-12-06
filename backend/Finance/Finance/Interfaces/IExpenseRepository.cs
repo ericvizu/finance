@@ -1,4 +1,5 @@
 using Finance.DTOs.Common;
+using Finance.DTOs.Summary;
 using Finance.Entities;
 
 namespace Finance.Interfaces;
@@ -13,6 +14,8 @@ public interface IExpenseRepository
     void Remove(Expense expense);
     // Items with their ids already set, added to an expense that is already saved
     void AddItems(IEnumerable<ExpenseItem> items);
+    // Totals by account and category in the period; a mixed purchase counts by its items
+    Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to);
     
     Task<bool> SaveChangesAsync();
 }

@@ -1,4 +1,5 @@
 using Finance.DTOs.Common;
+using Finance.DTOs.Summary;
 using Finance.Data;
 using Finance.Entities;
 using Finance.Interfaces;
@@ -81,6 +82,27 @@ public class ExpenseRepository : IExpenseRepository
         // A key set by hand on a tracked expense's new item would make EF Core assume the row exists
         // (UPDATE instead of INSERT); marking them as Added avoids that
         _context.ExpenseItems.AddRange(items);
+    }
+
+    // Grouped in the database: regular expenses by their own category, mixed purchases by the category
+    // of each item (the items add up to the expense, so the account totals stay right)
+    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to)
+    {
+        var regular = await _context.Expenses
+            .AsNoTracking()
+            .Where(e => e.UserId == userId && e.Date >= from && e.Date <= to && !e.Items.Any())
+            .GroupBy(e => new { e.AccountId, e.CategoryId })
+            .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(e => e.Amount), g.Count()))
+            .ToListAsync();
+
+        var items = await _context.ExpenseItems
+            .AsNoTracking()
+            .Where(i => i.Expense.UserId == userId && i.Expense.Date >= from && i.Expense.Date <= to)
+            .GroupBy(i => new { i.Expense.AccountId, i.CategoryId })
+            .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(i => i.Amount), g.Count()))
+            .ToListAsync();
+
+        return [.. regular, .. items];
     }
 
     public async Task<bool> SaveChangesAsync()

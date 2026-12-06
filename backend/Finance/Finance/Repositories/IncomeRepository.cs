@@ -1,4 +1,5 @@
 using Finance.DTOs.Common;
+using Finance.DTOs.Summary;
 using Finance.Data;
 using Finance.Entities;
 using Finance.Interfaces;
@@ -68,6 +69,16 @@ public class IncomeRepository : IIncomeRepository
     public void Remove(Income income)
     {
         _context.Incomes.Remove(income);
+    }
+
+    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to)
+    {
+        return await _context.Incomes
+            .AsNoTracking()
+            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to)
+            .GroupBy(i => new { i.AccountId, i.CategoryId })
+            .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(i => i.Amount), g.Count()))
+            .ToListAsync();
     }
 
     public async Task<bool> SaveChangesAsync()
