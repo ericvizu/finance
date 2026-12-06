@@ -1,5 +1,6 @@
 ﻿using Finance.DTOs.Salary;
 using Finance.Entities;
+using Finance.Exceptions;
 using Finance.Interfaces;
 
 namespace Finance.Services;
@@ -76,6 +77,10 @@ public class SalaryService : ISalaryService
     {
         var salary = await _repository.GetByIdAsync(id, userId);
         if (salary is null) return false;
+
+        // The payslips (and the incomes they generated) are the history of the salary
+        if (await _repository.HasPayslipsAsync(id))
+            throw new ConflictException("This salary has payslips and can't be deleted; set an end date instead.");
 
         _repository.Remove(salary);
         return await _repository.SaveChangesAsync();

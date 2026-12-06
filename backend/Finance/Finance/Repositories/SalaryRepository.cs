@@ -36,6 +36,11 @@ public class SalaryRepository : ISalaryRepository
             .ToListAsync();
     }
 
+    public async Task<bool> HasPayslipsAsync(Guid salaryId)
+    {
+        return await _context.Payslips.AnyAsync(p => p.SalaryId == salaryId);
+    }
+
     public void Add(Salary salary)
     {
         _context.Salaries.Add(salary);

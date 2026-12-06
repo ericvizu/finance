@@ -150,4 +150,29 @@ public class IncomeServiceTests
         Assert.False(result);
         _incomeRepository.DidNotReceive().Remove(Arg.Any<Income>());
     }
+
+    [Fact]
+    public async Task UpdateByIdAsync_Throws_WhenIncomeWasGeneratedByAPayslip()
+    {
+        var income = new Income { Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 4000m };
+        _incomeRepository.GetByIdAsync(income.Id, _userId).Returns(income);
+        _incomeRepository.IsGeneratedByPayslipAsync(income.Id).Returns(true);
+        var request = new UpdateIncomeRequest(_account.Id, 10m, new DateOnly(2026, 6, 5), "Salário");
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.UpdateByIdAsync(income.Id, request, _userId));
+
+        Assert.Equal(4000m, income.Amount);
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_Throws_WhenIncomeWasGeneratedByAPayslip()
+    {
+        var income = new Income { Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id };
+        _incomeRepository.GetByIdAsync(income.Id, _userId).Returns(income);
+        _incomeRepository.IsGeneratedByPayslipAsync(income.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteByIdAsync(income.Id, _userId));
+
+        _incomeRepository.DidNotReceive().Remove(Arg.Any<Income>());
+    }
 }

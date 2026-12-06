@@ -1,5 +1,6 @@
 using Finance.DTOs.Salary;
 using Finance.Entities;
+using Finance.Exceptions;
 using Finance.Interfaces;
 using Finance.Services;
 using NSubstitute;
@@ -71,5 +72,17 @@ public class SalaryServiceTests
         Assert.Equal(2400m, salary.NetAmount);
         Assert.Equal(new DateOnly(2026, 12, 31), salary.EndDate);
         Assert.NotNull(salary.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_Throws_WhenSalaryHasPayslips()
+    {
+        var salary = new Salary { Id = Guid.NewGuid(), UserId = _userId, Name = "Empresa" };
+        _repository.GetByIdAsync(salary.Id, _userId).Returns(salary);
+        _repository.HasPayslipsAsync(salary.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteByIdAsync(salary.Id, _userId));
+
+        _repository.DidNotReceive().Remove(Arg.Any<Salary>());
     }
 }

@@ -61,6 +61,11 @@ public class IncomeRepository : IIncomeRepository
             .ToListAsync();
     }
 
+    public async Task<bool> IsGeneratedByPayslipAsync(Guid incomeId)
+    {
+        return await _context.Payslips.AnyAsync(p => p.IncomeId == incomeId);
+    }
+
     public void Add(Income income)
     {
         _context.Incomes.Add(income);
