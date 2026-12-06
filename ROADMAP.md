@@ -164,6 +164,27 @@ Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por m�
 
 A esquematizar — a proposta está em discussão e será detalhada aqui (branches e commits) quando a stack e as telas forem definidas. Vem **antes** da Fase 2: o objetivo é ter um front funcional com o que a API já oferece (+ 18 e 19).
 
+Decidido até agora:
+- **Stack:** React + Vite + TypeScript, componentes headless (React Aria) com identidade visual própria — sem tema pronto de biblioteca.
+- **Identidade:** base do mockup "C" (menu lateral, faixa de indicadores, painéis) — mockups locais em `frontend/mockups/` (fora do git).
+- **Login com Google** (antes da parte de login do frontend): o front recebe o token do Google, a API valida, cria/encontra o usuário no nosso banco e devolve os nossos tokens (access + refresh). O login por e-mail/senha continua (Bruno e testes).
+
+---
+
+## Backlog de ideias
+
+Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida).
+
+- **Itens do lançamento:** um lançamento continua com o total igual ao do banco (rastreabilidade com o app do Picpay), mas pode ser detalhado em itens com categoria (ex.: 15,00 = Monster 10,00 + pão de queijo 5,00). Os relatórios por categoria usam os itens.
+- **Apelidos de categoria e conta:** ex. `pdq` → Pão de queijo, configurados na tela de Categorias; usados pelo lançamento rápido por texto.
+- **Lançamento rápido por texto:** "pdq 7 picpay" vira um lançamento pré-preenchido e editável antes de salvar; "repetir um recente" preenche os campos, nunca salva direto.
+- **Criar a partir do lançamento rápido:** "Criar 'X'" leva à tela de cadastro com o nome preenchido e volta sem perder o rascunho.
+- **Conta do tipo Pessoa (acertos):** o que a pessoa pagou por você soma, o que você pagou por ela abate; o saldo é o valor do pix; registrar o pix como transferência (detalha 30).
+- **Foto de cupom / extrato:** ler a imagem e sugerir os lançamentos (e os itens) na caixa de entrada.
+- **Histórico de preços:** a partir dos itens (ex.: pão de queijo a 1,75 por unidade ao longo do tempo).
+- **Visualizações dos lançamentos:** tabela, por dia e linha do tempo, escolhidas pelo usuário.
+- **Tela Ano:** alternar a ordem dos meses (mais recente primeiro).
+
 ---
 
 ## Fase 2 — Cartão, parcelas e recorrências
