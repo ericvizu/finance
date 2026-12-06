@@ -207,12 +207,12 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Tipos: Conta, Cartão de crédito, Dinheiro e **Pessoa** (base das Pessoas mínimas, F11). No JSON: `Bank`, `CreditCard`, `Cash`, `Person`; sem tipo, a conta é criada como `Bank`.
 
 ### F4. `feat/category-aliases` **(backend)**
-- [ ] `feat: category alias entity created and added to appdbcontext`
-- [ ] `feat: migration category aliases`
-- [ ] `feat: aliases on category dtos and service`
-- [ ] `fix: bruno category requests updated`
+- [x] `feat: category alias entity created and added to appdbcontext`
+- [x] `feat: migration category aliases`
+- [x] `feat: aliases on category dtos and service`
+- [x] `fix: bruno category requests updated`
 
-> Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido.
+> Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido. Guardados em minúsculas, sem espaços, até 10 por categoria; no PUT a lista substitui a anterior (sem a lista, mantém).
 
 ### F5. `feat/front-ui-kit`
 - [ ] `feat: button, input and select components`
