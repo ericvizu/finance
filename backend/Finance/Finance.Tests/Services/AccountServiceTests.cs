@@ -1,0 +1,94 @@
+using Finance.DTOs.Account;
+using Finance.Entities;
+using Finance.Exceptions;
+using Finance.Interfaces;
+using Finance.Services;
+using NSubstitute;
+
+namespace Finance.Tests.Services;
+
+public class AccountServiceTests
+{
+    private readonly IAccountRepository _repository = Substitute.For<IAccountRepository>();
+    private readonly AccountService _service;
+    private readonly Guid _userId = Guid.NewGuid();
+
+    public AccountServiceTests()
+    {
+        _service = new AccountService(_repository);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ReturnsNull_WhenNameAlreadyExists()
+    {
+        _repository.ExistsByNameAsync("Nubank", _userId).Returns(true);
+
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank"), _userId);
+
+        Assert.Null(result);
+        _repository.DidNotReceive().Add(Arg.Any<Account>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_AddsAccountForTheUser()
+    {
+        _repository.ExistsByNameAsync("Nubank", _userId).Returns(false);
+
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal("Nubank", result.Name);
+        _repository.Received(1).Add(Arg.Is<Account>(a => a.UserId == _userId && a.Name == "Nubank"));
+        await _repository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ReturnsNull_WhenAccountNotFound()
+    {
+        var id = Guid.NewGuid();
+        _repository.GetByIdAsync(id, _userId).Returns((Account?)null);
+
+        var result = await _service.UpdateByIdAsync(id, new UpdateAccountRequest("Itaú"), _userId);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ThrowsConflict_WhenNameIsUsedByAnotherAccount()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.ExistsByNameAsync("Itaú", _userId).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(
+            () => _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Itaú"), _userId));
+
+        Assert.Equal("Nubank", account.Name);
+        await _repository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_AllowsKeepingTheSameName()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Nubank"), _userId);
+
+        Assert.NotNull(result);
+        await _repository.DidNotReceive().ExistsByNameAsync(Arg.Any<string>(), Arg.Any<Guid>());
+        Assert.NotNull(account.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_ReturnsFalse_WhenAccountNotFound()
+    {
+        var id = Guid.NewGuid();
+        _repository.GetByIdAsync(id, _userId).Returns((Account?)null);
+
+        var result = await _service.DeleteByIdAsync(id, _userId);
+
+        Assert.False(result);
+        _repository.DidNotReceive().Remove(Arg.Any<Account>());
+    }
+}
