@@ -140,6 +140,9 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 ### Dentro de `feat/frontend-readiness`
 - [x] `fix: microsoft.openapi pinned to patched version (GHSA-v5pm-xwqc-g5wc)`
 
+### `misc/class-diagram-png`
+- [x] `misc: class diagram png updated`
+
 ## Dependências
 
 - 3 (handler de erros) antes de 4 e 10, que usam `ConflictException`
