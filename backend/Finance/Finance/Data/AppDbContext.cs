@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Expense> Expenses { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Income> Incomes { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -238,6 +239,34 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(r => r.Id);
+            entity.Property(r => r.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // SHA-256 in hex = 64 characters; unique so the lookup by hash is fast and unambiguous
+            entity.Property(r => r.TokenHash)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.HasIndex(r => r.TokenHash)
+                .IsUnique();
+
+            entity.Property(r => r.ExpiresAt)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(r => r.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Deleting a user removes their sessions
+            entity.HasOne(r => r.User)
+                .WithMany(u => u.RefreshTokens)
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

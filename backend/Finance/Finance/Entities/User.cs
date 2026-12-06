@@ -16,4 +16,5 @@ public class User
     public ICollection<Expense> Expenses { get; set; } = new List<Expense>();
     public ICollection<Category> Categories { get; set; } = new List<Category>();
     public ICollection<Income> Incomes { get; set; } = new List<Income>();
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }
