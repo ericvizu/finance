@@ -212,7 +212,7 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - [x] `feat: aliases on category dtos and service`
 - [x] `fix: bruno category requests updated`
 
-> Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido. Guardados em minúsculas, sem espaços, até 10 por categoria; no PUT a lista substitui a anterior (sem a lista, mantém).
+> Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido. Guardados em minúsculas, até 10 por categoria (espaços liberados na F4c); no PUT a lista substitui a anterior (sem a lista, mantém).
 
 ### F4b. `feat/category-groups` **(backend)**
 - [x] `feat: parent category and color added to entity and dtos`
@@ -221,6 +221,12 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - [x] `fix: bruno category requests updated`
 
 > Grupos do mockup (ex.: Comida → Mercado, Pão de queijo): a categoria pode ter uma categoria pai do mesmo tipo, com **um nível só**; o grupo tem cor e as subcategorias usam a dele. Categoria com subcategorias não pode ser apagada. Puxado do item 27 da Fase 2, que fica só com os totais agregados pelo grupo.
+
+### F4c. `fix/category-alias-spaces` **(backend)**
+- [x] `fix: aliases accept spaces between words`
+- [x] `fix: bruno category requests updated`
+
+> Apelidos com mais de uma palavra, como no mockup (`pao de queijo`, `p. queijo`); espaços repetidos viram um só. No lançamento rápido (F9) o apelido precisa aparecer **inteiro e seguido**, e o mais longo vence: `pao de queijo 7 reais` acha Pão de queijo, `pao de 7 reais queijo` não.
 
 ### F5. `feat/front-ui-kit`
 - [ ] `feat: button, input and select components`
@@ -258,6 +264,8 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 - [ ] `feat: quick add with text parser and editable preview`
 - [ ] `feat: create account or category from quick add keeping the draft`
 - [ ] `feat: expense items editor`
+
+> No lançamento rápido, o apelido só vale inteiro e seguido, e o mais longo vence (ver F4c).
 
 ### F10. → item 18 (`feat/monthly-summary`) **(backend)**
 
