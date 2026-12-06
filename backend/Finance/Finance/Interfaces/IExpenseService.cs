@@ -8,6 +8,6 @@ public interface IExpenseService
     Task<IEnumerable<ExpenseResponse>> GetAllByUserIdAsync(Guid userId);
     Task<ExpenseResponse?> GetByIdAsync(Guid id, Guid userId);
     Task<IEnumerable<ExpenseResponse>> GetAllByAccountAsync(Guid accountId, Guid userId);
-    Task<ExpenseResponse?> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId);
+    Task<ExpenseResponse> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId);
     Task<bool> DeleteByIdAsync(Guid id, Guid userId); 
 }

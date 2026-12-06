@@ -1,5 +1,6 @@
 ﻿using Finance.DTOs.Expense;
 using Finance.Entities;
+using Finance.Exceptions;
 using Finance.Interfaces;
 
 namespace Finance.Services;
@@ -58,13 +59,10 @@ public class ExpenseService : IExpenseService
         return expenses.Select(MapToResponse);
     }
 
-    public async Task<ExpenseResponse?> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId)
+    public async Task<ExpenseResponse> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId)
     {
-        var expense = await _expenseRepository.GetByIdAsync(id, userId);
-        if (expense == null)
-        {
-            return null;
-        }
+        var expense = await _expenseRepository.GetByIdAsync(id, userId)
+            ?? throw new NotFoundException("Expense not found.");
 
         // If user is trying to change the expense for a different account
         // We need to validate if such account belongs to the same User
@@ -73,7 +71,7 @@ public class ExpenseService : IExpenseService
             var newAccount = await _accountRepository.GetByIdAsync(request.AccountId, userId);
             if (newAccount is null)
             {
-                return null;
+                throw new ArgumentException("Account not found.");
             }
         }
         

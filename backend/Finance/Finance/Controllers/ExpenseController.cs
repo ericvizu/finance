@@ -70,13 +70,9 @@ public class ExpenseController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateExpenseRequest request)
     {
+        // Not found -> 404 and invalid account -> 400, both via GlobalExceptionHandler
         var userId = GetUserId();
         var result = await _expenseService.UpdateByIdAsync(id, request, userId);
-
-        if (result is null)
-        {
-            return BadRequest();
-        }
 
         return Ok(result);
     }
