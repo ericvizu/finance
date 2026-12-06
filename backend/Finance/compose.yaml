@@ -39,6 +39,19 @@
     ports:
       - "5000:8080"
 
+  # Frontend em container — também só no modo "tudo em um" (http://localhost:3000)
+  web:
+    profiles: ["full"]
+    build:
+      context: ../../frontend
+      args:
+        VITE_API_URL: http://localhost:5000
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
   # Opcional
   # Pode ser substituído por DBeaver e afins
   adminer:
