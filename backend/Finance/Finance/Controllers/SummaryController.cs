@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Finance.Controllers;
 
-// Totals for the Month screen (and, later, the Year screen); read only
+// Totals for the Month and Year screens; read only
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -33,6 +33,15 @@ public class SummaryController : BaseApiController
     public async Task<ActionResult<PeopleBalanceResponse>> GetPeopleBalance([FromQuery] MonthlySummaryQuery query)
     {
         var result = await _summaryService.GetPeopleBalanceAsync(GetUserId(), query.Year, query.Month);
+        return Ok(result);
+    }
+
+    // GET api/summary/yearly?year=2026 -> the 12 months with income, expenses by account, total and what is
+    // left, plus the totals of the year. Missing or invalid year -> 400
+    [HttpGet("yearly")]
+    public async Task<ActionResult<YearlySummaryResponse>> GetYearly([FromQuery] YearlySummaryQuery query)
+    {
+        var result = await _summaryService.GetYearlyAsync(GetUserId(), query.Year);
         return Ok(result);
     }
 }
