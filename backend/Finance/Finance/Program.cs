@@ -120,6 +120,8 @@ public class Program
 
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
         builder.Services.AddScoped<ICategoryService, CategoryService>();
+
+        builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();
                 
         // Builds the application
         var app = builder.Build();
