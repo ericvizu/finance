@@ -15,10 +15,10 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 ## Fase 0 — Correções
 
 ### 1. `fix/user-authorization`
-- [ ] `fix: authorize added to user get and update endpoints`
-- [ ] `fix: user get and update now use id from token (api/user/me)`
-- [ ] `fix: email normalized to lowercase on register and login`
-- [ ] `feat: migration NormalizeUserEmails for existing records`
+- [x] `fix: authorize added to user get and update endpoints`
+- [x] `fix: user get and update now use id from token (api/user/me)`
+- [x] `fix: email normalized to lowercase on register and login`
+- [x] `feat: migration NormalizeUserEmails for existing records`
 
 ### 2. `fix/secrets`
 - [x] `fix: jwt secret and connection string moved to user-secrets`
@@ -28,40 +28,40 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 > Gerar uma **chave JWT nova**. A antiga continua no histórico do git, então só tirá-la do arquivo não resolve.
 
 ### 3. `fix/error-handling`
-- [ ] `feat: global exception handler with problem details`
-- [ ] `feat: NotFoundException and ConflictException created`
-- [ ] `fix: UnauthorizedAccessException mapped to 401`
-- [ ] `refactor: try/catch removed from salary controller`
-- [ ] `fix: expense update returns 404 when expense not found`
+- [x] `feat: global exception handler with problem details`
+- [x] `feat: NotFoundException and ConflictException created`
+- [x] `fix: UnauthorizedAccessException mapped to 401`
+- [x] `refactor: try/catch removed from salary controller`
+- [x] `fix: expense update returns 404 when expense not found`
 
 > Com o handler global, o service pode lançar `NotFoundException` em vez de retornar `null`, o que resolve o 400/404 trocado na Expense.
 
 ### 4. `fix/data-consistency`
-- [ ] `fix: account name uniqueness validated on update`
-- [ ] `feat: migration AddAccountNameUniqueIndex`
-- [ ] `fix: AddAsync replaced by Add in repositories`
-- [ ] `refactor: CreatedAt handled only by database default`
-- [ ] `fix: value type dto fields made nullable so required validation works`
+- [x] `fix: account name uniqueness validated on update`
+- [x] `feat: migration AddAccountNameUniqueIndex`
+- [x] `fix: AddAsync replaced by Add in repositories`
+- [x] `refactor: CreatedAt handled only by database default`
+- [x] `fix: value type dto fields made nullable so required validation works`
 
 > Se o banco local já tiver duas contas com o mesmo nome para um usuário, a migration do índice único falha. Limpar esses dados antes.
 
 ### 5. `refactor/controllers`
-- [ ] `refactor: user id extraction moved to base controller`
-- [ ] `fix: GetAllByAAccount typo`
+- [x] `refactor: user id extraction moved to base controller`
+- [x] `fix: GetAllByAAccount typo`
 
 ### 6. `feat/frontend-readiness`
-- [ ] `feat: cors policy for frontend origin`
-- [ ] `feat: jwt bearer auth added to swagger ui`
-- [ ] `refactor: unused Microsoft.AspNetCore.OpenApi package removed`
+- [x] `feat: cors policy for frontend origin`
+- [x] `feat: jwt bearer auth added to swagger ui`
+- [x] `refactor: unused Microsoft.AspNetCore.OpenApi package removed`
 
 ### 7. `feat/tests`
-- [ ] `feat: test project created (xunit)`
-- [ ] `feat: unit tests for account, salary and expense services`
+- [x] `feat: test project created (xunit)`
+- [x] `feat: unit tests for account, salary and expense services`
 
 > Testes antes da Fase 1, para cada funcionalidade nova já nascer com teste.
 
 ### 8. `misc/readme`
-- [ ] `misc: readme updated (.net 10, paths, ports)`
+- [x] `misc: readme updated (.net 10, paths, ports)`
 - [ ] `misc: license file added`
 
 ---
@@ -136,6 +136,9 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 
 ### `feat/bruno-tests`
 - [x] `feat: bruno requests with automatic ids and tests for collection runner`
+
+### Dentro de `feat/frontend-readiness`
+- [x] `fix: microsoft.openapi pinned to patched version (GHSA-v5pm-xwqc-g5wc)`
 
 ## Dependências
 
