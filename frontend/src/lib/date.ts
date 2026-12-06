@@ -84,3 +84,69 @@ export function partialMonth(text: string): { year: number; month: number } | nu
   const year = match[2] ? Number(match[2]) : new Date().getFullYear();
   return month >= 1 && month <= 12 && year >= 1900 && year <= 2100 ? { year, month } : null;
 }
+
+const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// Primeiro e último dia do mês da data: "2026-11-18" → { from: "2026-11-01", to: "2026-11-30" }
+export function monthBounds(iso: string): { from: string; to: string } {
+  const [y, m] = iso.split("-").map(Number);
+  return { from: toIsoDate(y, m, 1), to: toIsoDate(y, m, new Date(y, m, 0).getDate()) };
+}
+
+// Mesmo cálculo, andando meses: ("2026-11-01", -1) → outubro inteiro
+export function shiftMonth(iso: string, months: number): { from: string; to: string } {
+  const [y, m] = iso.split("-").map(Number);
+  const date = new Date(y, m - 1 + months, 1);
+  return monthBounds(toIsoDate(date.getFullYear(), date.getMonth() + 1, 1));
+}
+
+// O período é um mês inteiro?
+export function isWholeMonth(from: string, to: string): boolean {
+  const bounds = monthBounds(from);
+  return bounds.from === from && bounds.to === to;
+}
+
+// "Novembro de 2026" para um mês inteiro; "01/11/2026 – 15/11/2026" para o resto
+export function periodLabel(from: string, to: string): string {
+  if (isWholeMonth(from, to)) {
+    const [y, m] = from.split("-").map(Number);
+    return `${capitalize(MONTHS[m - 1])} de ${y}`;
+  }
+  return `${formatDate(from)} – ${formatDate(to)}`;
+}
+
+// "2026-11-30" → "Segunda, 30 de novembro"
+export function dayLabel(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ${d} de ${MONTHS[m - 1]}`;
+}
+
+// "2026-11-30" → "seg"
+export function weekdayShort(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return WEEKDAYS[new Date(y, m - 1, d).getDay()].slice(0, 3).toLowerCase();
+}
+
+// Data e hora de um carimbo da API (UTC) no fuso de quem está usando: "30/11/2026 às 14:05"
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

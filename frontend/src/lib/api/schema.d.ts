@@ -377,7 +377,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponsePagedResponse"];
+                        "application/json": components["schemas"]["ExpenseResponsePagedResponse"];
+                        "text/json": components["schemas"]["ExpenseResponsePagedResponse"];
+                    };
                 };
             };
         };
@@ -402,7 +406,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
                 };
             };
         };
@@ -435,7 +443,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
                 };
             };
         };
@@ -461,7 +473,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"];
+                        "application/json": components["schemas"]["ExpenseResponse"];
+                        "text/json": components["schemas"]["ExpenseResponse"];
+                    };
                 };
             };
         };
@@ -514,7 +530,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ExpenseResponse"][];
+                        "application/json": components["schemas"]["ExpenseResponse"][];
+                        "text/json": components["schemas"]["ExpenseResponse"][];
+                    };
                 };
             };
         };
@@ -911,6 +931,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Type?: components["schemas"]["TransactionType"];
+                    From?: string;
+                    To?: string;
+                    AccountId?: string;
+                    CategoryId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransactionResponsePagedResponse"];
+                        "application/json": components["schemas"]["TransactionResponsePagedResponse"];
+                        "text/json": components["schemas"]["TransactionResponsePagedResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/User": {
         parameters: {
             query?: never;
@@ -1241,6 +1306,7 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+            items?: components["schemas"]["ExpenseItemRequest"][] | null;
         };
         CreateIncomeRequest: {
             /** Format: uuid */
@@ -1268,6 +1334,49 @@ export interface components {
             name?: string | null;
             email?: string | null;
             password?: string | null;
+        };
+        ExpenseItemRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            description?: string | null;
+        };
+        ExpenseItemResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            amount?: number;
+            description?: string | null;
+        };
+        ExpenseResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            amount?: number;
+            description?: string | null;
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            items?: components["schemas"]["ExpenseItemResponse"][] | null;
+        };
+        ExpenseResponsePagedResponse: {
+            items?: components["schemas"]["ExpenseResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         IncomeResponse: {
             /** Format: uuid */
@@ -1312,6 +1421,39 @@ export interface components {
             /** Format: date */
             endDate?: string | null;
         };
+        TransactionResponse: {
+            /** Format: uuid */
+            id?: string;
+            type?: components["schemas"]["TransactionType"];
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            categoryName?: string | null;
+            /** Format: double */
+            amount?: number;
+            description?: string | null;
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            itemCount?: number;
+        };
+        TransactionResponsePagedResponse: {
+            items?: components["schemas"]["TransactionResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        /** @enum {string} */
+        TransactionType: "Expense" | "Income";
         UpdateAccountRequest: {
             name?: string | null;
             /** Format: double */
@@ -1335,6 +1477,7 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+            items?: components["schemas"]["ExpenseItemRequest"][] | null;
         };
         UpdateIncomeRequest: {
             /** Format: uuid */
