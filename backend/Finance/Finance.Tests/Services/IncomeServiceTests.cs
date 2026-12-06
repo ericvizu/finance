@@ -1,0 +1,109 @@
+using Finance.DTOs.Income;
+using Finance.Entities;
+using Finance.Enums;
+using Finance.Exceptions;
+using Finance.Interfaces;
+using Finance.Services;
+using NSubstitute;
+
+namespace Finance.Tests.Services;
+
+public class IncomeServiceTests
+{
+    private readonly IIncomeRepository _incomeRepository = Substitute.For<IIncomeRepository>();
+    private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
+    private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IncomeService _service;
+    private readonly Guid _userId = Guid.NewGuid();
+    private readonly Account _account;
+    private readonly Category _incomeCategory;
+    private readonly Category _expenseCategory;
+
+    public IncomeServiceTests()
+    {
+        _service = new IncomeService(_incomeRepository, _accountRepository, _categoryRepository);
+        _account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
+        _accountRepository.GetByIdAsync(_account.Id, _userId).Returns(_account);
+
+        _incomeCategory = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Salário", Type = CategoryType.Income };
+        _expenseCategory = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Mercado", Type = CategoryType.Expense };
+        _categoryRepository.GetByIdAsync(_incomeCategory.Id, _userId).Returns(_incomeCategory);
+        _categoryRepository.GetByIdAsync(_expenseCategory.Id, _userId).Returns(_expenseCategory);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenAccountDoesNotBelongToTheUser()
+    {
+        var otherAccountId = Guid.NewGuid();
+        _accountRepository.GetByIdAsync(otherAccountId, _userId).Returns((Account?)null);
+        var request = new CreateIncomeRequest(otherAccountId, 3000m, new DateOnly(2026, 6, 5), "Salário");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        _incomeRepository.DidNotReceive().Add(Arg.Any<Income>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenCategoryIsOfTypeExpense()
+    {
+        var request = new CreateIncomeRequest(_account.Id, 3000m, new DateOnly(2026, 6, 5), "Salário", _expenseCategory.Id);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Contains("Income", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_AddsIncomeToTheAccount()
+    {
+        var request = new CreateIncomeRequest(_account.Id, 3000m, new DateOnly(2026, 6, 5), "Salário", _incomeCategory.Id);
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Equal(_account.Id, result.AccountId);
+        Assert.Equal(_incomeCategory.Id, result.CategoryId);
+        Assert.Equal(3000m, result.Amount);
+        _incomeRepository.Received(1).Add(Arg.Is<Income>(i => i.UserId == _userId && i.AccountId == _account.Id));
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ThrowsNotFound_WhenIncomeDoesNotExist()
+    {
+        var id = Guid.NewGuid();
+        _incomeRepository.GetByIdAsync(id, _userId).Returns((Income?)null);
+        var request = new UpdateIncomeRequest(_account.Id, 10m, new DateOnly(2026, 6, 5), "Freela");
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.UpdateByIdAsync(id, request, _userId));
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_UpdatesFields()
+    {
+        var income = new Income
+        {
+            Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id,
+            Amount = 100m, Date = new DateOnly(2026, 6, 1), Description = "Freela"
+        };
+        _incomeRepository.GetByIdAsync(income.Id, _userId).Returns(income);
+        var request = new UpdateIncomeRequest(_account.Id, 250m, new DateOnly(2026, 6, 10), "Freela (editado)", _incomeCategory.Id);
+
+        var result = await _service.UpdateByIdAsync(income.Id, request, _userId);
+
+        Assert.Equal(250m, result.Amount);
+        Assert.Equal(_incomeCategory.Id, income.CategoryId);
+        Assert.Equal("Freela (editado)", income.Description);
+        Assert.NotNull(income.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task DeleteByIdAsync_ReturnsFalse_WhenIncomeNotFound()
+    {
+        var id = Guid.NewGuid();
+        _incomeRepository.GetByIdAsync(id, _userId).Returns((Income?)null);
+
+        var result = await _service.DeleteByIdAsync(id, _userId);
+
+        Assert.False(result);
+        _incomeRepository.DidNotReceive().Remove(Arg.Any<Income>());
+    }
+}
