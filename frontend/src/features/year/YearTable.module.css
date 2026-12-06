@@ -1,0 +1,146 @@
+.order {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font: 500 12px var(--font);
+  cursor: pointer;
+}
+
+.order:hover {
+  background: var(--hover);
+}
+
+.order:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: 6px 16px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--faint);
+  font: 500 11px var(--font);
+  letter-spacing: 0.02em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.table th.r,
+.table td.r {
+  text-align: right;
+}
+
+.month {
+  font-family: var(--font);
+  font-weight: 500;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:hover td {
+  background: var(--hover);
+}
+
+.table tbody tr.current td {
+  background: var(--accent-soft);
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.empty {
+  color: var(--faint);
+}
+
+.bar {
+  display: inline-block;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--neg);
+  opacity: 0.5;
+  vertical-align: middle;
+}
+
+.barPos {
+  background: var(--pos);
+}
+
+.goCol {
+  width: 28px;
+}
+
+.table td.go {
+  padding-left: 0;
+}
+
+.go a {
+  display: inline-flex;
+  color: var(--faint);
+  opacity: 0;
+}
+
+.table tbody tr:hover .go a,
+.go a:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.go a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.table tfoot td {
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.table tfoot tr.avg td {
+  border-top: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.table tfoot tr.avg td.pos,
+.table tfoot tr.avg td.neg {
+  color: var(--muted);
+}

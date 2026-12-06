@@ -8,8 +8,10 @@ import styles from "./YearPage.module.css";
 interface YearChartProps {
   year: number;
   months: MonthTotals[];
-  /** Mês em andamento (barras mais claras); os depois dele ficam vazios */
+  /** Mês em andamento (barras mais claras) */
   currentMonth: number | null;
+  /** Meses que já passaram ou estão em andamento; um mês depois deles, sem movimento, fica sem a sobra */
+  elapsed: number;
 }
 
 const W = 960;
@@ -29,12 +31,12 @@ function scale(maxCents: number): { top: number; step: number } {
 const axisLabel = (reais: number) => (reais >= 1000 ? `${String(reais / 1000).replace(".", ",")} mil` : String(reais));
 
 // Entrou × saiu de cada mês, com a sobra embaixo; clicar num mês abre a tela do Mês
-export function YearChart({ year, months, currentMonth }: YearChartProps) {
+export function YearChart({ year, months, currentMonth, elapsed }: YearChartProps) {
   const navigate = useNavigate();
   const { top, step } = scale(Math.max(...months.flatMap((m) => [m.income, m.expense])));
   const height = (cents: number) => (cents / 100 / top) * PLOT;
   const lines = Array.from({ length: Math.round(top / step) }, (_, i) => (i + 1) * step);
-  const future = (month: number) => currentMonth !== null && month > currentMonth;
+  const empty = (m: MonthTotals) => m.month > elapsed && m.income === 0 && m.expense === 0;
   const open = (month: number) => navigate(`/?month=${year}-${String(month).padStart(2, "0")}`);
 
   return (
@@ -91,7 +93,7 @@ export function YearChart({ year, months, currentMonth }: YearChartProps) {
                 <text x={x} y={BASE + 16} textAnchor="middle">
                   {name.slice(0, 3).toLowerCase()}
                 </text>
-                {!future(m.month) && (
+                {!empty(m) && (
                   <text
                     x={x}
                     y={BASE + 32}

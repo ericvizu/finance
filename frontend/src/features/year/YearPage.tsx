@@ -5,6 +5,7 @@ import { ErrorState, LoadingState } from "../../components/ui/Feedback";
 import { errorMessage } from "../../lib/api/errors";
 import { YearChart } from "./YearChart";
 import { YearStats } from "./YearStats";
+import { YearTable } from "./YearTable";
 import { useYearlySummary } from "./yearApi";
 import { useYearParam } from "./useYearParam";
 import styles from "./YearPage.module.css";
@@ -38,7 +39,10 @@ export default function YearPage() {
           <YearStats summary={summary.data} elapsed={elapsed} />
           <div className={styles.sections}>
             {summary.data ? (
-              <YearChart year={year} months={summary.data.months} currentMonth={currentMonth} />
+              <>
+                <YearChart year={year} months={summary.data.months} currentMonth={currentMonth} elapsed={elapsed} />
+                <YearTable year={year} summary={summary.data} currentMonth={currentMonth} elapsed={elapsed} />
+              </>
             ) : (
               <LoadingState />
             )}
