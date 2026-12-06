@@ -198,10 +198,10 @@ Reorganizar o backend por funcionalidade (`Features/Expense/...`) antes de cresc
 Mover dinheiro entre contas sem contar como receita/despesa (ex.: guardar no cofrinho, pagar a fatura com a conta corrente). Entra no saldo das contas, mas não nos totais do resumo mensal.
 
 ### 22. `feat/credit-card`
-Conta do tipo cartão de crédito (Nubank, Picpay): limite, dia de fechamento e dia de vencimento.
+Conta do tipo cartão de crédito (Nubank, Picpay): limite e **dia de vencimento** (fixo até o usuário mudar; mudança vale a partir de uma fatura). O fechamento **não é fixo** (o banco varia, ex.: Picpay vence dia 5 e fechou em 29/12): guardar só uma **estimativa** em "dias antes do vencimento" (ex.: 7), usada para prever.
 
 ### 23. `feat/invoice`
-Faturas por ciclo de fechamento (não pelo mês do calendário): cada compra no cartão cai na fatura aberta; total da fatura (as colunas Nubank / Picpay); fechamento e pagamento da fatura (via transferência).
+Faturas por ciclo de fechamento (não pelo mês do calendário): cada fatura tem a **sua** data de fechamento e vencimento — nasce da estimativa e pode ser ajustada para a data real que o banco mostrar; cada compra no cartão cai na fatura aberta; total da fatura (as colunas Nubank / Picpay); fechamento e pagamento da fatura (via transferência).
 
 ### 24. `feat/installment`
 Compras parceladas ("4 de 6"): uma compra gera as parcelas nas faturas seguintes; lista de parcelados com valor total, parcela atual e quanto falta (a tabela "Parcelado" da planilha).
