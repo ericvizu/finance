@@ -141,15 +141,19 @@ public class AppDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             // Relationships
+            // Deleting a user removes their expenses
             entity.HasOne(e => e.User)
                 .WithMany(u => u.Expenses)
                 .HasForeignKey(e => e.UserId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .OnDelete(DeleteBehavior.Cascade);
 
+            // An account with expenses can't be deleted (the history would be lost).
+            // NO ACTION instead of RESTRICT: PostgreSQL checks it only at the end of the statement,
+            // so deleting a user still works (accounts and expenses are both removed by the cascades)
             entity.HasOne(e => e.Account)
                 .WithMany()
                 .HasForeignKey(e => e.AccountId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }
