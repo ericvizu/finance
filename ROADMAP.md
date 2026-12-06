@@ -214,6 +214,14 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 
 > Apelidos únicos por usuário (ex.: `pdq` → Pão de queijo), usados pelo lançamento rápido. Guardados em minúsculas, sem espaços, até 10 por categoria; no PUT a lista substitui a anterior (sem a lista, mantém).
 
+### F4b. `feat/category-groups` **(backend)**
+- [x] `feat: parent category and color added to entity and dtos`
+- [x] `feat: migration AddCategoryGroups`
+- [x] `feat: one level group rules validated in service`
+- [x] `fix: bruno category requests updated`
+
+> Grupos do mockup (ex.: Comida → Mercado, Pão de queijo): a categoria pode ter uma categoria pai do mesmo tipo, com **um nível só**; o grupo tem cor e as subcategorias usam a dele. Categoria com subcategorias não pode ser apagada. Puxado do item 27 da Fase 2, que fica só com os totais agregados pelo grupo.
+
 ### F5. `feat/front-ui-kit`
 - [ ] `feat: button, input and select components`
 - [ ] `feat: combobox searching by name, group and alias`
@@ -327,7 +335,7 @@ Despesas fixas e assinaturas (Spotify, Vivo, Faculdade, Remédio, Psicóloga, Ac
 Receitas fixas (ex.: salário líquido todo mês) geradas automaticamente, como as despesas recorrentes.
 
 ### 27. `feat/category-hierarchy`
-Subcategorias (ex.: Saúde → Remédio, Unimed, Psicóloga), com totais agregados pela categoria pai.
+Totais agregados pela categoria pai (ex.: Saúde = Remédio + Unimed + Psicóloga). Os grupos de um nível em si entraram antes, na F4b.
 
 ---
 
