@@ -1,0 +1,24 @@
+meta {
+  name: Delete Income by ID
+  type: http
+  seq: 6
+  tags: [
+    Income
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idIncome}}
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

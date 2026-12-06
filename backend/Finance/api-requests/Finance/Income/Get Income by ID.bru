@@ -1,0 +1,28 @@
+meta {
+  name: Get Income by ID
+  type: http
+  seq: 3
+  tags: [
+    Income
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idIncome}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the requested item", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idIncome"));
+  });
+}

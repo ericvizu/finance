@@ -1,0 +1,44 @@
+meta {
+  name: Create Income
+  type: http
+  seq: 1
+  tags: [
+    Income
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Income
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idAccount}}",
+    "categoryId": "{{idIncomeCategory}}",
+    "amount": 3500.00,
+    "date": "2026-06-05",
+    "description": "Salario"
+  }
+}
+
+script:post-response {
+  // Saves the new income id so the other requests can use {{idIncome}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idIncome", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("income belongs to the current account and category", function () {
+    expect(res.body).to.have.property("id");
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(res.body.amount).to.equal(3500);
+  });
+}

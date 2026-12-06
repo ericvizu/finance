@@ -1,0 +1,39 @@
+meta {
+  name: Update Income by ID
+  type: http
+  seq: 5
+  tags: [
+    Income
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Income/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idIncome}}
+}
+
+body:json {
+  {
+    "accountId": "{{idAccount}}",
+    "categoryId": "{{idIncomeCategory}}",
+    "amount": 3700.00,
+    "date": "2026-06-05",
+    "description": "Salario (editado)"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("income was updated", function () {
+    expect(res.body.amount).to.equal(3700);
+    expect(res.body.description).to.equal("Salario (editado)");
+  });
+}
