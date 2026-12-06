@@ -12,6 +12,8 @@ namespace Finance;
 
 public class Program
 {
+    private const string FrontendCorsPolicy = "Frontend";
+
     public static void Main(string[] args)
     {
         // Initializes the web application builder, loading appsettings.json and environment variables
@@ -62,6 +64,16 @@ public class Program
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+        // CORS: lets the frontend (a different origin/port) call the API from the browser
+        var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy(FrontendCorsPolicy, policy => policy
+                .WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+        });
+
         // Retrieves the connection string from appsettings.json
         var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -101,6 +113,9 @@ public class Program
             app.UseSwaggerUI(); // This enables the /swagger page
         }
         
+        // CORS must run before authentication so preflight (OPTIONS) requests aren't rejected
+        app.UseCors(FrontendCorsPolicy);
+
         // Authentication
         app.UseAuthentication();
         app.UseAuthorization();
