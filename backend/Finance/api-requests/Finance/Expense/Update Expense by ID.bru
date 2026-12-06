@@ -20,6 +20,7 @@ params:path {
 body:json {
   {
     "accountId": "{{idAccount}}",
+    "categoryId": "{{idCategory}}",
     "amount": 100.00,
     "date": "2026-06-03",
     "description": "Mercado (editado)"
@@ -33,6 +34,7 @@ tests {
 
   test("expense was updated", function () {
     expect(res.body.amount).to.equal(100);
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idCategory"));
     expect(res.body.description).to.equal("Mercado (editado)");
   });
 }

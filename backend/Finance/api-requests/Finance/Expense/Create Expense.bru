@@ -16,6 +16,7 @@ post {
 body:json {
   {
     "accountId": "{{idAccount}}",
+    "categoryId": "{{idCategory}}",
     "amount": 99.65,
     "date": "2026-06-04",
     "description": "Mercado"
@@ -38,6 +39,7 @@ tests {
     expect(res.body).to.have.property("id");
     expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
     expect(res.body.amount).to.equal(99.65);
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idCategory"));
   });
 }
 
