@@ -1,4 +1,5 @@
-﻿using Finance.DTOs;
+﻿using System.Security.Claims;
+using Finance.DTOs;
 using Finance.DTOs.Auth;
 using Finance.DTOs.User;
 using Finance.Interfaces;
@@ -17,6 +18,16 @@ public class UserController : ControllerBase
         _userService = userService;
     }
 
+    private Guid GetUserIdFromToken()
+    {
+        var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
+        {
+            throw new UnauthorizedAccessException("Invalid token or unidentified user.");
+        }
+        return userId;
+    }
+
     [HttpPost]
     public async Task<ActionResult<UserResponse>> Register([FromBody] CreateUserRequest request)
     {
@@ -26,14 +37,15 @@ public class UserController : ControllerBase
             return BadRequest("Email already exists");
         }
         // TODO: Adicionar internacionalização via Localization
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        return CreatedAtAction(nameof(GetMe), result);
     }
 
+    // The user can only read and update their own profile, identified by the token
     [Authorize]
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<UserResponse>> GetById(Guid id)
+    [HttpGet("me")]
+    public async Task<ActionResult<UserResponse>> GetMe()
     {
-        var result = await _userService.GetByIdAsync(id);
+        var result = await _userService.GetByIdAsync(GetUserIdFromToken());
         if (result == null)
         {
             return NotFound();
@@ -42,10 +54,10 @@ public class UserController : ControllerBase
     }
 
     [Authorize]
-    [HttpPut("{id:guid}")]
-    public async Task<ActionResult<UserResponse>> Update(Guid id, [FromBody] UpdateUserRequest request)
+    [HttpPut("me")]
+    public async Task<ActionResult<UserResponse>> UpdateMe([FromBody] UpdateUserRequest request)
     {
-        var result = await _userService.UpdateByIdAsync(id,  request);
+        var result = await _userService.UpdateByIdAsync(GetUserIdFromToken(), request);
         if (result == null)
         {
             return NotFound();

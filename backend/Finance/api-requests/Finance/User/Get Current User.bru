@@ -1,5 +1,5 @@
 meta {
-  name: Get User by ID
+  name: Get Current User
   type: http
   seq: 3
   tags: [
@@ -8,13 +8,9 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/User/:id
+  url: {{baseUrl}}/api/User/me
   body: none
   auth: inherit
-}
-
-params:path {
-  id: {{idUser}}
 }
 
 tests {
@@ -22,7 +18,7 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("returns the requested item", function () {
+  test("returns the logged user", function () {
     expect(res.body.id).to.equal(bru.getGlobalEnvVar("idUser"));
   });
 }
@@ -32,7 +28,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: GET
     mode: none
     params:path: {
@@ -69,7 +65,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: GET
     mode: none
     params:path: {
@@ -106,7 +102,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: GET
     mode: none
     params:path: {

@@ -1,5 +1,5 @@
 meta {
-  name: Update User by ID
+  name: Update Current User
   type: http
   seq: 4
   tags: [
@@ -8,13 +8,9 @@ meta {
 }
 
 put {
-  url: {{baseUrl}}/api/User/:id
+  url: {{baseUrl}}/api/User/me
   body: json
   auth: inherit
-}
-
-params:path {
-  id: {{idUser}}
 }
 
 body:json {
@@ -38,7 +34,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: PUT
     mode: json
     params:path: {
@@ -81,7 +77,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: PUT
     mode: json
     params:path: {
@@ -124,7 +120,7 @@ example {
   description: OK
   
   request: {
-    url: {{baseUrl}}/api/User/:id
+    url: {{baseUrl}}/api/User/me
     method: PUT
     mode: json
     params:path: {
