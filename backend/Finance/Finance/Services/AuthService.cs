@@ -2,6 +2,7 @@ using Finance.DTOs.Auth;
 using Finance.Entities;
 using Finance.Helpers;
 using Finance.Interfaces;
+using System.Security.Cryptography;
 
 namespace Finance.Services;
 
@@ -11,17 +12,20 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly ITokenService _tokenService;
+    private readonly IGoogleTokenValidator _googleTokenValidator;
     private readonly IConfiguration _configuration;
 
     public AuthService(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         ITokenService tokenService,
+        IGoogleTokenValidator googleTokenValidator,
         IConfiguration configuration)
     {
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _tokenService = tokenService;
+        _googleTokenValidator = googleTokenValidator;
         _configuration = configuration;
     }
 
@@ -37,6 +41,48 @@ public class AuthService : IAuthService
         _refreshTokenRepository.Add(refreshToken);
         await _refreshTokenRepository.SaveChangesAsync();
         return result;
+    }
+
+    // The Google account is matched by its verified e-mail, so someone who registered with e-mail/password
+    // can also sign in with Google. A new user gets a random password hash: e-mail/password login
+    // doesn't work for them (nobody knows that password), only Google
+    public async Task<AuthResult?> GoogleLoginAsync(string idToken)
+    {
+        var google = await _googleTokenValidator.ValidateAsync(idToken);
+        if (google == null)
+        {
+            return null;
+        }
+
+        var email = EmailNormalizer.Normalize(google.Email);
+        var user = await _userRepository.GetByEmailAsync(email);
+        if (user == null)
+        {
+            user = new User
+            {
+                Name = NameFor(google.Name, email),
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)))
+            };
+            _userRepository.Add(user);
+            // Saved first: the id comes from the database (uuidv7) and the refresh token points to it
+            if (!await _userRepository.SaveChangesAsync())
+            {
+                throw new InvalidOperationException("Could not create the user for the Google account.");
+            }
+        }
+
+        var result = IssueTokens(user, out var refreshToken);
+        _refreshTokenRepository.Add(refreshToken);
+        await _refreshTokenRepository.SaveChangesAsync();
+        return result;
+    }
+
+    // Google's display name; without one, the part of the e-mail before the @
+    private static string NameFor(string googleName, string email)
+    {
+        var name = string.IsNullOrWhiteSpace(googleName) ? email.Split('@')[0] : googleName.Trim();
+        return name.Length > 100 ? name[..100] : name;
     }
 
     // Exchanges a valid refresh token for a new pair (rotation): the old one is revoked and

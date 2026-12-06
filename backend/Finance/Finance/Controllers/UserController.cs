@@ -87,6 +87,22 @@ public class UserController : BaseApiController
         return Ok(new AuthResponse(result.AccessToken, result.AccessTokenExpiresAt));
     }
 
+    // Same response as the e-mail/password login, from the ID token of "Sign in with Google".
+    // The user is created on the first sign in
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthResponse>> GoogleLogin([FromBody] GoogleLoginRequest request)
+    {
+        var result = await _authService.GoogleLoginAsync(request.IdToken);
+
+        if (result == null)
+        {
+            return Unauthorized("Login com o Google inválido.");
+        }
+
+        SetRefreshTokenCookie(result);
+        return Ok(new AuthResponse(result.AccessToken, result.AccessTokenExpiresAt));
+    }
+
     // Uses the refresh token cookie to issue a new access token (and rotates the cookie).
     // Called by the frontend when the access token expires, so it doesn't require [Authorize]
     [HttpPost("refresh")]

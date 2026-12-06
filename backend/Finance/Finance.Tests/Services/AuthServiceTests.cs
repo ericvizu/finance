@@ -1,3 +1,4 @@
+using Finance.DTOs.Auth;
 using Finance.Entities;
 using Finance.Interfaces;
 using Finance.Services;
@@ -10,6 +11,7 @@ public class AuthServiceTests
 {
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IRefreshTokenRepository _refreshTokenRepository = Substitute.For<IRefreshTokenRepository>();
+    private readonly IGoogleTokenValidator _googleTokenValidator = Substitute.For<IGoogleTokenValidator>();
     private readonly TokenService _tokenService;
     private readonly AuthService _service;
     private readonly User _user;
@@ -29,7 +31,7 @@ public class AuthServiceTests
 
         // Real TokenService: the tests also check the hashing and expirations it produces
         _tokenService = new TokenService(configuration);
-        _service = new AuthService(_userRepository, _refreshTokenRepository, _tokenService, configuration);
+        _service = new AuthService(_userRepository, _refreshTokenRepository, _tokenService, _googleTokenValidator, configuration);
 
         _user = new User
         {
@@ -93,6 +95,80 @@ public class AuthServiceTests
         Assert.NotEqual(result.RefreshToken, stored.TokenHash);
         Assert.Equal(_tokenService.HashToken(result.RefreshToken), stored.TokenHash);
         await _refreshTokenRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_ReturnsNull_WhenTokenIsInvalid()
+    {
+        _googleTokenValidator.ValidateAsync("ruim").Returns((GoogleUser?)null);
+
+        var result = await _service.GoogleLoginAsync("ruim");
+
+        Assert.Null(result);
+        _userRepository.DidNotReceive().Add(Arg.Any<User>());
+        _refreshTokenRepository.DidNotReceive().Add(Arg.Any<RefreshToken>());
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_SignsInExistingUser_MatchingTheNormalizedEmail()
+    {
+        _googleTokenValidator.ValidateAsync("ok").Returns(new GoogleUser("sub-1", "Teste@Gmail.com", "Outro Nome"));
+        RefreshToken? stored = null;
+        _refreshTokenRepository.Add(Arg.Do<RefreshToken>(r => stored = r));
+
+        var result = await _service.GoogleLoginAsync("ok");
+
+        Assert.NotNull(result);
+        Assert.False(string.IsNullOrEmpty(result.AccessToken));
+        Assert.Equal(_user.Id, stored?.UserId);
+        // Existing user: nothing created and the name is kept
+        _userRepository.DidNotReceive().Add(Arg.Any<User>());
+        Assert.Equal("Teste", _user.Name);
+        await _refreshTokenRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_CreatesUser_OnFirstSignIn()
+    {
+        _googleTokenValidator.ValidateAsync("novo").Returns(new GoogleUser("sub-2", "Nova.Pessoa@Gmail.com", "Nova Pessoa"));
+        User? created = null;
+        _userRepository.Add(Arg.Do<User>(u => created = u));
+        _userRepository.SaveChangesAsync().Returns(true);
+
+        var result = await _service.GoogleLoginAsync("novo");
+
+        Assert.NotNull(result);
+        Assert.NotNull(created);
+        Assert.Equal("nova.pessoa@gmail.com", created.Email);
+        Assert.Equal("Nova Pessoa", created.Name);
+        // Random password: e-mail/password login can't be guessed for a Google-only account
+        Assert.StartsWith("$2", created.PasswordHash);
+        Assert.False(BCrypt.Net.BCrypt.Verify("", created.PasswordHash));
+        await _userRepository.Received(1).SaveChangesAsync();
+        _refreshTokenRepository.Received(1).Add(Arg.Is<RefreshToken>(r => r.UserId == created.Id));
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_UsesTheEmailName_WhenGoogleHasNoName()
+    {
+        _googleTokenValidator.ValidateAsync("semnome").Returns(new GoogleUser("sub-3", "fulano@gmail.com", " "));
+        User? created = null;
+        _userRepository.Add(Arg.Do<User>(u => created = u));
+        _userRepository.SaveChangesAsync().Returns(true);
+
+        await _service.GoogleLoginAsync("semnome");
+
+        Assert.Equal("fulano", created?.Name);
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_Throws_WhenTheUserCannotBeSaved()
+    {
+        _googleTokenValidator.ValidateAsync("falha").Returns(new GoogleUser("sub-4", "falha@gmail.com", "Falha"));
+        _userRepository.SaveChangesAsync().Returns(false);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.GoogleLoginAsync("falha"));
+        _refreshTokenRepository.DidNotReceive().Add(Arg.Any<RefreshToken>());
     }
 
     [Theory]
