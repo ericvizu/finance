@@ -245,13 +245,15 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Erros da API traduzidos na tela (`lib/api/errors.ts`). Categorias em árvore (grupo → subcategorias), cor só nos grupos, apelidos em chips. No reajuste de salário, o atual pode ser encerrado junto (fim = dia antes do novo início).
 
 ### F7. `feat/transactions-list` **(backend)**
-- [ ] `feat: transaction list dtos created`
-- [ ] `feat: unified expense and income query with filters and pagination`
-- [ ] `feat: transaction controller implemented`
-- [ ] `fix: expense controller returns typed responses`
-- [ ] `feat: bruno files for transaction list implemented`
+- [x] `feat: transaction list dtos created`
+- [x] `feat: unified expense and income query with filters and pagination`
+- [x] `feat: transaction controller implemented`
+- [x] `fix: expense controller returns typed responses`
+- [x] `feat: bruno files for transaction list implemented`
 
 > `GET /api/Transaction` → despesas e receitas numa lista só (tipo, conta, categoria, período, paginação). O `ExpenseController` hoje devolve `IActionResult`, então o Swagger não descreve as respostas e os tipos do front saem vazios — trocar por `ActionResult<T>`.
+
+> Feito com UNION ALL no banco (filtros, ordem e paginação valem para as duas listas). Cada linha traz o nome da conta e da categoria. Filtrar por um grupo traz também as subcategorias dele.
 
 ### F8. `feat/expense-items` **(backend)**
 - [ ] `feat: expense item entity created and added to appdbcontext`
