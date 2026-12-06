@@ -141,6 +141,29 @@ public class AuthServiceTests
         Assert.Equal(_tokenService.HashToken(result.RefreshToken), created.TokenHash);
     }
 
+    [Fact]
+    public async Task LogoutAsync_RevokesTheToken()
+    {
+        var token = StoreToken("sessao", expiresAt: DateTime.UtcNow.AddDays(1));
+
+        await _service.LogoutAsync("sessao");
+
+        Assert.NotNull(token.RevokedAt);
+        await _refreshTokenRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("desconhecido")]
+    public async Task LogoutAsync_DoesNothing_WhenTokenIsMissingOrUnknown(string? token)
+    {
+        _refreshTokenRepository.GetByHashAsync(Arg.Any<string>()).Returns((RefreshToken?)null);
+
+        await _service.LogoutAsync(token);
+
+        await _refreshTokenRepository.DidNotReceive().SaveChangesAsync();
+    }
+
     private RefreshToken StoreToken(string raw, DateTime expiresAt, DateTime? revokedAt = null)
     {
         var token = new RefreshToken

@@ -79,6 +79,25 @@ public class AuthService : IAuthService
         return result;
     }
 
+    // Ends the session: the refresh token can't be used anymore.
+    // Idempotent: a missing/unknown/already revoked token is simply ignored
+    public async Task LogoutAsync(string? rawRefreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawRefreshToken))
+        {
+            return;
+        }
+
+        var stored = await _refreshTokenRepository.GetByHashAsync(_tokenService.HashToken(rawRefreshToken));
+        if (stored == null || stored.RevokedAt != null)
+        {
+            return;
+        }
+
+        stored.RevokedAt = DateTime.UtcNow;
+        await _refreshTokenRepository.SaveChangesAsync();
+    }
+
     // Creates a new access token + refresh token pair; the caller decides when to save
     private AuthResult IssueTokens(User user, out RefreshToken refreshToken)
     {

@@ -9,4 +9,7 @@ public interface IAuthService
 
     // Throws UnauthorizedAccessException when the token is missing, unknown, expired or reused
     Task<AuthResult> RefreshAsync(string? rawRefreshToken);
+
+    // Revokes the refresh token; does nothing if it's missing or already revoked
+    Task LogoutAsync(string? rawRefreshToken);
 }

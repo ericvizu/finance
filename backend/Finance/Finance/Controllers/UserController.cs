@@ -106,6 +106,16 @@ public class UserController : BaseApiController
         }
     }
 
+    // Revokes the refresh token and removes the cookie. The current access token stays valid
+    // until it expires (max 15 min), so the frontend must also discard it from memory
+    [HttpPost("logout")]
+    public async Task<ActionResult> Logout()
+    {
+        await _authService.LogoutAsync(Request.Cookies[RefreshTokenCookie]);
+        DeleteRefreshTokenCookie();
+        return NoContent();
+    }
+
     // httpOnly: JavaScript can't read it (protects against XSS).
     // SameSite=Strict: only sent by pages of the same site (frontend on localhost:5173 counts as the same site).
     // Secure only over HTTPS, so it still works on http://localhost during development.
