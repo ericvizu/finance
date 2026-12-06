@@ -128,6 +128,9 @@ public class Program
 
         builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();
         builder.Services.AddScoped<IIncomeService, IncomeService>();
+
+        builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+        builder.Services.AddScoped<ITransactionService, TransactionService>();
                 
         // Builds the application
         var app = builder.Build();
