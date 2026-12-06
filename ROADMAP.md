@@ -314,7 +314,9 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: ano na URL (`/year?year=2025`, sem ele o ano atual), setas e "Ano atual". Indicadores Entrou no ano e Saiu no ano (com a média por mês), Sobra no ano ("N de M meses no positivo") e Mês mais caro; médias e meses no positivo contam só os meses que já passaram (12 num ano passado). Gráfico Entrou × saiu por mês com a sobra embaixo de cada mês e o mês em andamento mais claro. Tabela Mês a mês com uma coluna por conta que gastou no ano, a sobra com barra, o mês em andamento destacado, Total e Média no rodapé e a ordem (janeiro primeiro / mais recente primeiro) guardada no navegador; clicar num mês (na tabela ou no gráfico) abre a tela do Mês. "Exportar planilha" ficou de fora (não tem backend).
 
 ### F15. `feat/front-people`
-- [ ] `feat: people page with monthly balance and items`
+- [x] `feat: people page with monthly balance and items`
+
+> Feito: mês na URL (`/people?month=2026-11`, igual à tela do Mês), setas e "Mês atual". Tabela Acertos com cada pessoa: quanto pagou por você, quanto você pagou, o pendente (enviar / receber / acertado) e quantos itens no mês. No painel: criar, renomear e excluir a pessoa (é uma conta do tipo Pessoa; com lançamentos não exclui) e o mês dela linha a linha, com os itens da compra mista, o total a enviar ou a receber, "Copiar resumo" (agora com os itens) e o link para os lançamentos. O mesmo extrato passou a ser usado no Por conta da tela do Mês. Renomear ou excluir conta também atualiza os resumos. Chave pix, "Registrar pix" e acertos anteriores ficam para 21/30 (não têm backend).
 
 ### F16. `feat/google-login` **(backend)**
 - [ ] `feat: google token validation service`
