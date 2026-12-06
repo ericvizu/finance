@@ -131,7 +131,7 @@ Open the collection at `backend/Finance/api-requests/Finance` in [Bruno](https:/
 |---|---|
 | `baseUrl` | `http://localhost:5285` |
 
-The other variables are filled automatically: **Login** saves `token` and `idUser`, and each **Create** request saves its id (`idAccount`, `idSalary`, `idExpense`).
+The other variables are filled automatically: **Login** saves `token` and `idUser`, and each **Create** request saves its id (`idAccount`, `idCategory`, `idIncomeCategory`, `idSalary`, `idExpense`, `idIncome`).
 
 Every request has tests, so the whole collection can be run with the **Collection Runner** (right-click the collection → **Run**) with the API running.
 

@@ -1,0 +1,40 @@
+meta {
+  name: Filter Income
+  type: http
+  seq: 5
+  tags: [
+    Income
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income?from=2026-06-01&to=2026-06-30&accountId={{idAccount}}&categoryId={{idIncomeCategory}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: 2026-06-01
+  to: 2026-06-30
+  accountId: {{idAccount}}
+  categoryId: {{idIncomeCategory}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list contains the current income", function () {
+    expect(res.body.items).to.be.an("array");
+    expect(res.body.items.some(item => item.id === bru.getGlobalEnvVar("idIncome"))).to.equal(true);
+  });
+
+  test("every item matches the filters", function () {
+    const ok = res.body.items.every(x =>
+      x.date >= "2026-06-01" && x.date <= "2026-06-30" &&
+      x.accountId === bru.getGlobalEnvVar("idAccount") &&
+      x.categoryId === bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(ok).to.equal(true);
+  });
+}
