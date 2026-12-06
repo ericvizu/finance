@@ -25,7 +25,7 @@ public class UserRepository : IUserRepository
     }
     public void Add(User user)
     { 
-        _context.Users.AddAsync(user);
+        _context.Users.Add(user);
     }
     public async Task<bool> ExistsByEmailAsync(string email)
     {

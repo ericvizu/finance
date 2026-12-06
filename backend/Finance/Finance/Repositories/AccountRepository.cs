@@ -30,7 +30,7 @@ public class AccountRepository : IAccountRepository
 
     public void Add(Account account)
     {
-        _context.Accounts.AddAsync(account);
+        _context.Accounts.Add(account);
     }
 
     public async Task<bool> ExistsByNameAsync(string name, Guid userId)
