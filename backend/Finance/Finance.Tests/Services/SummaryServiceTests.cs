@@ -172,4 +172,80 @@ public class SummaryServiceTests
     {
         await Assert.ThrowsAsync<ArgumentException>(() => _service.GetPeopleBalanceAsync(_userId, 2026, 13));
     }
+
+    private void MonthTotals(int year, int month, IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes)
+    {
+        var from = new DateOnly(year, month, 1);
+        var to = from.AddMonths(1).AddDays(-1);
+        _expenseRepository.GetTotalsAsync(_userId, from, to).Returns(expenses);
+        _incomeRepository.GetTotalsAsync(_userId, from, to).Returns(incomes);
+    }
+
+    [Fact]
+    public async Task GetYearlyAsync_HasTheTwelveMonths_WithZerosWhenNothingHappened()
+    {
+        Totals([], []);
+
+        var result = await _service.GetYearlyAsync(_userId, 2026);
+
+        Assert.Equal(Enumerable.Range(1, 12), result.Months.Select(m => m.Month));
+        Assert.All(result.Months, m => Assert.Equal(0m, m.Expense));
+        Assert.Empty(result.Accounts);
+        Assert.Equal(0m, result.Remaining);
+    }
+
+    [Fact]
+    public async Task GetYearlyAsync_EachMonthFollowsTheMonthlyRules_AndTheYearAddsThemUp()
+    {
+        Totals([], []);
+        MonthTotals(2026, 3,
+            [new(_nubank.Id, _mercado.Id, 100m, 3), new(_mae.Id, _mercado.Id, 40m, 1)],
+            [new(_picpay.Id, _salario.Id, 3000m, 1), new(_mae.Id, _salario.Id, 15m, 1)]);
+        MonthTotals(2026, 7,
+            [new(_nubank.Id, _mercado.Id, 30m, 1), new(_nubank.Id, null, 20m, 1), new(_picpay.Id, _mercado.Id, 20m, 1)],
+            []);
+
+        var result = await _service.GetYearlyAsync(_userId, 2026);
+
+        var march = result.Months[2];
+        Assert.Equal(3000m, march.Income);
+        Assert.Equal(15m, march.PeopleDeduction);
+        Assert.Equal(125m, march.Expense); // 100 + 40 - 15
+        Assert.Equal(2875m, march.Remaining);
+        Assert.Equal([(_nubank.Id, 100m), (_mae.Id, 40m)], march.Accounts.Select(a => (a.AccountId, a.Expense)));
+
+        var july = result.Months[6];
+        Assert.Equal(70m, july.Expense);
+        Assert.Equal(-70m, july.Remaining);
+        Assert.Equal(50m, july.Accounts.Single(a => a.AccountId == _nubank.Id).Expense);
+
+        Assert.Equal(["Nubank", "Mãe", "Picpay"], result.Accounts.Select(a => a.Name));
+        Assert.Equal(150m, result.Accounts[0].Expense);
+        Assert.Equal(AccountType.Person, result.Accounts[1].Type);
+        Assert.Equal(3000m, result.TotalIncome);
+        Assert.Equal(195m, result.TotalExpense);
+        Assert.Equal(15m, result.PeopleDeduction);
+        Assert.Equal(2805m, result.Remaining);
+    }
+
+    [Fact]
+    public async Task GetYearlyAsync_AsksForEachWholeMonth()
+    {
+        Totals([], []);
+
+        await _service.GetYearlyAsync(_userId, 2028);
+
+        await _expenseRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default, default);
+        await _incomeRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default, default);
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2028, 2, 1), new DateOnly(2028, 2, 29));
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2028, 12, 1), new DateOnly(2028, 12, 31));
+    }
+
+    [Theory]
+    [InlineData(1999)]
+    [InlineData(2101)]
+    public async Task GetYearlyAsync_Throws_WhenTheYearIsInvalid(int year)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetYearlyAsync(_userId, year));
+    }
 }

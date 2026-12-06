@@ -5,8 +5,8 @@ using Finance.Interfaces;
 
 namespace Finance.Services;
 
-// Summaries for the Month screen: totals of the month by account and by category, and what is settled
-// with each person
+// Summaries for the Month and Year screens: totals of the month by account and by category, what is settled
+// with each person, and the year month by month
 public class SummaryService : ISummaryService
 {
     private readonly IExpenseRepository _expenseRepository;
@@ -35,13 +35,8 @@ public class SummaryService : ISummaryService
         var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
         var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToDictionary(c => c.Id);
 
-        // Income in a Person account = you paid for that person: it deducts from the expenses
-        bool IsPerson(Guid accountId) => accounts.TryGetValue(accountId, out var a) && a.Type == AccountType.Person;
-        var realIncomes = incomes.Where(r => !IsPerson(r.AccountId)).ToList();
-
-        var totalIncome = realIncomes.Sum(r => r.Total);
-        var peopleDeduction = incomes.Where(r => IsPerson(r.AccountId)).Sum(r => r.Total);
-        var totalExpense = expenses.Sum(r => r.Total) - peopleDeduction;
+        var (totalIncome, totalExpense, peopleDeduction) = Totals(expenses, incomes, accounts);
+        var realIncomes = incomes.Where(r => !IsPerson(r.AccountId, accounts)).ToList();
 
         return new MonthlySummaryResponse(
             year,
@@ -82,6 +77,62 @@ public class SummaryService : ISummaryService
 
         return new PeopleBalanceResponse(year, month, balances.Sum(p => p.Balance), balances);
     }
+
+    // Each month with the same rules as the monthly summary; the account columns are the accounts that spent
+    // something in the year. One query of expenses and one of incomes per month
+    public async Task<YearlySummaryResponse> GetYearlyAsync(Guid userId, int year)
+    {
+        MonthBounds(year, 1);
+        var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
+
+        var months = new List<MonthTotalsResponse>();
+        var spentByAccount = new Dictionary<Guid, decimal>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var (from, to) = MonthBounds(year, month);
+            var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+            var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+            var (income, expense, deduction) = Totals(expenses, incomes, accounts);
+
+            var byAccount = expenses
+                .GroupBy(r => r.AccountId)
+                .Where(g => accounts.ContainsKey(g.Key))
+                .Select(g => new AccountExpenseResponse(g.Key, g.Sum(r => r.Total)))
+                .Where(a => a.Expense != 0)
+                .OrderByDescending(a => a.Expense)
+                .ToList();
+            foreach (var account in byAccount)
+            {
+                spentByAccount[account.AccountId] = spentByAccount.GetValueOrDefault(account.AccountId) + account.Expense;
+            }
+
+            months.Add(new MonthTotalsResponse(month, income, expense, deduction, income - expense, byAccount));
+        }
+
+        var columns = spentByAccount
+            .Select(pair => new YearAccountResponse(pair.Key, accounts[pair.Key].Name, accounts[pair.Key].Type, pair.Value))
+            .OrderByDescending(a => a.Expense)
+            .ThenBy(a => a.Name)
+            .ToList();
+        var totalIncome = months.Sum(m => m.Income);
+        var totalExpense = months.Sum(m => m.Expense);
+
+        return new YearlySummaryResponse(
+            year, totalIncome, totalExpense, months.Sum(m => m.PeopleDeduction), totalIncome - totalExpense, columns, months);
+    }
+
+    // Income in a Person account = you paid for that person: it doesn't count as income, it deducts from the
+    // expenses. Returns the income, the expenses already deducted and the deduction
+    private static (decimal Income, decimal Expense, decimal PeopleDeduction) Totals(
+        IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes, Dictionary<Guid, Account> accounts)
+    {
+        var deduction = incomes.Where(r => IsPerson(r.AccountId, accounts)).Sum(r => r.Total);
+        var income = incomes.Where(r => !IsPerson(r.AccountId, accounts)).Sum(r => r.Total);
+        return (income, expenses.Sum(r => r.Total) - deduction, deduction);
+    }
+
+    private static bool IsPerson(Guid accountId, Dictionary<Guid, Account> accounts) =>
+        accounts.TryGetValue(accountId, out var account) && account.Type == AccountType.Person;
 
     // First and last day of the month
     private static (DateOnly From, DateOnly To) MonthBounds(int year, int month)
