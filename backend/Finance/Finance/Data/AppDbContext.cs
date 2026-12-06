@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<Salary> Salaries { get; set; }
     public DbSet<Expense> Expenses { get; set; }
     public DbSet<Category> Categories { get; set; }
+    public DbSet<Income> Incomes { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -193,6 +194,50 @@ public class AppDbContext : DbContext
                 .WithMany(u => u.Categories)
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Income>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Description configurations
+            entity.Property(i => i.Description)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(i => i.Amount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // Date received (Only date, without time)
+            entity.Property(i => i.Date)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(i => i.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Relationships (same rules as Expense)
+            // Deleting a user removes their incomes
+            entity.HasOne(i => i.User)
+                .WithMany(u => u.Incomes)
+                .HasForeignKey(i => i.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // An account with incomes can't be deleted (NO ACTION, see Expense)
+            entity.HasOne(i => i.Account)
+                .WithMany()
+                .HasForeignKey(i => i.AccountId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Optional category; deleting it keeps the incomes, just without category
+            entity.HasOne(i => i.Category)
+                .WithMany()
+                .HasForeignKey(i => i.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

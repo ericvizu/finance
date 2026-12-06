@@ -38,10 +38,11 @@ public class AccountRepository : IAccountRepository
         return await _context.Accounts.AnyAsync(a => a.UserId == userId && a.Name == name);
     }
 
-    // True when the account has any expense linked to it
+    // True when the account has any expense or income linked to it
     public async Task<bool> HasTransactionsAsync(Guid accountId)
     {
-        return await _context.Expenses.AnyAsync(e => e.AccountId == accountId);
+        return await _context.Expenses.AnyAsync(e => e.AccountId == accountId)
+            || await _context.Incomes.AnyAsync(i => i.AccountId == accountId);
     }
 
     public void Remove(Account account)
