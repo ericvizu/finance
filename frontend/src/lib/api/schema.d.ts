@@ -13,7 +13,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    type?: components["schemas"]["AccountType"];
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1188,11 +1190,14 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string | null;
+            type?: components["schemas"]["AccountType"];
             /** Format: double */
             initialBalance?: number;
             /** Format: date-time */
             createdAt?: string;
         };
+        /** @enum {string} */
+        AccountType: "Bank" | "CreditCard" | "Cash" | "Person";
         AuthResponse: {
             token?: string | null;
             /** Format: date-time */
@@ -1203,6 +1208,10 @@ export interface components {
             id?: string;
             name?: string | null;
             type?: components["schemas"]["CategoryType"];
+            /** Format: uuid */
+            parentId?: string | null;
+            color?: string | null;
+            aliases?: string[] | null;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -1212,10 +1221,15 @@ export interface components {
             name?: string | null;
             /** Format: double */
             initialBalance?: number | null;
+            type?: components["schemas"]["AccountType"];
         };
         CreateCategoryRequest: {
             name?: string | null;
             type?: components["schemas"]["CategoryType"];
+            aliases?: string[] | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            color?: string | null;
         };
         CreateExpenseRequest: {
             /** Format: uuid */
@@ -1302,9 +1316,14 @@ export interface components {
             name?: string | null;
             /** Format: double */
             initialBalance?: number | null;
+            type?: components["schemas"]["AccountType"];
         };
         UpdateCategoryRequest: {
             name?: string | null;
+            aliases?: string[] | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            color?: string | null;
         };
         UpdateExpenseRequest: {
             /** Format: uuid */

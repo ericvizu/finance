@@ -1,0 +1,15 @@
+.name {
+  font-weight: 500;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
