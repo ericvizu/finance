@@ -284,12 +284,14 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito (ver item 18).
 
 ### F11. `feat/people-balance` **(backend)**
-- [ ] `feat: people balance dtos created`
-- [ ] `feat: people balance service implemented`
-- [ ] `feat: people balance endpoint added to summary controller`
-- [ ] `feat: bruno files for people balance implemented`
+- [x] `feat: people balance dtos created`
+- [x] `feat: people balance service implemented`
+- [x] `feat: people balance endpoint added to summary controller`
+- [x] `feat: bruno files for people balance implemented`
 
 > **Pessoas mínima:** uma pessoa é uma conta do tipo Pessoa. Despesa na conta dela = ela pagou por você (soma); receita na conta dela = você pagou por ela (abate). Saldo do mês = valor do pix. "Registrar pix" como transferência fica para 21/30.
+
+> Feito: `GET /api/Summary/people?year=2026&month=12` → cada conta do tipo Pessoa (mesmo sem movimento, com zero): `paidForYou` (despesas na conta dela), `youPaid` (receitas), `balance` = `paidForYou − youPaid` (positivo = você manda esse pix; negativo = ela te deve) e as contagens; `total` soma os saldos. Só o mês, sem acumular meses anteriores. Usa as mesmas consultas do resumo mensal; a compra mista conta uma vez por item em `paidForYouCount`.
 
 ### F12. `feat/front-month`
 - [ ] `feat: month page with indicators`
