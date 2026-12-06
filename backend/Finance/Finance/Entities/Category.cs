@@ -12,6 +12,8 @@ public class Category
     public string Name { get; set; } = string.Empty;
     public CategoryType Type { get; set; } // Expense or Income
 
+    public ICollection<CategoryAlias> Aliases { get; set; } = new List<CategoryAlias>();
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<Salary> Salaries { get; set; }
     public DbSet<Expense> Expenses { get; set; }
     public DbSet<Category> Categories { get; set; }
+    public DbSet<CategoryAlias> CategoryAliases { get; set; }
     public DbSet<Income> Incomes { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
@@ -200,6 +201,36 @@ public class AppDbContext : DbContext
             entity.HasOne(c => c.User)
                 .WithMany(u => u.Categories)
                 .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<CategoryAlias>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(a => a.Alias)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            // An alias points to a single category of the user, whatever its type
+            entity.HasIndex(a => new { a.UserId, a.Alias })
+                .IsUnique();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(a => a.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Deleting the category removes its aliases
+            entity.HasOne(a => a.Category)
+                .WithMany(c => c.Aliases)
+                .HasForeignKey(a => a.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Income>(entity =>
