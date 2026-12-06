@@ -155,14 +155,16 @@ Resumo de um mês — é a coluna "Restante" da planilha e a tela principal do f
 
 ### 19. `feat/yearly-summary`
 Visão do ano mês a mês — é a aba de cada ano da planilha (uma linha por mês).
-- [ ] `feat: yearly summary dtos created`
-- [ ] `feat: yearly summary service implemented`
-- [ ] `feat: yearly summary endpoint added to summary controller`
-- [ ] `feat: bruno files for yearly summary implemented`
+- [x] `feat: yearly summary dtos created`
+- [x] `feat: yearly summary service implemented`
+- [x] `feat: yearly summary endpoint added to summary controller`
+- [x] `feat: bruno files for yearly summary implemented`
 
 > `GET /api/Summary/yearly?year=2026` → para cada mês: receitas, despesas por conta, total e sobra; totais do ano.
 >
 > Executado na fase Frontend (F13).
+>
+> Feito: `months` sempre com os 12 meses (zero quando nada aconteceu), cada um com `income`, `expense`, `peopleDeduction`, `remaining` e as despesas por conta (`accounts`, só as que gastaram). `accounts` no topo são as colunas: contas que gastaram no ano, com o total, a que mais gastou primeiro. Mesmas regras do mensal (receita em conta Pessoa abate as despesas). Usa as consultas do mensal, uma de despesas e uma de receitas por mês; nenhuma migration.
 
 ---
 
@@ -302,6 +304,8 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: mês na URL (`/?month=2026-12`, sem ele o mês atual), setas e "Mês atual". Indicadores Entrou, Saiu (com o que foi abatido de pessoas), Sobra com o anel de quanto já saiu, e Acertos com pessoas (a enviar / a receber). À esquerda os 15 lançamentos mais recentes do mês (as três visualizações; clicar abre a tela de Lançamentos com ele no painel de edição); à direita o lançamento rápido (atalho N, igual à tela de Lançamentos), Por conta (cada conta abre nas categorias do mês, compra mista pelos itens; pessoas com o que pagaram e o que você pagou, o total e "Copiar resumo" para o WhatsApp) e Para onde foi (grupos com % e barra, abrindo nas subcategorias, que levam aos lançamentos filtrados). "Registrar pix" fica para 21/30.
 
 ### F13. → item 19 (`feat/yearly-summary`) **(backend)**
+
+> Feito (ver item 19).
 
 ### F14. `feat/front-year`
 - [ ] `feat: year page with indicators and chart`
