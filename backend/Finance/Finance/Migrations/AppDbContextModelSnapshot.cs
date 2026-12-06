@@ -107,6 +107,9 @@ namespace Finance.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -129,6 +132,8 @@ namespace Finance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("UserId");
 
@@ -253,6 +258,11 @@ namespace Finance.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Finance.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Finance.Entities.User", "User")
                         .WithMany("Expenses")
                         .HasForeignKey("UserId")
@@ -260,6 +270,8 @@ namespace Finance.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+
+                    b.Navigation("Category");
 
                     b.Navigation("User");
                 });
