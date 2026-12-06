@@ -1,0 +1,44 @@
+meta {
+  name: Update Expense Items
+  type: http
+  seq: 9
+  tags: [
+    Expense
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Expense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idExpenseWithItems}}
+}
+
+body:json {
+  {
+    "accountId": "{{idAccount}}",
+    "amount": 30.00,
+    "date": "2026-06-05",
+    "description": "Posto (editado)",
+    "items": [
+      { "categoryId": "{{idCategory}}", "amount": 12.00, "description": "Monster" },
+      { "categoryId": "{{idCategoryGroup}}", "amount": 9.00 },
+      { "categoryId": "{{idCategory}}", "amount": 9.00, "description": "Água" }
+    ]
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the list replaces the items, in the order sent", function () {
+    expect(res.body.amount).to.equal(30);
+    expect(res.body.items.length).to.equal(3);
+    expect(res.body.items[2].description).to.equal("Água");
+  });
+}

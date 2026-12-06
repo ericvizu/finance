@@ -53,6 +53,8 @@ tests {
     expect(expense.type).to.equal("Expense");
     expect(income.type).to.equal("Income");
     expect(expense.amount).to.equal(45.9);
+    expect(expense.itemCount).to.equal(0);
+    expect(income.itemCount).to.equal(0);
   });
 
   test("lines bring the account and category names", function () {

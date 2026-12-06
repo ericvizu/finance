@@ -41,6 +41,10 @@ tests {
     expect(res.body.amount).to.equal(99.65);
     expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idCategory"));
   });
+
+  test("regular expense has no items", function () {
+    expect(res.body.items.length).to.equal(0);
+  });
 }
 
 example {

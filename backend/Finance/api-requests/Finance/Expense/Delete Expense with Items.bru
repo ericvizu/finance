@@ -1,0 +1,24 @@
+meta {
+  name: Delete Expense with Items
+  type: http
+  seq: 11
+  tags: [
+    Expense
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Expense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idExpenseWithItems}}
+}
+
+tests {
+  test("status is 204 (items go with the expense)", function () {
+    expect(res.status).to.equal(204);
+  });
+}

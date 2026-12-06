@@ -1,7 +1,7 @@
 meta {
   name: Filter Expense
   type: http
-  seq: 5
+  seq: 7
   tags: [
     Expense
   ]
@@ -34,7 +34,12 @@ tests {
     const ok = res.body.items.every(x =>
       x.date >= "2026-06-01" && x.date <= "2026-06-30" &&
       x.accountId === bru.getGlobalEnvVar("idAccount") &&
-      x.categoryId === bru.getGlobalEnvVar("idCategory"));
+      (x.categoryId === bru.getGlobalEnvVar("idCategory") ||
+        x.items.some(item => item.categoryId === bru.getGlobalEnvVar("idCategory"))));
     expect(ok).to.equal(true);
+  });
+
+  test("category also finds the expense whose item has it", function () {
+    expect(res.body.items.some(item => item.id === bru.getGlobalEnvVar("idExpenseWithItems"))).to.equal(true);
   });
 }
