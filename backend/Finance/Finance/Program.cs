@@ -90,7 +90,10 @@ public class Program
             options.AddPolicy(FrontendCorsPolicy, policy => policy
                 .WithOrigins(allowedOrigins)
                 .AllowAnyHeader()
-                .AllowAnyMethod());
+                .AllowAnyMethod()
+                // Lets the browser send the refresh token cookie (fetch with credentials: "include").
+                // Only allowed together with explicit origins, never with AllowAnyOrigin
+                .AllowCredentials());
         });
 
         // Retrieves the connection string from appsettings.json
