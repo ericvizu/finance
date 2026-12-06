@@ -35,6 +35,7 @@ Thumbs.db
 # Environment files
 .env
 .env.*
+!.env.example
 
 # ASP.NET secrets
 secrets.json
