@@ -9,6 +9,7 @@ import { useCategoryLookup } from "../transactions/categoryLookup";
 import { QuickAdd } from "../transactions/QuickAdd";
 import { useTransactions } from "../transactions/transactionsApi";
 import { useQuickAdd } from "../transactions/useQuickAdd";
+import { AccountsPanel } from "./AccountsPanel";
 import { MonthStats } from "./MonthStats";
 import { MonthTransactions } from "./MonthTransactions";
 import { useMonthlySummary } from "./summaryApi";
@@ -68,6 +69,9 @@ export default function MonthPage() {
             categories={categories}
             inputRef={quick.inputRef}
           />
+          {summary.data && (
+            <AccountsPanel accounts={summary.data.accounts} from={from} to={to} categories={categories} />
+          )}
         </div>
       </div>
     </>
