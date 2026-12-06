@@ -3,24 +3,37 @@ meta {
   type: http
   seq: 5
   tags: [
-    User
+    Account
   ]
 }
 
 delete {
   url: {{baseUrl}}/api/Account/:id
-  body: json
+  body: none
   auth: inherit
 }
 
 params:path {
-  id: 019e577a-bdde-7b98-9d12-1218c5016fef
+  id: {{accountToDelete}}
 }
 
-body:json {
-  {
-    "name": "Itaú"
-  }
+script:pre-request {
+  // Creates a throwaway account to delete, so {{idAccount}} keeps working for the Expense requests
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const token = bru.getGlobalEnvVar("token");
+  const created = await axios.post(
+    baseUrl + "/api/Account",
+    { name: "Conta temporaria " + Date.now() },
+    { headers: { Authorization: "Bearer " + token } }
+  );
+  bru.setVar("accountToDelete", created.data.id);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
 }
 
 example {

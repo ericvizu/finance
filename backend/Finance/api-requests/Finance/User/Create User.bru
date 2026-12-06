@@ -10,15 +10,35 @@ meta {
 post {
   url: {{baseUrl}}/api/User
   body: json
-  auth: inherit
+  auth: none
 }
 
 body:json {
   {
-    "name": "teste",
+    "name": "Teste",
     "email": "teste@gmail.com",
     "password": "teste"
   }
+}
+
+script:post-response {
+  // Saves the new user id so the other requests can use {{idUser}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idUser", res.body.id);
+  }
+}
+
+tests {
+  // On later runs the user already exists, so 400 "Email already exists" is also fine
+  test("user created or already exists", function () {
+    if (res.status === 201) {
+      expect(res.body).to.have.property("id");
+      expect(res.body.email).to.equal("teste@gmail.com");
+    } else {
+      expect(res.status).to.equal(400);
+      expect(String(res.body)).to.contain("already exists");
+    }
+  });
 }
 
 example {

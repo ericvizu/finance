@@ -3,7 +3,7 @@ meta {
   type: http
   seq: 4
   tags: [
-    User
+    Account
   ]
 }
 
@@ -19,8 +19,18 @@ params:path {
 
 body:json {
   {
-    "name": "Itaú"
+    "name": "Conta editada {{$timestamp}}"
   }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("name was updated", function () {
+    expect(res.body.name).to.match(/^Conta editada /);
+  });
 }
 
 example {

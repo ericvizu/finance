@@ -1,7 +1,7 @@
 meta {
   name: Login
   type: http
-  seq: 5
+  seq: 2
   tags: [
     User
   ]
@@ -10,7 +10,7 @@ meta {
 post {
   url: {{baseUrl}}/api/User/login
   body: json
-  auth: inherit
+  auth: none
 }
 
 body:json {
@@ -21,10 +21,32 @@ body:json {
 }
 
 script:post-response {
-  // Saves the JWT to the global environment so every request using {{token}} is authenticated
+  // Saves the JWT and the logged user id (read from the token) to the global environment
   if (res.status === 200 && res.body && res.body.token) {
-    bru.setGlobalEnvVar("token", res.body.token);
+    const token = res.body.token;
+    bru.setGlobalEnvVar("token", token);
+
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = part + "=".repeat((4 - (part.length % 4)) % 4);
+    let decode;
+    try {
+      decode = require("atob");
+    } catch (e) {
+      decode = typeof atob === "function" ? atob : (s) => Buffer.from(s, "base64").toString("binary");
+    }
+    const payload = JSON.parse(decode(padded));
+    bru.setGlobalEnvVar("idUser", payload.nameid);
   }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns a token", function () {
+    expect(res.body.token).to.be.a("string").and.not.be.empty;
+  });
 }
 
 example {

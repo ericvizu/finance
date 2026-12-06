@@ -3,24 +3,25 @@ meta {
   type: http
   seq: 2
   tags: [
-    Account
+    Salary
   ]
 }
 
 get {
   url: {{baseUrl}}/api/Salary
-  body: json
-  auth: bearer
+  body: none
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{token}}
-}
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
 
-body:json {
-  {
-    
-  }
+  test("list contains the current salary", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idSalary"))).to.equal(true);
+  });
 }
 
 example {

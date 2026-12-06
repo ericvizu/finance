@@ -1,7 +1,7 @@
 meta {
   name: Update User by ID
   type: http
-  seq: 3
+  seq: 4
   tags: [
     User
   ]
@@ -14,13 +14,23 @@ put {
 }
 
 params:path {
-  id: 
+  id: {{idUser}}
 }
 
 body:json {
   {
-    "name": ""
+    "name": "Teste editado"
   }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("name was updated", function () {
+    expect(res.body.name).to.equal("Teste editado");
+  });
 }
 
 example {

@@ -129,6 +129,14 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 - `refactor/feature-folders` — reorganizar as pastas por funcionalidade **antes** da Fase 2
 - **Fase 2:** `feat/category-hierarchy` (ParentId), `feat/transfer`, `feat/credit-card`, `feat/invoice`, `feat/recurring-expense`, `feat/installment`
 
+## Extras (fora do plano original)
+
+### `feat/bruno-auto-token`
+- [x] `feat: login script saves token to bruno global environment`
+
+### `feat/bruno-tests`
+- [x] `feat: bruno requests with automatic ids and tests for collection runner`
+
 ## Dependências
 
 - 3 (handler de erros) antes de 4 e 10, que usam `ConflictException`

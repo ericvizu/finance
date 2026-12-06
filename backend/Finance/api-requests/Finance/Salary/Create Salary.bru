@@ -1,30 +1,45 @@
 meta {
   name: Create Salary
   type: http
-  seq: 6
+  seq: 1
   tags: [
-    Account
+    Salary
   ]
 }
 
 post {
   url: {{baseUrl}}/api/Salary
   body: json
-  auth: bearer
-}
-
-auth:bearer {
-  token: {{token}}
+  auth: inherit
 }
 
 body:json {
   {
-    "name": "Teste",
+    "name": "Salario teste",
     "grossAmount": 2000.00,
     "netAmount": 1500.00,
-    "startDate": "2025-01-01",
-    "endDate": "2025-12-31"
+    "startDate": "2026-01-01",
+    "endDate": null
   }
+}
+
+script:post-response {
+  // Saves the new salary id so the other requests can use {{idSalary}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idSalary", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns the created salary", function () {
+    expect(res.body).to.have.property("id");
+    expect(res.body.netAmount).to.equal(1500);
+    expect(res.body.endDate).to.equal(null);
+  });
 }
 
 example {

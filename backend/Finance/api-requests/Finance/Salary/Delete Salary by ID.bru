@@ -3,32 +3,24 @@ meta {
   type: http
   seq: 6
   tags: [
-    Account
+    Salary
   ]
 }
 
 delete {
   url: {{baseUrl}}/api/Salary/:id
-  body: json
-  auth: bearer
+  body: none
+  auth: inherit
 }
 
 params:path {
-  id: 019e5c95-a767-7ff8-81cc-bb72107b3b07
+  id: {{idSalary}}
 }
 
-auth:bearer {
-  token: {{token}}
-}
-
-body:json {
-  {
-    "name": "Primeiro Emprego",
-    "grossAmount": 2000.00,
-    "netAmount": 1500.00,
-    "startDate": "2026-01-01",
-    "endDate": null
-  }
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
 }
 
 example {

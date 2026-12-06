@@ -1,26 +1,26 @@
 meta {
   name: Delete Expense by ID
   type: http
-  seq: 5
+  seq: 6
   tags: [
-    User
+    Expense
   ]
 }
 
 delete {
   url: {{baseUrl}}/api/Expense/:id
-  body: json
+  body: none
   auth: inherit
 }
 
 params:path {
-  id: 019e9587-5cd2-77bc-b531-3f7f17986179
+  id: {{idExpense}}
 }
 
-body:json {
-  {
-    "name": "Itaú"
-  }
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
 }
 
 example {

@@ -1,30 +1,31 @@
 meta {
   name: Get Active Salary
   type: http
-  seq: 3
+  seq: 4
   tags: [
-    Account
+    Salary
   ]
 }
 
 get {
-  url: {{baseUrl}}/api/Salary/:id
-  body: json
-  auth: bearer
+  url: {{baseUrl}}/api/Salary/active
+  body: none
+  auth: inherit
 }
 
-params:path {
-  id: {{IdSalary}}
-}
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
 
-auth:bearer {
-  token: {{token}}
-}
+  test("list contains the current salary", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idSalary"))).to.equal(true);
+  });
 
-body:json {
-  {
-    
-  }
+  test("only salaries without end date", function () {
+    expect(res.body.every(s => s.endDate === null)).to.equal(true);
+  });
 }
 
 example {

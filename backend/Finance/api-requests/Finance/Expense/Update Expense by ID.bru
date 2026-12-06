@@ -1,9 +1,9 @@
 meta {
   name: Update Expense by ID
   type: http
-  seq: 4
+  seq: 5
   tags: [
-    User
+    Expense
   ]
 }
 
@@ -14,7 +14,7 @@ put {
 }
 
 params:path {
-  id: 019e9587-5cd2-77bc-b531-3f7f17986179
+  id: {{idExpense}}
 }
 
 body:json {
@@ -22,8 +22,19 @@ body:json {
     "accountId": "{{idAccount}}",
     "amount": 100.00,
     "dateSpent": "2026-06-03",
-    "description": "Ronaldo dois"
+    "description": "Mercado (editado)"
   }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("expense was updated", function () {
+    expect(res.body.amount).to.equal(100);
+    expect(res.body.description).to.equal("Mercado (editado)");
+  });
 }
 
 example {

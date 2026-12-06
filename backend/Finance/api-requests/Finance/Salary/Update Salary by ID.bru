@@ -3,32 +3,39 @@ meta {
   type: http
   seq: 5
   tags: [
-    Account
+    Salary
   ]
 }
 
 put {
   url: {{baseUrl}}/api/Salary/:id
   body: json
-  auth: bearer
+  auth: inherit
 }
 
 params:path {
-  id: 019e5c92-4ea6-7f0b-be58-97db5df131c1
-}
-
-auth:bearer {
-  token: {{token}}
+  id: {{idSalary}}
 }
 
 body:json {
   {
-    "name": "Primeiro Emprego",
-    "grossAmount": 2000.00,
-    "netAmount": 1500.00,
+    "name": "Salario teste",
+    "grossAmount": 2200.00,
+    "netAmount": 1600.00,
     "startDate": "2026-01-01",
     "endDate": null
   }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("amounts were updated", function () {
+    expect(res.body.grossAmount).to.equal(2200);
+    expect(res.body.netAmount).to.equal(1600);
+  });
 }
 
 example {

@@ -1,7 +1,7 @@
 meta {
   name: Delete User by ID
   type: http
-  seq: 4
+  seq: 5
   tags: [
     User
   ]
@@ -14,7 +14,14 @@ delete {
 }
 
 params:path {
-  id: 
+  id: {{idUser}}
+}
+
+tests {
+  // Only admins can delete users; the test user is a regular user, so 403 is the expected result
+  test("regular user cannot delete users (403)", function () {
+    expect(res.status).to.equal(403);
+  });
 }
 
 example {

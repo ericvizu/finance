@@ -1,9 +1,9 @@
 meta {
   name: Get All Expense by Account ID
   type: http
-  seq: 6
+  seq: 4
   tags: [
-    User
+    Expense
   ]
 }
 
@@ -11,6 +11,21 @@ get {
   url: {{baseUrl}}/api/Expense/account/{{idAccount}}
   body: none
   auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list contains the current expense", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idExpense"))).to.equal(true);
+  });
+
+  test("only expenses from the current account", function () {
+    expect(res.body.every(e => e.accountId === bru.getGlobalEnvVar("idAccount"))).to.equal(true);
+  });
 }
 
 example {

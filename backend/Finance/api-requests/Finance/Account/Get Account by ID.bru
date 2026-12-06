@@ -3,7 +3,7 @@ meta {
   type: http
   seq: 3
   tags: [
-    User
+    Account
   ]
 }
 
@@ -15,6 +15,16 @@ get {
 
 params:path {
   id: {{idAccount}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the requested item", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idAccount"));
+  });
 }
 
 example {

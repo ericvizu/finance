@@ -3,7 +3,7 @@ meta {
   type: http
   seq: 2
   tags: [
-    User
+    Expense
   ]
 }
 
@@ -11,6 +11,17 @@ get {
   url: {{baseUrl}}/api/Expense
   body: none
   auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list contains the current expense", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idExpense"))).to.equal(true);
+  });
 }
 
 example {

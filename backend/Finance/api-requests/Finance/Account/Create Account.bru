@@ -10,17 +10,31 @@ meta {
 post {
   url: {{baseUrl}}/api/Account
   body: json
-  auth: bearer
-}
-
-auth:bearer {
-  token: {{token}}
+  auth: inherit
 }
 
 body:json {
   {
-    "name": "Picpay"
+    "name": "Conta {{$timestamp}}"
   }
+}
+
+script:post-response {
+  // Saves the new account id so the other requests can use {{idAccount}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idAccount", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns the created account", function () {
+    expect(res.body).to.have.property("id");
+    expect(res.body.name).to.match(/^Conta /);
+  });
 }
 
 example {

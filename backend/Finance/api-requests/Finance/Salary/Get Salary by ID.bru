@@ -1,26 +1,30 @@
 meta {
   name: Get Salary by ID
   type: http
-  seq: 4
+  seq: 3
   tags: [
-    Account
+    Salary
   ]
 }
 
 get {
-  url: {{baseUrl}}/api/Salary/active
-  body: json
-  auth: bearer
+  url: {{baseUrl}}/api/Salary/:id
+  body: none
+  auth: inherit
 }
 
-auth:bearer {
-  token: {{token}}
+params:path {
+  id: {{idSalary}}
 }
 
-body:json {
-  {
-    
-  }
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the requested item", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idSalary"));
+  });
 }
 
 example {
