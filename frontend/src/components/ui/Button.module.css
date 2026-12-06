@@ -1,0 +1,122 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.button[data-size="sm"] {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.button[data-hovered] {
+  background: var(--surface-2);
+}
+
+.button[data-pressed] {
+  transform: translateY(0.5px);
+}
+
+.button[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.button[data-variant="primary"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button[data-variant="primary"][data-hovered] {
+  filter: brightness(1.06);
+}
+
+.button[data-variant="danger"] {
+  color: var(--neg);
+}
+
+.button[data-variant="danger"][data-hovered] {
+  background: color-mix(in srgb, var(--neg) 8%, var(--surface));
+}
+
+.button[data-variant="ghost"] {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.button[data-variant="ghost"][data-hovered] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.button[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button[data-pending] {
+  cursor: progress;
+}
+
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+}
+
+.icon[data-size="sm"] {
+  width: 28px;
+  height: 28px;
+}
+
+.icon[data-hovered] {
+  background: var(--surface-2);
+}
+
+.icon[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.iconInner {
+  display: grid;
+  place-items: center;
+}

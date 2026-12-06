@@ -29,6 +29,15 @@ export const router = createBrowserRouter([
           { path: "categories", element: <CategoriesPage /> },
           { path: "people", element: <PeoplePage /> },
           { path: "salary", element: <SalaryPage /> },
+          // Vitrine dos componentes do kit: só em desenvolvimento (fica fora do build de produção)
+          ...(import.meta.env.DEV
+            ? [
+                {
+                  path: "ui-kit",
+                  lazy: async () => ({ Component: (await import("../features/ui-kit/UiKitPage")).default }),
+                },
+              ]
+            : []),
         ],
       },
     ],
