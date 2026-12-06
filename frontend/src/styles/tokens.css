@@ -1,0 +1,88 @@
+/*
+ * Design tokens (identidade do mockup v6).
+ * Tema: data-theme="light" | "dark" no <html>; cor de destaque: data-accent no <html>.
+ * Componentes usam só estas variáveis — nunca cores soltas.
+ */
+:root {
+  --font: "Geist Variable", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-2: #f3f3f5;
+  --line: #e7e7ea;
+  --text: #0e0e11;
+  --muted: #6f6f78;
+  --faint: #a6a6ae;
+  --pos: #2f8a4c;
+  --neg: #c2412d;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --pop: 0 8px 28px rgba(0, 0, 0, 0.14);
+
+  /* Fundos translúcidos: somam com o que estiver embaixo (selos continuam visíveis no hover) */
+  --hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --chip: color-mix(in srgb, var(--text) 7%, transparent);
+  --chip-line: color-mix(in srgb, var(--text) 16%, transparent);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --surface: #121215;
+  --surface-2: #1a1a1e;
+  --line: #26262b;
+  --text: #f1f1f3;
+  --muted: #a0a0aa;
+  --faint: #5a5a63;
+  --pos: #6cc58c;
+  --neg: #f08a73;
+  --shadow: none;
+  --pop: 0 8px 28px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* Cores de destaque */
+:root[data-accent="indigo"] {
+  --accent: #4f5bd5;
+  --accent-soft: rgba(79, 91, 213, 0.1);
+  --on-accent: #ffffff;
+}
+:root[data-accent="petrol"] {
+  --accent: #0f7480;
+  --accent-soft: rgba(15, 116, 128, 0.1);
+  --on-accent: #ffffff;
+}
+:root[data-accent="plum"] {
+  --accent: #8a3f73;
+  --accent-soft: rgba(138, 63, 115, 0.1);
+  --on-accent: #ffffff;
+}
+:root[data-accent="graphite"] {
+  --accent: #353b44;
+  --accent-soft: rgba(53, 59, 68, 0.08);
+  --on-accent: #ffffff;
+}
+:root[data-theme="dark"][data-accent="indigo"] {
+  --accent: #8f98f2;
+  --accent-soft: rgba(143, 152, 242, 0.14);
+  --on-accent: #10121f;
+}
+:root[data-theme="dark"][data-accent="petrol"] {
+  --accent: #55bdc8;
+  --accent-soft: rgba(85, 189, 200, 0.14);
+  --on-accent: #06181a;
+}
+:root[data-theme="dark"][data-accent="plum"] {
+  --accent: #d891c2;
+  --accent-soft: rgba(216, 145, 194, 0.14);
+  --on-accent: #1d0f19;
+}
+:root[data-theme="dark"][data-accent="graphite"] {
+  --accent: #d2d7de;
+  --accent-soft: rgba(210, 215, 222, 0.1);
+  --on-accent: #121417;
+}

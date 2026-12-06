@@ -1,10 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-scaffold</title>
+    <title>Finance</title>
+    <script>
+      // Aplica tema e cor salvos antes do React carregar (evita piscar branco no tema escuro)
+      try {
+        const saved = JSON.parse(localStorage.getItem("finance.theme") || "{}");
+        const theme = saved.theme || "system";
+        const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.documentElement.dataset.accent = saved.accent || "indigo";
+      } catch {
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.dataset.accent = "indigo";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
