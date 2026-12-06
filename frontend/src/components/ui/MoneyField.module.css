@@ -1,0 +1,9 @@
+.currency {
+  flex: none;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.input {
+  text-align: right;
+}

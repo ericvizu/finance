@@ -6,6 +6,7 @@ import { FormGrid, TextField } from "../../components/ui/TextField";
 import { Select } from "../../components/ui/Select";
 import { ComboBox } from "../../components/ui/ComboBox";
 import { DateField } from "../../components/ui/DateField";
+import { MoneyField } from "../../components/ui/MoneyField";
 import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES } from "./sampleData";
 import styles from "./UiKitPage.module.css";
 
@@ -18,6 +19,7 @@ export default function UiKitPage() {
       <FieldsDemo />
       <ComboBoxDemo />
       <DateDemo />
+      <MoneyDemo />
     </>
   );
 }
@@ -171,6 +173,35 @@ function DateDemo() {
       </div>
       <Value>
         data: {JSON.stringify(date)} · sem valor: {JSON.stringify(empty)}
+      </Value>
+    </Section>
+  );
+}
+
+function MoneyDemo() {
+  const [amount, setAmount] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | null>(-133327);
+
+  return (
+    <Section title="Valor (máscara de centavos)">
+      <div className={styles.columns}>
+        <MoneyField
+          label="Valor"
+          value={amount}
+          onChange={setAmount}
+          isRequired
+          description="Digite só números: 1537 vira 15,37"
+        />
+        <MoneyField
+          label="Saldo inicial"
+          value={balance}
+          onChange={setBalance}
+          allowNegative
+          description='Aceita negativo: digite "-" em qualquer ponto.'
+        />
+      </div>
+      <Value>
+        valor (centavos): {JSON.stringify(amount)} · saldo (centavos): {JSON.stringify(balance)}
       </Value>
     </Section>
   );
