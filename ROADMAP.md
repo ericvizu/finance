@@ -124,6 +124,23 @@ Plano de implementação em branches e commits, seguindo o padrão do projeto:
 
 ---
 
+## Pré-frontend
+
+### 17. `feat/refresh-token`
+- [x] `feat: refresh token entity created and added to appdbcontext`
+- [x] `feat: migration refresh token`
+- [x] `feat: refresh token repository created`
+- [x] `feat: login returns access and refresh tokens`
+- [x] `feat: refresh endpoint with token rotation`
+- [x] `feat: logout endpoint revokes refresh token`
+- [x] `feat: cors allows credentials for frontend`
+- [x] `feat: bruno files for refresh token implemented`
+- [x] `misc: readme and roadmap updated`
+
+> Access token de 15 min no body; refresh token de 7 dias em cookie `httpOnly`, rotacionado a cada uso. Reuso de token antigo revoga todas as sessões do usuário.
+
+---
+
 ## Depois (sem ordem fixa)
 
 - `refactor/feature-folders` — reorganizar as pastas por funcionalidade **antes** da Fase 2

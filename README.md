@@ -115,6 +115,19 @@ dotnet run --project Finance --launch-profile http
 
 The allowed frontend origins (CORS) are configured in `Finance/appsettings.json` under `Cors:AllowedOrigins` (default: `http://localhost:5173`).
 
+### Authentication
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/User/login` | Returns `{ token, expiresAt }` (access token, 15 min) and sets the refresh token (7 days) in an `httpOnly` cookie |
+| `POST /api/User/refresh` | Uses the cookie to issue a new access token; the refresh token is rotated on every use |
+| `POST /api/User/logout` | Revokes the refresh token and removes the cookie |
+
+- Send the access token as `Authorization: Bearer <token>`; when it expires (401), call `/refresh` and retry.
+- The refresh token is never in the response body, so JavaScript can't read it. A browser frontend must call the API with `credentials: "include"` for the cookie to be sent.
+- Reusing an already rotated refresh token revokes all sessions of the user (it indicates the token was stolen).
+- Lifetimes are configured in `JwtSettings` (`ExpirationInMinutes`, `RefreshTokenExpirationInDays`).
+
 ## Testing
 
 ### Unit tests
