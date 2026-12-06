@@ -7,6 +7,7 @@ using Finance.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 namespace Finance;
 
@@ -58,7 +59,22 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddControllers();
         builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen(); // Required for Swagger UI generation
+        builder.Services.AddSwaggerGen(options =>
+        {
+            // Adds the "Authorize" button: paste the token from POST /api/User/login once
+            // and every protected endpoint is called with "Authorization: Bearer <token>"
+            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Description = "Paste the token returned by POST /api/User/login"
+            });
+            options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+            });
+        });
 
         // Error handling: exceptions become ProblemDetails responses
         builder.Services.AddProblemDetails();
