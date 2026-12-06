@@ -125,7 +125,7 @@
   opacity: 0.8;
 }
 
-/* Linha de valor simples (entradas, itens de uma pessoa) */
+/* Linha de valor simples (categorias da conta) */
 .line {
   display: flex;
   justify-content: space-between;
@@ -133,14 +133,6 @@
   padding: 3px 0;
   font-size: 13px;
   color: var(--muted);
-}
-
-.total {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-  color: var(--text);
-  font-weight: 600;
 }
 
 .more {
@@ -155,16 +147,4 @@
 
 .more:hover {
   text-decoration: underline;
-}
-
-.settle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.settle .more {
-  margin-top: 0;
 }

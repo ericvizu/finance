@@ -42,8 +42,11 @@ export interface PersonBalance {
   name: string;
   /** Despesas na conta dela: o que ela pagou por você */
   paidForYou: number;
+  /** Quantos lançamentos (ou itens, na compra mista) ela pagou */
+  paidForYouCount: number;
   /** Receitas na conta dela: o que você pagou por ela */
   youPaid: number;
+  youPaidCount: number;
   balance: number;
 }
 
@@ -98,7 +101,9 @@ export function usePeopleBalance(year: number, month: number) {
         accountId: p.accountId ?? "",
         name: p.name ?? "",
         paidForYou: toCents(p.paidForYou ?? 0),
+        paidForYouCount: p.paidForYouCount ?? 0,
         youPaid: toCents(p.youPaid ?? 0),
+        youPaidCount: p.youPaidCount ?? 0,
         balance: toCents(p.balance ?? 0),
       }));
     },

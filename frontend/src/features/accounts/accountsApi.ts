@@ -82,8 +82,11 @@ export function useSaveAccount() {
         : await unwrap(api.POST("/api/Account", { body }));
       return toAccount(saved);
     },
-    // O prefixo "accounts" também invalida os saldos
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    // O prefixo "accounts" também invalida os saldos; os resumos (Mês, Ano, Pessoas) mostram o nome da conta
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.all });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+    },
   });
 }
 
@@ -91,6 +94,9 @@ export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE("/api/Account/{id}", { params: { path: { id } } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.all });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+    },
   });
 }
