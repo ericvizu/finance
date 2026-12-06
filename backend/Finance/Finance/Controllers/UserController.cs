@@ -10,11 +10,17 @@ namespace Finance.Controllers;
 [Route("api/[controller]")] // URL will be: api/user
 public class UserController : BaseApiController
 {
-    private readonly IUserService _userService;
+    // The refresh token cookie is only sent to the auth endpoints (login/refresh/logout)
+    private const string RefreshTokenCookie = "refreshToken";
+    private const string RefreshTokenCookiePath = "/api/User";
 
-    public UserController(IUserService userService)
+    private readonly IUserService _userService;
+    private readonly IAuthService _authService;
+
+    public UserController(IUserService userService, IAuthService authService)
     {
         _userService = userService;
+        _authService = authService;
     }
 
     [HttpPost]
@@ -66,15 +72,33 @@ public class UserController : BaseApiController
         return NoContent();
     }
 
+    // Returns the access token in the body and the refresh token in an httpOnly cookie
     [HttpPost("login")]
-    public async Task<ActionResult> Login([FromBody] LoginRequest request)
+    public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest request)
     {
-        var token = await _userService.LoginAsync(request.Email, request.Password);
+        var result = await _authService.LoginAsync(request.Email, request.Password);
 
-        if (token == null)
+        if (result == null)
         {
             return Unauthorized("E-mail ou senha inválidos.");
         }
-        return Ok(new { token });
+
+        SetRefreshTokenCookie(result);
+        return Ok(new AuthResponse(result.AccessToken, result.AccessTokenExpiresAt));
+    }
+
+    // httpOnly: JavaScript can't read it (protects against XSS).
+    // SameSite=Strict: only sent by pages of the same site (frontend on localhost:5173 counts as the same site).
+    // Secure only over HTTPS, so it still works on http://localhost during development.
+    private void SetRefreshTokenCookie(AuthResult result)
+    {
+        Response.Cookies.Append(RefreshTokenCookie, result.RefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = RefreshTokenCookiePath,
+            Expires = result.RefreshTokenExpiresAt
+        });
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Finance.Entities;
 using Finance.Interfaces;
@@ -16,12 +17,13 @@ public class TokenService : ITokenService
         _configuration = configuration;
     }
 
-    public string GenerateToken(User user)
+    public (string Token, DateTime ExpiresAt) GenerateAccessToken(User user)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        
+
         // Secret key
         var key = Encoding.ASCII.GetBytes(_configuration["JwtSettings:Secret"]!);
+        var expiresAt = DateTime.UtcNow.AddMinutes(double.Parse(_configuration["JwtSettings:ExpirationInMinutes"]!));
 
         // Payload
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -32,9 +34,9 @@ public class TokenService : ITokenService
                 new Claim(ClaimTypes.Email, user.Email), // Insert email on token
                 new Claim(ClaimTypes.Role, user.Role.ToString()) // Insert role on token
             }),
-            Expires = DateTime.UtcNow.AddMinutes(double.Parse(_configuration["JwtSettings:ExpirationInMinutes"]!)),
+            Expires = expiresAt,
             SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(key), 
+                new SymmetricSecurityKey(key),
                 SecurityAlgorithms.HmacSha256Signature),
             Issuer = _configuration["JwtSettings:Issuer"],
             Audience = _configuration["JwtSettings:Audience"]
@@ -42,6 +44,18 @@ public class TokenService : ITokenService
 
         // Create and return the final token
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        return tokenHandler.WriteToken(token);
+        return (tokenHandler.WriteToken(token), expiresAt);
+    }
+
+    // 64 random bytes (cryptographically secure), URL-safe so it can travel in a cookie
+    public string GenerateRefreshToken()
+    {
+        return Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(64));
+    }
+
+    // SHA-256 is enough here: the token is long and random, so it can't be brute-forced like a password
+    public string HashToken(string token)
+    {
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
     }
 }

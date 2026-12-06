@@ -1,24 +1,24 @@
 using Finance.DTOs;
 using Finance.DTOs.User;
 using Finance.Entities;
+using Finance.Helpers;
 using Finance.Interfaces;
 
 namespace Finance.Services;
 
+// User profile management; login and sessions live in AuthService
 public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
-    private readonly ITokenService _tokenService;
 
-    public UserService(IUserRepository userRepository, ITokenService tokenService)
+    public UserService(IUserRepository userRepository)
     {
         _userRepository = userRepository;
-        _tokenService = tokenService;
     }
 
     public async Task<UserResponse?> CreateAsync(CreateUserRequest request)
     {
-        var email = NormalizeEmail(request.Email);
+        var email = EmailNormalizer.Normalize(request.Email);
 
         // Checks if user with that email already exists
         if (await _userRepository.ExistsByEmailAsync(email))
@@ -92,18 +92,4 @@ public class UserService : IUserService
         await _userRepository.SaveChangesAsync();
         return true;
     }
-
-    public async Task<string?> LoginAsync(string email, string password)
-    {
-        var result = await _userRepository.GetByEmailAsync(NormalizeEmail(email));
-        if (result == null || !BCrypt.Net.BCrypt.Verify(password, result.PasswordHash))
-        {
-            return null;
-        }
-
-        return _tokenService.GenerateToken(result);
-    }
-
-    // Emails are stored in lowercase, so "A@x.com" and "a@x.com" are the same user
-    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

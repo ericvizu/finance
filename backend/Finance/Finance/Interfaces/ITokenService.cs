@@ -4,5 +4,10 @@ namespace Finance.Interfaces;
 
 public interface ITokenService
 {
-    string GenerateToken(User user);
+    // Short-lived JWT sent in the Authorization header
+    (string Token, DateTime ExpiresAt) GenerateAccessToken(User user);
+
+    // Random opaque value; only its hash is stored
+    string GenerateRefreshToken();
+    string HashToken(string token);
 }
