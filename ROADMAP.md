@@ -294,10 +294,12 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: `GET /api/Summary/people?year=2026&month=12` → cada conta do tipo Pessoa (mesmo sem movimento, com zero): `paidForYou` (despesas na conta dela), `youPaid` (receitas), `balance` = `paidForYou − youPaid` (positivo = você manda esse pix; negativo = ela te deve) e as contagens; `total` soma os saldos. Só o mês, sem acumular meses anteriores. Usa as mesmas consultas do resumo mensal; a compra mista conta uma vez por item em `paidForYouCount`.
 
 ### F12. `feat/front-month`
-- [ ] `feat: month page with indicators`
-- [ ] `feat: by account panel with details`
-- [ ] `feat: where it went panel with groups and subcategories`
-- [ ] `feat: people settlements indicator and panel`
+- [x] `feat: month page with indicators`
+- [x] `feat: by account panel with details`
+- [x] `feat: where it went panel with groups and subcategories`
+- [x] `feat: people settlements indicator and panel`
+
+> Feito: mês na URL (`/?month=2026-12`, sem ele o mês atual), setas e "Mês atual". Indicadores Entrou, Saiu (com o que foi abatido de pessoas), Sobra com o anel de quanto já saiu, e Acertos com pessoas (a enviar / a receber). À esquerda os 15 lançamentos mais recentes do mês (as três visualizações; clicar abre a tela de Lançamentos com ele no painel de edição); à direita o lançamento rápido (atalho N, igual à tela de Lançamentos), Por conta (cada conta abre nas categorias do mês, compra mista pelos itens; pessoas com o que pagaram e o que você pagou, o total e "Copiar resumo" para o WhatsApp) e Para onde foi (grupos com % e barra, abrindo nas subcategorias, que levam aos lançamentos filtrados). "Registrar pix" fica para 21/30.
 
 ### F13. → item 19 (`feat/yearly-summary`) **(backend)**
 
