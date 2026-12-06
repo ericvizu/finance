@@ -1,0 +1,50 @@
+meta {
+  name: Get People Balance
+  type: http
+  seq: 4
+  tags: [
+    Summary
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/people?year=2030&month=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2030
+  month: 3
+}
+
+docs {
+  Uses the month "Get Monthly Summary" created: in the Person account, an expense of 25 (she paid for you)
+  and an income of 15 (you paid for her), so you send her 10.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("balance is what she paid for you minus what you paid for her", function () {
+    const person = res.body.people.find(p => p.accountId === bru.getGlobalEnvVar("idSummaryPerson"));
+    expect(person.paidForYou).to.equal(25);
+    expect(person.paidForYouCount).to.equal(1);
+    expect(person.youPaid).to.equal(15);
+    expect(person.youPaidCount).to.equal(1);
+    expect(person.balance).to.equal(10);
+  });
+
+  test("only Person accounts", function () {
+    expect(res.body.people.some(p => p.accountId === bru.getGlobalEnvVar("idAccount"))).to.equal(false);
+  });
+
+  test("total is the sum of the balances", function () {
+    const sum = res.body.people.reduce((total, p) => total + p.balance, 0);
+    expect(res.body.total).to.equal(sum);
+    expect(res.body.year).to.equal(2030);
+    expect(res.body.month).to.equal(3);
+  });
+}
