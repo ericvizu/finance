@@ -4,6 +4,8 @@ import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { Select } from "../../components/ui/Select";
+import { ComboBox } from "../../components/ui/ComboBox";
+import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES } from "./sampleData";
 import styles from "./UiKitPage.module.css";
 
 // Vitrine dos componentes do kit (só em desenvolvimento): cada peça com seus estados, para testar no navegador
@@ -13,6 +15,7 @@ export default function UiKitPage() {
       <PageHeader section="Desenvolvimento" title="Kit de componentes" />
       <ButtonsDemo />
       <FieldsDemo />
+      <ComboBoxDemo />
     </>
   );
 }
@@ -119,6 +122,32 @@ function FieldsDemo() {
           <TextField label="Erro" defaultValue="x" errorMessage="Nome muito curto." />
         </FormGrid>
       </div>
+    </Section>
+  );
+}
+
+function ComboBoxDemo() {
+  const [category, setCategory] = useState<string | null>(null);
+  const [account, setAccount] = useState<string | null>("picpay");
+  const [created, setCreated] = useState<string | null>(null);
+
+  return (
+    <Section title="Combobox (nome, grupo e apelido)">
+      <div className={styles.columns}>
+        <ComboBox
+          label="Categoria"
+          options={SAMPLE_CATEGORIES}
+          value={category}
+          onChange={setCategory}
+          placeholder="Buscar ou criar…"
+          onCreate={(text) => setCreated(text)}
+          description='Tente "pdq", "comida", "pao" ou "queijinho".'
+        />
+        <ComboBox label="Conta" options={SAMPLE_ACCOUNTS} value={account} onChange={setAccount} />
+      </div>
+      <Value>
+        categoria: {JSON.stringify(category)} · conta: {JSON.stringify(account)} · criar: {JSON.stringify(created)}
+      </Value>
     </Section>
   );
 }
