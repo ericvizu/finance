@@ -8,6 +8,8 @@ import CategoriesPage from "../features/categories/CategoriesPage";
 import PeoplePage from "../features/people/PeoplePage";
 import SalaryPage from "../features/salary/SalaryPage";
 import NotFoundPage from "../features/not-found/NotFoundPage";
+import LoginPage from "../features/auth/LoginPage";
+import RegisterPage from "../features/auth/RegisterPage";
 
 // Rotas em inglês (código); textos da interface em português
 export const router = createBrowserRouter([
@@ -24,5 +26,7 @@ export const router = createBrowserRouter([
       { path: "salary", element: <SalaryPage /> },
     ],
   },
+  { path: "login", element: <LoginPage /> },
+  { path: "register", element: <RegisterPage /> },
   { path: "*", element: <NotFoundPage /> },
 ]);
