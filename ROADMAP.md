@@ -319,11 +319,13 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: mês na URL (`/people?month=2026-11`, igual à tela do Mês), setas e "Mês atual". Tabela Acertos com cada pessoa: quanto pagou por você, quanto você pagou, o pendente (enviar / receber / acertado) e quantos itens no mês. No painel: criar, renomear e excluir a pessoa (é uma conta do tipo Pessoa; com lançamentos não exclui) e o mês dela linha a linha, com os itens da compra mista, o total a enviar ou a receber, "Copiar resumo" (agora com os itens) e o link para os lançamentos. O mesmo extrato passou a ser usado no Por conta da tela do Mês. Renomear ou excluir conta também atualiza os resumos. Chave pix, "Registrar pix" e acertos anteriores ficam para 21/30 (não têm backend).
 
 ### F16. `feat/google-login` **(backend)**
-- [ ] `feat: google token validation service`
-- [ ] `feat: google login endpoint creates or finds the user`
-- [ ] `feat: bruno files for google login implemented`
+- [x] `feat: google token validation service`
+- [x] `feat: google login endpoint creates or finds the user`
+- [x] `feat: bruno files for google login implemented`
 
 > O front recebe o token do Google, a API valida e devolve os nossos tokens (access + refresh). Passo manual: criar o "OAuth Client ID" no Google Cloud Console. Login por e-mail/senha continua (Bruno e testes).
+
+> Feito: `POST /api/User/google` com `{ "idToken": "..." }` → mesma resposta do login (access token no corpo, refresh token no cookie). O token é validado com o pacote `Google.Apis.Auth` (assinatura do Google, emissor, validade e audiência = nosso Client ID); só vale e-mail verificado. O usuário é achado pelo e-mail (quem se cadastrou com senha também entra pelo Google) ou criado no primeiro acesso, com o nome do Google e uma senha aleatória (login por senha não funciona para ele). Token inválido → 401; sem `Google:ClientId` configurado → 503 explicando o que falta. Configuração: `Google:ClientId` (user-secrets) ou `GOOGLE_CLIENT_ID` no `.env` do Docker; não é segredo. Nenhuma migration. Falta o passo manual: criar o OAuth Client ID (aplicativo da Web, origens `http://localhost:5173` e `http://localhost:3000`) e configurar o valor.
 
 ### F17. `feat/front-google-login`
 - [ ] `feat: sign in with google button`
