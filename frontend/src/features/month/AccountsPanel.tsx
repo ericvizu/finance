@@ -9,6 +9,7 @@ import { accountTypeLabel } from "../accounts/accountsApi";
 import type { CategoryLookup } from "../transactions/categoryLookup";
 import { useExpenseItems, useTransactions } from "../transactions/transactionsApi";
 import type { AccountSummary } from "./summaryApi";
+import pageStyles from "./MonthPage.module.css";
 import styles from "./AccountsPanel.module.css";
 
 interface AccountsPanelProps {
@@ -37,7 +38,7 @@ export function AccountsPanel({ accounts, from, to, categories, children }: Acco
       title="Por conta"
       subtitle="clique para detalhar"
       actions={
-        <Link to="/accounts" className={styles.navlink}>
+        <Link to="/accounts" className={pageStyles.navlink}>
           Ver contas <ArrowRight size={14} aria-hidden />
         </Link>
       }
