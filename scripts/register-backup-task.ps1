@@ -1,7 +1,7 @@
 ﻿<#
 Agenda o backup-db.ps1 no Agendador de Tarefas do Windows: roda de hora em hora, em segundo plano,
 e o próprio script só faz backup uma vez por semana (quando acha o Docker ligado).
-Rodar uma vez, no PowerShell, depois de configurar o rclone:
+Rodar uma vez, no PowerShell, depois de clonar o repositório de backups e testar o backup-db.ps1 -Force:
   .\scripts\register-backup-task.ps1
 Para remover:  Unregister-ScheduledTask -TaskName "Finance backup" -Confirm:$false
 #>
@@ -12,5 +12,5 @@ $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -Repetiti
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskName "Finance backup" -Action $action -Trigger $trigger -Settings $settings `
-    -Description "Backup semanal do banco do Finance (Docker) para a nuvem com rclone" -Force | Out-Null
+    -Description "Backup semanal do banco do Finance (Docker) num repositório git privado" -Force | Out-Null
 Write-Host "Tarefa 'Finance backup' agendada (de hora em hora; backup de verdade a cada 7 dias)."

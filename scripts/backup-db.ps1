@@ -1,18 +1,19 @@
 ﻿<#
-Backup do banco do Finance (container do Docker) com envio para a nuvem via rclone.
+Backup do banco do Finance (container do Docker) num repositório git privado (ex.: GitHub).
 
-- Gera um dump do Postgres (pg_dump, formato custom) em $LocalDir, com a data no nome
-- Envia para $Remote (ex.: "gdrive:FinanceBackups") com rclone
+- Gera um dump do Postgres (pg_dump, formato custom, já comprimido) dentro de $RepoDir, com a data no nome
+- Faz commit e push: o histórico do repositório guarda todos os backups
 - Só faz backup se o último tiver mais de $EveryDays dias: pode ser agendado de hora em hora,
   e roda de verdade uma vez por semana, na primeira vez que achar o Docker ligado
 - Docker desligado = não faz nada (tenta de novo na próxima execução)
-- Guarda os $KeepLocal dumps mais recentes no PC; na nuvem apaga os com mais de $KeepRemoteDays dias
-- Registro de tudo em $LocalDir\backup.log
+- Registro em $RepoDir\backup.log (fora do git)
+
+Antes de usar: crie um repositório PRIVADO no GitHub (ex.: finance-backups) e clone na pasta $RepoDir.
 
 Uso:
-  .\scripts\backup-db.ps1              # respeita o intervalo
-  .\scripts\backup-db.ps1 -Force       # faz agora
-  .\scripts\backup-db.ps1 -Force -NoUpload   # só o dump local (teste)
+  .\scripts\backup-db.ps1                    # respeita o intervalo
+  .\scripts\backup-db.ps1 -Force             # faz agora
+  .\scripts\backup-db.ps1 -Force -NoUpload   # só gera o dump (sem commit/push)
 
 Restaurar um dump (apaga o que está no banco e põe o conteúdo do arquivo):
   docker cp .\finance-AAAA-MM-DD_HHmm.dump finance-db-1:/tmp/restore.dump
@@ -20,23 +21,31 @@ Restaurar um dump (apaga o que está no banco e põe o conteúdo do arquivo):
 #>
 param(
     [string]$Container = "finance-db-1",
-    [string]$LocalDir = (Join-Path $env:USERPROFILE "FinanceBackups"),
-    [string]$Remote = "gdrive:FinanceBackups",
+    # Padrão: pasta "finance-backups" ao lado do projeto (C:\dev\projects\finance-backups)
+    [string]$RepoDir = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) "finance-backups"),
     [int]$EveryDays = 7,
-    [int]$KeepLocal = 8,
-    [int]$KeepRemoteDays = 365,
     [switch]$Force,
     [switch]$NoUpload
 )
 
-New-Item -ItemType Directory -Force -Path $LocalDir | Out-Null
-$log = Join-Path $LocalDir "backup.log"
+if (-not (Test-Path (Join-Path $RepoDir ".git"))) {
+    Write-Host "A pasta $RepoDir não é um repositório git. Clone nela o seu repositório privado de backups."
+    exit 1
+}
+
+$log = Join-Path $RepoDir "backup.log"
 function Write-Log([string]$message) {
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message" | Add-Content -Path $log -Encoding utf8
 }
 
+# O log fica só na máquina
+$gitignore = Join-Path $RepoDir ".gitignore"
+if (-not (Test-Path $gitignore) -or -not (Select-String -Path $gitignore -Pattern "^backup\.log$" -Quiet)) {
+    Add-Content -Path $gitignore -Value "backup.log" -Encoding ascii
+}
+
 # Ainda dentro do intervalo: nada a fazer
-$last = Get-ChildItem -Path $LocalDir -Filter "finance-*.dump" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$last = Get-ChildItem -Path $RepoDir -Filter "finance-*.dump" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $Force -and $last -and $last.LastWriteTime -gt (Get-Date).AddDays(-$EveryDays)) {
     exit 0
 }
@@ -50,7 +59,7 @@ if ($LASTEXITCODE -ne 0 -or "$running".Trim() -ne "true") {
 
 # O dump é gerado dentro do container e copiado: passar binário pelo pipe do PowerShell corromperia o arquivo
 $name = "finance-$(Get-Date -Format 'yyyy-MM-dd_HHmm').dump"
-$file = Join-Path $LocalDir $name
+$file = Join-Path $RepoDir $name
 & docker exec $Container sh -c 'pg_dump -U $POSTGRES_USER -d $POSTGRES_DB -Fc -f /tmp/finance-backup.dump'
 if ($LASTEXITCODE -ne 0) { Write-Log "ERRO: pg_dump falhou"; exit 1 }
 & docker cp "$($Container):/tmp/finance-backup.dump" $file | Out-Null
@@ -63,26 +72,19 @@ if ($copied -ne 0 -or -not (Test-Path $file) -or (Get-Item $file).Length -lt 102
 $sizeKb = [math]::Round((Get-Item $file).Length / 1KB)
 Write-Log "dump ok: $name ($sizeKb KB)"
 
-# Só os mais recentes ficam no PC
-Get-ChildItem -Path $LocalDir -Filter "finance-*.dump" | Sort-Object LastWriteTime -Descending |
-    Select-Object -Skip $KeepLocal | Remove-Item -Force
-
 if ($NoUpload) {
-    Write-Host "Dump local: $file ($sizeKb KB). Envio pulado (-NoUpload)."
+    Write-Host "Dump: $file ($sizeKb KB). Commit/push pulados (-NoUpload)."
     exit 0
 }
 
-$rclone = Get-Command rclone -ErrorAction SilentlyContinue
-if (-not $rclone) {
-    Write-Log "ERRO: rclone não encontrado no PATH; o dump ficou só no PC"
-    exit 1
-}
-
-& rclone copy $file $Remote
+& git -C $RepoDir add -- $name .gitignore
+& git -C $RepoDir commit -q -m "backup $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+if ($LASTEXITCODE -ne 0) { Write-Log "ERRO: git commit falhou; o dump ficou só no PC"; exit 1 }
+& git -C $RepoDir push -q origin HEAD 2>$null
 if ($LASTEXITCODE -ne 0) {
-    Write-Log "ERRO: envio para $Remote falhou; o dump ficou só no PC"
+    # O commit fica guardado: o próximo push (manual ou da próxima semana) leva os dois
+    Write-Log "ERRO: git push falhou (sem internet ou sem login no GitHub?); o commit ficou local"
     exit 1
 }
-& rclone delete $Remote --min-age "$($KeepRemoteDays)d" --include "finance-*.dump"
-Write-Log "enviado para $Remote"
-Write-Host "Backup ok: $name ($sizeKb KB) enviado para $Remote"
+Write-Log "enviado (git push)"
+Write-Host "Backup ok: $name ($sizeKb KB) enviado para o repositório de backups"
