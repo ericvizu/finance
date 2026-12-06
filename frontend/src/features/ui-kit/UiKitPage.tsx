@@ -8,6 +8,7 @@ import { ComboBox } from "../../components/ui/ComboBox";
 import { DateField } from "../../components/ui/DateField";
 import { MoneyField } from "../../components/ui/MoneyField";
 import { SAMPLE_ACCOUNTS, SAMPLE_CATEGORIES } from "./sampleData";
+import { TableDemo } from "./TableDemo";
 import styles from "./UiKitPage.module.css";
 
 // Vitrine dos componentes do kit (só em desenvolvimento): cada peça com seus estados, para testar no navegador
@@ -20,6 +21,7 @@ export default function UiKitPage() {
       <ComboBoxDemo />
       <DateDemo />
       <MoneyDemo />
+      <TableDemo />
     </>
   );
 }
