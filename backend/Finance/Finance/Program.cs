@@ -131,6 +131,8 @@ public class Program
 
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
         builder.Services.AddScoped<ITransactionService, TransactionService>();
+
+        builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
         // Builds the application
         var app = builder.Build();

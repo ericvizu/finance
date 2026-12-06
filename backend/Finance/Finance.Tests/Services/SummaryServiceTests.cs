@@ -1,0 +1,130 @@
+using Finance.DTOs.Summary;
+using Finance.Entities;
+using Finance.Enums;
+using Finance.Interfaces;
+using Finance.Services;
+using NSubstitute;
+
+namespace Finance.Tests.Services;
+
+public class SummaryServiceTests
+{
+    private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
+    private readonly IIncomeRepository _incomeRepository = Substitute.For<IIncomeRepository>();
+    private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
+    private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly SummaryService _service;
+    private readonly Guid _userId = Guid.NewGuid();
+
+    private readonly Account _nubank = new() { Id = Guid.NewGuid(), Name = "Nubank", Type = AccountType.CreditCard };
+    private readonly Account _picpay = new() { Id = Guid.NewGuid(), Name = "Picpay", Type = AccountType.Bank };
+    private readonly Account _mae = new() { Id = Guid.NewGuid(), Name = "Mãe", Type = AccountType.Person };
+    private readonly Category _comida = new() { Id = Guid.NewGuid(), Name = "Comida", Type = CategoryType.Expense };
+    private readonly Category _mercado;
+    private readonly Category _salario = new() { Id = Guid.NewGuid(), Name = "Salário", Type = CategoryType.Income };
+
+    public SummaryServiceTests()
+    {
+        _mercado = new Category { Id = Guid.NewGuid(), Name = "Mercado", Type = CategoryType.Expense, ParentId = _comida.Id };
+        _accountRepository.GetAllByUserIdAsync(_userId).Returns([_nubank, _picpay, _mae]);
+        _categoryRepository.GetAllByUserIdAsync(_userId).Returns([_comida, _mercado, _salario]);
+        _service = new SummaryService(_expenseRepository, _incomeRepository, _accountRepository, _categoryRepository);
+    }
+
+    private void Totals(IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes)
+    {
+        _expenseRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(expenses);
+        _incomeRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(incomes);
+    }
+
+    [Theory]
+    [InlineData(2026, 12, "2026-12-01", "2026-12-31")]
+    [InlineData(2028, 2, "2028-02-01", "2028-02-29")]
+    public async Task GetMonthlyAsync_AsksForTheWholeMonth(int year, int month, string from, string to)
+    {
+        Totals([], []);
+
+        await _service.GetMonthlyAsync(_userId, year, month);
+
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, DateOnly.Parse(from), DateOnly.Parse(to));
+        await _incomeRepository.Received(1).GetTotalsAsync(_userId, DateOnly.Parse(from), DateOnly.Parse(to));
+    }
+
+    [Theory]
+    [InlineData(2026, 0)]
+    [InlineData(2026, 13)]
+    [InlineData(1999, 5)]
+    public async Task GetMonthlyAsync_Throws_WhenTheMonthIsInvalid(int year, int month)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetMonthlyAsync(_userId, year, month));
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_ReturnsZeros_WhenTheMonthIsEmpty()
+    {
+        Totals([], []);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(0, result.TotalIncome);
+        Assert.Equal(0, result.TotalExpense);
+        Assert.Equal(0, result.Remaining);
+        Assert.Empty(result.Accounts);
+        Assert.Empty(result.ExpenseCategories);
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_IncomeInPersonAccountDeductsFromExpenses()
+    {
+        Totals(
+            [new(_nubank.Id, _mercado.Id, 100m, 3), new(_mae.Id, _mercado.Id, 40m, 1)],
+            [new(_picpay.Id, _salario.Id, 3000m, 1), new(_mae.Id, _salario.Id, 15m, 1)]);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(3000m, result.TotalIncome);
+        Assert.Equal(15m, result.PeopleDeduction);
+        Assert.Equal(125m, result.TotalExpense); // 100 + 40 - 15
+        Assert.Equal(2875m, result.Remaining);
+        var salario = Assert.Single(result.IncomeCategories);
+        Assert.Equal(3000m, salario.Total); // the income in Mãe's account is not income
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_TotalsByAccount_TheOnesThatSpentMostFirst()
+    {
+        Totals(
+            [new(_picpay.Id, _mercado.Id, 30m, 2), new(_nubank.Id, _mercado.Id, 50m, 1), new(_nubank.Id, null, 20m, 1)],
+            [new(_picpay.Id, _salario.Id, 3000m, 1)]);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(["Nubank", "Picpay"], result.Accounts.Select(a => a.Name));
+        Assert.Equal(70m, result.Accounts[0].Expense);
+        Assert.Equal(AccountType.CreditCard, result.Accounts[0].Type);
+        Assert.Equal(3000m, result.Accounts[1].Income);
+        Assert.Equal(30m, result.Accounts[1].Expense);
+        Assert.DoesNotContain(result.Accounts, a => a.AccountId == _mae.Id); // no movement this month
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_JoinsTheSameCategoryFromDifferentAccounts()
+    {
+        Totals(
+            [new(_nubank.Id, _mercado.Id, 50m, 2), new(_picpay.Id, _mercado.Id, 25.5m, 1), new(_picpay.Id, null, 80m, 1)],
+            []);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(2, result.ExpenseCategories.Count);
+        var withoutCategory = result.ExpenseCategories[0];
+        Assert.Null(withoutCategory.CategoryId);
+        Assert.Null(withoutCategory.Name);
+        Assert.Equal(80m, withoutCategory.Total);
+        var mercado = result.ExpenseCategories[1];
+        Assert.Equal("Mercado", mercado.Name);
+        Assert.Equal(_comida.Id, mercado.ParentId);
+        Assert.Equal(75.5m, mercado.Total);
+        Assert.Equal(3, mercado.Count);
+    }
+}
