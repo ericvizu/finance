@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Account> Accounts { get; set; }
     public DbSet<Salary> Salaries { get; set; }
     public DbSet<Expense> Expenses { get; set; }
+    public DbSet<ExpenseItem> ExpenseItems { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<CategoryAlias> CategoryAliases { get; set; }
     public DbSet<Income> Incomes { get; set; }
@@ -169,6 +170,32 @@ public class AppDbContext : DbContext
             entity.HasOne(e => e.Category)
                 .WithMany()
                 .HasForeignKey(e => e.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<ExpenseItem>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(i => i.Amount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            entity.Property(i => i.Description)
+                .HasMaxLength(255);
+
+            // The items belong to the expense: deleting it (or taking an item out of the list) removes them
+            entity.HasOne(i => i.Expense)
+                .WithMany(e => e.Items)
+                .HasForeignKey(i => i.ExpenseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Deleting a category keeps the item and its amount, just without category (as on expenses)
+            entity.HasOne(i => i.Category)
+                .WithMany()
+                .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<Category>(entity =>

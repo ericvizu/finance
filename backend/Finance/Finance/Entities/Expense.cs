@@ -19,4 +19,7 @@ public class Expense
     
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+
+    // Optional split by category (mixed purchase); empty for a regular expense
+    public ICollection<ExpenseItem> Items { get; set; } = new List<ExpenseItem>();
 }
