@@ -1,0 +1,99 @@
+import { NavLink } from "react-router";
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  House,
+  List,
+  Monitor,
+  Moon,
+  Sun,
+  Tag,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { ACCENTS, useTheme, type ThemePreference } from "../../theme/theme";
+import styles from "./Sidebar.module.css";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const main: NavItem[] = [
+  { to: "/", label: "Mês", icon: House },
+  { to: "/transactions", label: "Lançamentos", icon: List },
+  { to: "/year", label: "Ano", icon: CalendarDays },
+];
+const registers: NavItem[] = [
+  { to: "/accounts", label: "Contas", icon: Wallet },
+  { to: "/categories", label: "Categorias", icon: Tag },
+  { to: "/people", label: "Pessoas", icon: Users },
+  { to: "/salary", label: "Salário", icon: BriefcaseBusiness },
+];
+
+const themeCycle: Record<ThemePreference, { next: ThemePreference; icon: LucideIcon; label: string }> = {
+  system: { next: "light", icon: Monitor, label: "Tema do sistema" },
+  light: { next: "dark", icon: Sun, label: "Tema claro" },
+  dark: { next: "system", icon: Moon, label: "Tema escuro" },
+};
+
+function Item({ to, label, icon: Icon }: NavItem) {
+  return (
+    <NavLink to={to} end={to === "/"} className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}>
+      <Icon size={16} aria-hidden />
+      {label}
+    </NavLink>
+  );
+}
+
+export function Sidebar() {
+  const { theme, setTheme, accent, setAccent } = useTheme();
+  const ThemeIcon = themeCycle[theme].icon;
+
+  return (
+    <aside className={styles.sidebar}>
+      <div className={styles.brand}>
+        <span className={styles.mark}>F</span>finance
+      </div>
+
+      <nav className={styles.nav} aria-label="Principal">
+        {main.map((item) => (
+          <Item key={item.to} {...item} />
+        ))}
+        <div className={styles.label}>Cadastros</div>
+        {registers.map((item) => (
+          <Item key={item.to} {...item} />
+        ))}
+      </nav>
+
+      <div className={styles.footer}>
+        <div className={styles.prefs}>
+          <button
+            className={styles.iconButton}
+            onClick={() => setTheme(themeCycle[theme].next)}
+            title={`${themeCycle[theme].label} — clique para trocar`}
+            aria-label={themeCycle[theme].label}
+          >
+            <ThemeIcon size={16} />
+          </button>
+          <div className={styles.accents} role="radiogroup" aria-label="Cor de destaque">
+            {ACCENTS.map((a) => (
+              <button
+                key={a.value}
+                role="radio"
+                aria-checked={accent === a.value}
+                aria-label={a.label}
+                title={a.label}
+                className={styles.swatch}
+                data-accent={a.value}
+                onClick={() => setAccent(a.value)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

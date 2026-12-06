@@ -1,0 +1,15 @@
+.box {
+  display: grid;
+  gap: 4px;
+  padding: 32px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.step {
+  font-size: 13px;
+  color: var(--faint);
+}
