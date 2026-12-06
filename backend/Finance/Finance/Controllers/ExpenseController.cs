@@ -19,7 +19,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateExpenseRequest request)
+    public async Task<ActionResult<ExpenseResponse>> Create([FromBody] CreateExpenseRequest request)
     {
         // Invalid account or category -> 400 via GlobalExceptionHandler
         var userId = GetUserId();
@@ -31,7 +31,7 @@ public class ExpenseController : BaseApiController
     // Optional filters: ?from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...
     // Pagination: &page=1&pageSize=20 (max 100)
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] TransactionFilter filter, [FromQuery] PaginationQuery pagination)
+    public async Task<ActionResult<PagedResponse<ExpenseResponse>>> GetAll([FromQuery] TransactionFilter filter, [FromQuery] PaginationQuery pagination)
     {
         var userId = GetUserId();
         var result = await _expenseService.GetAllByUserIdAsync(userId, filter, pagination);
@@ -39,7 +39,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById([FromRoute] Guid id)
+    public async Task<ActionResult<ExpenseResponse>> GetById([FromRoute] Guid id)
     {
         var userId = GetUserId();
         var result = await _expenseService.GetByIdAsync(id, userId);
@@ -52,7 +52,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpGet("account/{accountId:guid}")]
-    public async Task<IActionResult> GetAllByAccount([FromRoute] Guid accountId)
+    public async Task<ActionResult<IEnumerable<ExpenseResponse>>> GetAllByAccount([FromRoute] Guid accountId)
     {
         var userId = GetUserId();
         var result = await _expenseService.GetAllByAccountAsync(accountId, userId);
@@ -60,7 +60,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateExpenseRequest request)
+    public async Task<ActionResult<ExpenseResponse>> Update([FromRoute] Guid id, [FromBody] UpdateExpenseRequest request)
     {
         // Not found -> 404 and invalid account -> 400, both via GlobalExceptionHandler
         var userId = GetUserId();
@@ -70,7 +70,7 @@ public class ExpenseController : BaseApiController
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete([FromRoute] Guid id)
+    public async Task<ActionResult> Delete([FromRoute] Guid id)
     {
         var userId = GetUserId();
         var success = await _expenseService.DeleteByIdAsync(id, userId);
