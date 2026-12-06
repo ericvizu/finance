@@ -81,7 +81,7 @@ public class ExpenseServiceTests
 
         Assert.Equal(75.5m, result.Amount);
         Assert.Equal("Farmácia", expense.Description);
-        Assert.Equal(new DateOnly(2026, 7, 10), expense.DateSpent);
+        Assert.Equal(new DateOnly(2026, 7, 10), expense.Date);
         Assert.NotNull(expense.UpdatedAt);
         // Same account: no need to check ownership again
         await _accountRepository.DidNotReceive().GetByIdAsync(_account.Id, _userId);
@@ -104,7 +104,7 @@ public class ExpenseServiceTests
         var expense = new Expense
         {
             Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id,
-            Amount = 20m, DateSpent = new DateOnly(2026, 6, 1), Description = "Mercado"
+            Amount = 20m, Date = new DateOnly(2026, 6, 1), Description = "Mercado"
         };
         _expenseRepository.GetByIdAsync(expense.Id, _userId).Returns(expense);
         return expense;

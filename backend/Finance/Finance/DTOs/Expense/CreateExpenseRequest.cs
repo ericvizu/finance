@@ -11,7 +11,7 @@ public record CreateExpenseRequest(
     decimal? Amount,
 
     [Required(ErrorMessage = "The date of the expense is mandatory.")]
-    DateOnly? DateSpent,
+    DateOnly? Date,
 
     [StringLength(255, ErrorMessage = "Description cannot exceed 255 characters.")]
     string Description

@@ -34,7 +34,7 @@ public class ExpenseService : IExpenseService
             UserId = userId,
             AccountId = request.AccountId!.Value,
             Amount = request.Amount!.Value,
-            DateSpent = request.DateSpent!.Value,
+            Date = request.Date!.Value,
             Description = request.Description,
         };
         
@@ -79,7 +79,7 @@ public class ExpenseService : IExpenseService
         
         expense.AccountId = request.AccountId!.Value;
         expense.Amount = request.Amount!.Value;
-        expense.DateSpent = request.DateSpent!.Value;
+        expense.Date = request.Date!.Value;
         expense.Description = request.Description;
         expense.UpdatedAt = DateTime.UtcNow;
         
@@ -106,7 +106,7 @@ public class ExpenseService : IExpenseService
             expense.AccountId,
             expense.Amount,
             expense.Description,
-            expense.DateSpent,
+            expense.Date,
             expense.CreatedAt
         );
     }

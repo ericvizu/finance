@@ -24,7 +24,7 @@ public class ExpenseRepository : IExpenseRepository
         return await _context.Expenses
             .AsNoTracking() 
             .Where(e => e.UserId == userId)
-            .OrderByDescending(e => e.DateSpent)
+            .OrderByDescending(e => e.Date)
             .ToListAsync();
     }
 
@@ -33,7 +33,7 @@ public class ExpenseRepository : IExpenseRepository
         return await _context.Expenses
             .AsNoTracking()
             .Where(e => e.UserId == userId && e.AccountId == accountId)
-            .OrderByDescending(e => e.DateSpent)
+            .OrderByDescending(e => e.Date)
             .ToListAsync();
     }
 

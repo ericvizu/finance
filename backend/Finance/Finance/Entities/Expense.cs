@@ -11,7 +11,7 @@ public class Expense
     public Account Account { get; set; } = null!;
     
     public decimal Amount { get; set; }
-    public DateOnly DateSpent { get; set; }
+    public DateOnly Date { get; set; }
     public string Description { get; set; } = string.Empty;
     
     public DateTime CreatedAt { get; set; }

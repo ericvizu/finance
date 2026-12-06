@@ -133,7 +133,7 @@ public class AppDbContext : DbContext
                 .IsRequired();
 
             // Date spent configuration (Only date, without time)
-            entity.Property(e => e.DateSpent)
+            entity.Property(e => e.Date)
                 .IsRequired();
 
             // CreatedAt configurations, auto set to now

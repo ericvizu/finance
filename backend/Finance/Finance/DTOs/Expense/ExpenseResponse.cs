@@ -5,6 +5,6 @@ public record ExpenseResponse(
     Guid AccountId,
     decimal Amount,
     string Description,
-    DateOnly DateSpent,
+    DateOnly Date,
     DateTime CreatedAt
 );
