@@ -19,6 +19,26 @@
       timeout: 3s
       retries: 10
 
+  # API em container — só no modo "tudo em um": docker compose --profile full up -d --build
+  # Secrets vêm do .env (no container não existe user-secrets); o banco é atualizado ao subir
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: Finance/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      JwtSettings__Secret: ${JWT_SECRET:?JWT_SECRET not set, see .env.example}
+      Cors__AllowedOrigins__0: http://localhost:3000
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "5000:8080"
+
   # Opcional
   # Pode ser substituído por DBeaver e afins
   adminer:
