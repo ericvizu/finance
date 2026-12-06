@@ -1,5 +1,6 @@
 using Finance.DTOs.Account;
 using Finance.Entities;
+using Finance.Enums;
 using Finance.Exceptions;
 using Finance.Interfaces;
 using Finance.Services;
@@ -58,6 +59,50 @@ public class AccountServiceTests
 
         Assert.NotNull(result);
         Assert.Equal(-150.75m, result.InitialBalance);
+    }
+
+    [Fact]
+    public async Task CreateAsync_UsesBankType_WhenNotInformed()
+    {
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(AccountType.Bank, result.Type);
+    }
+
+    [Fact]
+    public async Task CreateAsync_KeepsInformedType()
+    {
+        var result = await _service.CreateAsync(new CreateAccountRequest("Nubank Card", Type: AccountType.CreditCard), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(AccountType.CreditCard, result.Type);
+        _repository.Received(1).Add(Arg.Is<Account>(a => a.Type == AccountType.CreditCard));
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_KeepsType_WhenNotInformed()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Wallet", Type = AccountType.Cash };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Wallet"), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(AccountType.Cash, result.Type);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ChangesType_WhenInformed()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "John", Type = AccountType.Bank };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("John", Type: AccountType.Person), _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(AccountType.Person, result.Type);
+        Assert.Equal(AccountType.Person, account.Type);
     }
 
     [Fact]

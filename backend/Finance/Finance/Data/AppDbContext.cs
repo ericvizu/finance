@@ -69,6 +69,12 @@ public class AppDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(100);
 
+            // Type stored as text ("Bank", "CreditCard"...), like CategoryType
+            entity.Property(a => a.Type)
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasConversion<string>();
+
             // Monetary value (Precision is mandatory for PostgreSQL to avoid truncation)
             entity.Property(a => a.InitialBalance)
                 .HasPrecision(18, 2)

@@ -1,5 +1,6 @@
 ﻿using Finance.DTOs.Account;
 using Finance.Entities;
+using Finance.Enums;
 using Finance.Exceptions;
 using Finance.Interfaces;
 
@@ -26,6 +27,7 @@ public class AccountService : IAccountService
         {
             UserId = userId,
             Name = request.Name,
+            Type = request.Type ?? AccountType.Bank,
             InitialBalance = request.InitialBalance ?? 0m
         };
 
@@ -65,6 +67,10 @@ public class AccountService : IAccountService
         if (request.InitialBalance.HasValue)
         {
             account.InitialBalance = request.InitialBalance.Value;
+        }
+        if (request.Type.HasValue)
+        {
+            account.Type = request.Type.Value;
         }
         account.UpdatedAt = DateTime.UtcNow;
 
@@ -112,6 +118,6 @@ public class AccountService : IAccountService
 
     private static AccountResponse MapToResponse(Account account)
     {
-        return new AccountResponse(account.Id, account.Name, account.InitialBalance, account.CreatedAt);
+        return new AccountResponse(account.Id, account.Name, account.Type, account.InitialBalance, account.CreatedAt);
     }
 }

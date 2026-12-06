@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Finance.Enums;
 
 namespace Finance.DTOs.Account;
 
@@ -8,5 +9,9 @@ public record CreateAccountRequest(
     string Name,
 
     // Optional: balance the account already had when added to the app (defaults to 0, can be negative)
-    decimal? InitialBalance = null
+    decimal? InitialBalance = null,
+
+    // Optional, sent as text: "Bank" (default), "CreditCard", "Cash" or "Person"
+    [EnumDataType(typeof(AccountType), ErrorMessage = "Invalid account type.")]
+    AccountType? Type = null
 );
