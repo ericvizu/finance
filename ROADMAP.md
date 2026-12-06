@@ -328,7 +328,9 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito: `POST /api/User/google` com `{ "idToken": "..." }` → mesma resposta do login (access token no corpo, refresh token no cookie). O token é validado com o pacote `Google.Apis.Auth` (assinatura do Google, emissor, validade e audiência = nosso Client ID); só vale e-mail verificado. O usuário é achado pelo e-mail (quem se cadastrou com senha também entra pelo Google) ou criado no primeiro acesso, com o nome do Google e uma senha aleatória (login por senha não funciona para ele). Token inválido → 401; sem `Google:ClientId` configurado → 503 explicando o que falta. Configuração: `Google:ClientId` (user-secrets) ou `GOOGLE_CLIENT_ID` no `.env` do Docker; não é segredo. Nenhuma migration. Falta o passo manual: criar o OAuth Client ID (aplicativo da Web, origens `http://localhost:5173` e `http://localhost:3000`) e configurar o valor.
 
 ### F17. `feat/front-google-login`
-- [ ] `feat: sign in with google button`
+- [x] `feat: sign in with google button`
+
+> Feito: botão oficial do Google (Google Identity Services) nas telas Entrar e Criar conta, embaixo do formulário, no tema claro ou escuro. O ID token vai para `POST /api/User/google` e a sessão segue igual ao login por senha; erros 401, 503 e API fora do ar com mensagem própria. Sem `VITE_GOOGLE_CLIENT_ID` o botão não aparece. Configuração: `frontend/.env.development.local` (fora do git) no Vite; no Docker o `web` recebe no build o mesmo `GOOGLE_CLIENT_ID` do `.env`. Testado com uma conta Google real em `localhost:3000`: usuário criado no primeiro acesso com o nome do Google.
 
 > **Caixa de entrada:** a tela vem com a Fase 4 (canais de entrada); até lá o item do menu fica oculto.
 
