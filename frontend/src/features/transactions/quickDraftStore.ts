@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { todayIso } from "../../lib/date";
+import type { ItemDraft } from "./itemsDraft";
 import type { TransactionType } from "./transactionsApi";
 
 // Rascunho do lançamento rápido, fora da tela: ir criar uma conta ou categoria (e voltar) não perde o que foi
@@ -16,6 +17,8 @@ export interface QuickDraft {
   accountId: string | null;
   date: string | null;
   description: string;
+  /** Compra mista: os itens (a categoria fica em cada um); null = lançamento comum */
+  items: ItemDraft[] | null;
 }
 
 export type DraftField = keyof QuickDraft;
@@ -37,6 +40,7 @@ export const emptyDraft = (): QuickDraft => ({
   accountId: localStorage.getItem(LAST_ACCOUNT_KEY),
   date: todayIso(),
   description: "",
+  items: null,
 });
 
 const initial = (): QuickState => ({ open: false, text: "", draft: emptyDraft(), touched: [], returnTo: null });

@@ -1,6 +1,8 @@
 // Erros da API: a resposta vem em ProblemDetails (title, detail, errors) com textos em inglês;
 // aqui eles viram mensagens em português para a tela.
 
+import { formatCents } from "../money";
+
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
@@ -56,7 +58,28 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   ],
   [/amount must be greater than zero\.$/, "O valor precisa ser maior que zero."],
   [/^Color must be a hex value/, "Cor inválida."],
+  [/^An expense split needs at least (\d+) items\.$/, (min) => `Uma compra mista precisa de pelo menos ${min} itens.`],
+  [/^An expense can have at most (\d+) items\.$/, (max) => `Uma compra mista pode ter no máximo ${max} itens.`],
+  [
+    /^An expense with items can.t have its own category/,
+    "Uma compra com itens não tem categoria própria: cada item tem a sua.",
+  ],
+  [
+    /^Items must add up to the expense amount \(([\d.,]+)\); they add up to ([\d.,]+)\.$/,
+    (total, sum) => `Os itens somam ${reais(sum)}, mas o total é ${reais(total)}.`,
+  ],
+  [/^Item category is mandatory\.$/, "Escolha a categoria de cada item."],
+  [/^Item amount is mandatory\.$/, "Informe o valor de cada item."],
+  [/^Item amount must be greater than zero\.$/, "O valor de cada item precisa ser maior que zero."],
+  [
+    /^Category must be of type (Expense|Income)\.$/,
+    (type) => `A categoria precisa ser de ${type === "Expense" ? "despesa" : "receita"}.`,
+  ],
+  [/description cannot exceed (\d+) characters\.$/i, (max) => `A descrição pode ter até ${max} caracteres.`],
 ];
+
+// "20.49" ou "20,49" (depende da cultura do servidor) → "R$ 20,49"
+const reais = (value: string) => formatCents(Math.round(Number(value.replace(",", ".")) * 100));
 
 function translate(message: string): string | null {
   for (const [pattern, text] of KNOWN) {

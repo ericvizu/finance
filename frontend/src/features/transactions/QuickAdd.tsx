@@ -14,6 +14,8 @@ import { todayIso } from "../../lib/date";
 import type { Account } from "../accounts/accountsApi";
 import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
+import { itemsError, newItem, toItemInputs } from "./itemsDraft";
+import { ItemsEditor, SplitLink } from "./ItemsEditor";
 import { parseQuick } from "./quickParser";
 import {
   emptyDraft,
@@ -70,6 +72,10 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
           accountId: pick("accountId", parsed.accountId ?? base.accountId),
           date: pick("date", parsed.date ?? base.date),
           description: pick("description", parsed.description),
+          items: pick(
+            "items",
+            parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description)) : null,
+          ),
         },
       };
     });
@@ -81,8 +87,9 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       setLastSaved(null);
       setQuick((current) => {
         const next = { ...current.draft, [field]: value };
-        // Trocar o tipo tira a categoria do outro tipo
+        // Trocar o tipo tira a categoria do outro tipo; receita não tem itens
         if (field === "type" && category && category.type !== value) next.categoryId = null;
+        if (field === "type" && value === "Income") next.items = null;
         return {
           draft: next,
           touched: current.touched.includes(field) ? current.touched : [...current.touched, field],
@@ -104,6 +111,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
     account: draft.accountId && accountExists ? undefined : "Escolha a conta.",
     date: datePending ? "Data inválida." : draft.date ? undefined : "Informe a data.",
     category: category && category.type !== draft.type ? "Essa categoria é do outro tipo." : undefined,
+    items: draft.items ? itemsError(draft.items, draft.amount) : undefined,
   };
   const hasErrors = Object.values(errors).some(Boolean);
 
@@ -114,10 +122,11 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
     const input = {
       type: draft.type,
       accountId: draft.accountId!,
-      categoryId: draft.categoryId,
+      categoryId: draft.items ? null : draft.categoryId,
       amount: draft.amount!,
       description: draft.description,
       date: draft.date!,
+      items: draft.items ? toItemInputs(draft.items) : undefined,
     };
     save.mutate(
       { input },
@@ -155,9 +164,16 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
             }}
           >
             <Search size={16} aria-hidden className={styles.freeIcon} />
-            <Input ref={inputRef} className={styles.freeInput} placeholder="ex.: pdq 7 picpay" autoComplete="off" />
+            <Input
+              ref={inputRef}
+              className={styles.freeInput}
+              placeholder="ex.: pdq 7 picpay · 15 picpay = 10 monster + 5 pdq"
+              autoComplete="off"
+            />
           </AriaTextField>
-          <p className={styles.group}>Confira e ajuste antes de salvar</p>
+          <p className={styles.group}>
+            Confira e ajuste antes de salvar · compra mista: total, “=”, e os itens separados por “+”
+          </p>
           <div className={styles.form}>
             <FormGrid>
               <span className={styles.label}>Tipo</span>
@@ -172,15 +188,22 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                 description="Digite só números: 1537 vira 15,37"
                 errorMessage={submitted ? errors.amount : undefined}
               />
-              <ComboBox
-                label="Categoria"
-                options={categories.options(draft.type)}
-                value={draft.categoryId}
-                onChange={edit("categoryId")}
-                placeholder="Buscar categoria ou grupo…"
-                onCreate={(name) => createFrom("category", name)}
-                errorMessage={submitted ? errors.category : undefined}
-              />
+              {draft.items ? (
+                <>
+                  <span className={styles.label}>Categoria</span>
+                  <span className="muted">definida nos itens abaixo</span>
+                </>
+              ) : (
+                <ComboBox
+                  label="Categoria"
+                  options={categories.options(draft.type)}
+                  value={draft.categoryId}
+                  onChange={edit("categoryId")}
+                  placeholder="Buscar categoria ou grupo…"
+                  onCreate={(name) => createFrom("category", name)}
+                  errorMessage={submitted ? errors.category : undefined}
+                />
+              )}
               <ComboBox
                 label="Conta"
                 options={accountOptions}
@@ -201,6 +224,29 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
               />
               <TextField label="Descrição" value={draft.description} onChange={edit("description")} />
             </FormGrid>
+            {draft.items ? (
+              <ItemsEditor
+                items={draft.items}
+                total={draft.amount}
+                categoryOptions={categories.options("Expense")}
+                onChange={edit("items")}
+                onRemoveAll={() => edit("items")(null)}
+                errorMessage={submitted ? errors.items : undefined}
+              />
+            ) : (
+              draft.type === "Expense" && (
+                <div className={styles.split}>
+                  <SplitLink
+                    hint="ex.: Monster + pdq"
+                    onPress={() => {
+                      // Começa com a categoria que já estava escolhida
+                      edit("items")([newItem(draft.categoryId, draft.amount), newItem()]);
+                      edit("categoryId")(null);
+                    }}
+                  />
+                </div>
+              )
+            )}
           </div>
           {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
           <div className={styles.actions}>

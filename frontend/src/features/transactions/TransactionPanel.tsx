@@ -10,10 +10,10 @@ import { PanelActions, PanelNote, SidePanel } from "../../components/ui/SidePane
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
 import { formatDateTime, todayIso } from "../../lib/date";
-import { formatCents } from "../../lib/money";
-import { CategoryChip } from "./CategoryChip";
 import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
+import { itemsError, newItem, toItemInputs, type ItemDraft } from "./itemsDraft";
+import { ItemsEditor, SplitLink } from "./ItemsEditor";
 import {
   OldNotDeletedError,
   lineKey,
@@ -83,6 +83,12 @@ function EditForm({
   const [categoryId, setCategoryId] = useState<string | null>(detail.categoryId);
   const [accountId, setAccountId] = useState<string | null>(detail.accountId);
   const [date, setDate] = useState<string | null>(detail.date);
+  // Compra mista: null = lançamento comum (com categoria própria)
+  const [draftItems, setDraftItems] = useState<ItemDraft[] | null>(() =>
+    detail.items.length > 0
+      ? detail.items.map((i) => ({ ...newItem(i.categoryId, i.amount, i.description ?? ""), key: i.id }))
+      : null,
+  );
   const [datePending, setDatePending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,16 +96,12 @@ function EditForm({
   const remove = useDeleteTransactions();
 
   // Itens só existem em despesa; virar receita deixa os itens para trás
-  const items = type === "Expense" ? detail.items : [];
-  const itemsTotal = items.reduce((sum, i) => sum + i.amount, 0);
+  const items = type === "Expense" ? draftItems : null;
   const category = categories.get(categoryId);
 
   const errors = {
-    amount: !amount
-      ? "Informe o valor."
-      : items.length > 0 && amount !== itemsTotal
-        ? `Os itens somam ${formatCents(itemsTotal)}: o valor precisa ser o mesmo.`
-        : undefined,
+    amount: amount ? undefined : "Informe o valor.",
+    items: items ? itemsError(items, amount) : undefined,
     account: accountId ? undefined : "Escolha a conta.",
     date: datePending ? "Data inválida." : date ? undefined : "Informe a data.",
     category: category && category.type !== type ? "Essa categoria é do outro tipo." : undefined,
@@ -124,11 +126,14 @@ function EditForm({
   const input = () => ({
     type,
     accountId: accountId!,
-    categoryId: items.length > 0 ? null : categoryId,
+    categoryId: items ? null : categoryId,
     amount: amount!,
     description,
     date: date!,
   });
+
+  // Itens a enviar ao salvar: os editados; [] tira os que existiam; undefined = sem itens
+  const itemsToSave = () => (items ? toItemInputs(items) : detail.items.length > 0 ? [] : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -138,10 +143,13 @@ function EditForm({
     // mutateAsync: trocar o tipo tira a linha antiga da lista e este formulário sai da tela antes do fim;
     // a promessa resolve mesmo assim (o callback do mutate não rodaria)
     save
-      .mutateAsync({ original: { type: detail.type, id: detail.id }, input: input() })
+      .mutateAsync({ original: { type: detail.type, id: detail.id }, input: { ...input(), items: itemsToSave() } })
       .then((saved) => {
         if (saved.type !== detail.type) onSelect(lineKey(saved.type, saved.id));
-        else setNotice("Salvo.");
+        else {
+          setNotice("Salvo.");
+          setSubmitted(false);
+        }
       })
       .catch(() => {}); // o erro aparece pelo save.error
   }
@@ -156,11 +164,7 @@ function EditForm({
         input: {
           ...input(),
           date: todayIso(),
-          items: items.map((i) => ({
-            categoryId: i.categoryId ?? "",
-            amount: i.amount,
-            description: i.description ?? "",
-          })),
+          items: items ? toItemInputs(items) : undefined,
         },
       })
       .then((copy) => onSelect(lineKey(copy.type, copy.id)))
@@ -194,10 +198,10 @@ function EditForm({
           isRequired
           errorMessage={submitted ? errors.amount : undefined}
         />
-        {items.length > 0 ? (
+        {items ? (
           <>
             <span className={styles.label}>Categoria</span>
-            <span className="muted">nos itens abaixo</span>
+            <span className="muted">definida nos itens abaixo</span>
           </>
         ) : (
           <ComboBox
@@ -228,17 +232,25 @@ function EditForm({
         />
       </FormGrid>
 
-      {items.length > 0 && (
-        <div className={styles.items}>
-          <span className={styles.itemsTitle}>Itens — total igual ao do banco</span>
-          {items.map((item) => (
-            <div key={item.id} className={styles.itemLine}>
-              <CategoryChip category={categories.get(item.categoryId)} withGroup={false} />
-              {item.description && <span className="muted">{item.description}</span>}
-              <span className={`num ${styles.itemValue}`}>{formatCents(item.amount)}</span>
-            </div>
-          ))}
-        </div>
+      {items ? (
+        <ItemsEditor
+          items={items}
+          total={amount}
+          categoryOptions={categories.options("Expense")}
+          onChange={edit(setDraftItems)}
+          onRemoveAll={() => edit(setDraftItems)(null)}
+          errorMessage={submitted ? errors.items : undefined}
+        />
+      ) : (
+        type === "Expense" && (
+          <SplitLink
+            onPress={() => {
+              // Começa com a categoria que já estava escolhida
+              edit(setDraftItems)([newItem(categoryId, amount), newItem()]);
+              setCategoryId(null);
+            }}
+          />
+        )
       )}
       {detail.items.length > 0 && type === "Income" && (
         <PanelNote>Receita não tem itens: ao salvar, os itens desta despesa saem.</PanelNote>

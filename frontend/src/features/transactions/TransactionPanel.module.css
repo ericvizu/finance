@@ -14,30 +14,6 @@
   justify-self: start;
 }
 
-.items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-  font-size: 13px;
-}
-
-.itemsTitle {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.itemLine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.itemValue {
-  margin-left: auto;
-}
-
 .saved,
 .result {
   align-self: center;

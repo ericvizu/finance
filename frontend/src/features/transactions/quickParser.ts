@@ -16,6 +16,14 @@ export interface ParserAccount {
   name: string;
 }
 
+// Item de uma compra mista escrita depois do "=" ("10 monster + 5 pdq")
+export interface ParsedItem {
+  categoryId: string | null;
+  /** Centavos */
+  amount: number | null;
+  description: string;
+}
+
 export interface ParsedQuick {
   type: TransactionType | null;
   /** Centavos */
@@ -24,6 +32,8 @@ export interface ParsedQuick {
   accountId: string | null;
   date: string | null;
   description: string;
+  /** Itens escritos depois do "="; null = lançamento comum */
+  items: ParsedItem[] | null;
 }
 
 // Palavras de enfeite em volta do valor ("15 reais", "15 conto")
@@ -92,7 +102,65 @@ function parseDateWord(word: string, today: string): string | null {
   return toIsoDate(year, month, day);
 }
 
+// Um item: valor, categoria (nome ou apelido) e o resto vira a descrição do item, em qualquer ordem
+function parseItem(text: string, categories: readonly ParserCategory[]): ParsedItem {
+  let tokens = tokenize(text);
+  const category = findPhrase(
+    tokens,
+    categories
+      .filter((c) => c.type === "Expense")
+      .flatMap((c) => [c.name, ...c.aliases].map((phrase) => ({ phrase, value: c }))),
+  );
+  if (category) tokens = remove(tokens, category.start, category.length);
+  let amount: number | null = null;
+  const rest: Token[] = [];
+  for (const token of tokens) {
+    if (amount === null) {
+      const parsed = parseAmount(token.norm);
+      if (parsed !== null) {
+        amount = parsed;
+        continue;
+      }
+    }
+    if (!FILLERS.has(token.norm)) rest.push(token);
+  }
+  return { categoryId: category?.value.id ?? null, amount, description: rest.map((t) => t.raw).join(" ") };
+}
+
+// "15 comida picpay = 10 monster + 5 pdq": antes do "=", o lançamento (total, conta, data, descrição);
+// depois, os itens separados por "+". Sem total, vale a soma dos itens. Uma categoria escrita antes do "="
+// vira a descrição: com itens, a categoria fica em cada item.
 export function parseQuick(
+  text: string,
+  categories: readonly ParserCategory[],
+  accounts: readonly ParserAccount[],
+  today: string,
+): ParsedQuick {
+  const split = text.indexOf("=");
+  if (split < 0) return parseSingle(text, categories, accounts, today);
+
+  const head = parseSingle(text.slice(0, split), categories, accounts, today);
+  const items = text
+    .slice(split + 1)
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => parseItem(part, categories));
+  const itemsTotal = items.every((i) => i.amount !== null) ? items.reduce((sum, i) => sum + (i.amount ?? 0), 0) : null;
+  const headCategory = categories.find((c) => c.id === head.categoryId);
+
+  return {
+    type: "Expense",
+    amount: head.amount ?? (items.length ? itemsTotal : null),
+    categoryId: null,
+    accountId: head.accountId,
+    date: head.date,
+    description: head.description || headCategory?.name || "",
+    items,
+  };
+}
+
+function parseSingle(
   text: string,
   categories: readonly ParserCategory[],
   accounts: readonly ParserAccount[],
@@ -147,5 +215,6 @@ export function parseQuick(
     accountId: account?.value.id ?? null,
     date,
     description,
+    items: null,
   };
 }

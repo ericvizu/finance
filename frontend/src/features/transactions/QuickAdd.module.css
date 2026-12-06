@@ -123,3 +123,11 @@
 .spacer {
   flex: 1;
 }
+
+.split {
+  margin-top: 10px;
+}
+
+.form > :global(*) + :global(*) {
+  margin-top: 10px;
+}
