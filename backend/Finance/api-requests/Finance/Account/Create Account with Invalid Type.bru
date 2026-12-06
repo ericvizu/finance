@@ -1,0 +1,27 @@
+meta {
+  name: Create Account with Invalid Type
+  type: http
+  seq: 2
+  tags: [
+    Account
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Account
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Conta invalida {{$timestamp}}",
+    "type": "Savings"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

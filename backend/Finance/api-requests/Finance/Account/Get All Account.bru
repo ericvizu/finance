@@ -1,7 +1,7 @@
 meta {
   name: Get All Account
   type: http
-  seq: 2
+  seq: 3
   tags: [
     Account
   ]
@@ -18,9 +18,11 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("list contains the current account", function () {
+  test("list contains the current account with its type", function () {
     expect(res.body).to.be.an("array");
-    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idAccount"))).to.equal(true);
+    const account = res.body.find(item => item.id === bru.getGlobalEnvVar("idAccount"));
+    expect(account).to.not.equal(undefined);
+    expect(account.type).to.equal("CreditCard");
   });
 }
 

@@ -1,7 +1,7 @@
 meta {
   name: Update Account by ID
   type: http
-  seq: 4
+  seq: 6
   tags: [
     Account
   ]
@@ -19,7 +19,8 @@ params:path {
 
 body:json {
   {
-    "name": "Conta editada {{$timestamp}}"
+    "name": "Conta editada {{$timestamp}}",
+    "type": "Bank"
   }
 }
 
@@ -30,6 +31,10 @@ tests {
 
   test("name was updated", function () {
     expect(res.body.name).to.match(/^Conta editada /);
+  });
+
+  test("type was updated", function () {
+    expect(res.body.type).to.equal("Bank");
   });
 }
 

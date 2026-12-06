@@ -1,0 +1,33 @@
+meta {
+  name: Get Account by Type
+  type: http
+  seq: 4
+  tags: [
+    Account
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Account?type=CreditCard
+  body: none
+  auth: inherit
+}
+
+params:query {
+  type: CreditCard
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list contains the credit card account", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idAccount"))).to.equal(true);
+  });
+
+  test("only credit card accounts", function () {
+    expect(res.body.every(a => a.type === "CreditCard")).to.equal(true);
+  });
+}
