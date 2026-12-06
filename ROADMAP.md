@@ -182,6 +182,16 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 
 > O template atual do Vite já vem com **oxlint** (no lugar do ESLint) e TypeScript 7; o plugin TypeScript do ESLint ainda não suporta TS 7, então ficou oxlint. O `gen:api` roda o `openapi-typescript` via `npx` com TypeScript 5 próprio pelo mesmo motivo.
 
+### F1b. `feat/docker-full-stack`
+- [x] `feat: database healthcheck added to compose`
+- [x] `feat: migrations applied on api startup when enabled`
+- [x] `feat: api service added to compose with secrets from env`
+- [x] `feat: frontend dockerfile served by nginx`
+- [x] `feat: web service added to compose`
+- [x] `misc: readme updated with docker instructions`
+
+> Dois jeitos de rodar: **desenvolvimento** (`docker compose up -d` sobe só banco + Adminer; API e front rodam locais, recarregando sozinhos) e **tudo em um** (`docker compose --profile full up -d --build` sobe também API e front em containers).
+
 ### F2. `feat/front-auth`
 - [ ] `feat: login and register pages implemented`
 - [ ] `feat: session keeps access token in memory and refreshes on startup`
