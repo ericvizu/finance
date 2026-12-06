@@ -1,0 +1,37 @@
+meta {
+  name: Delete Category by ID
+  type: http
+  seq: 7
+  tags: [
+    Category
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Category/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{categoryToDelete}}
+}
+
+script:pre-request {
+  // Creates a throwaway category to delete, so {{idCategory}} keeps working for the Expense requests
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const token = bru.getGlobalEnvVar("token");
+  const created = await axios.post(
+    baseUrl + "/api/Category",
+    { name: "Categoria temporaria " + Date.now(), type: "Expense" },
+    { headers: { Authorization: "Bearer " + token } }
+  );
+  bru.setVar("categoryToDelete", created.data.id);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

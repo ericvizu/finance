@@ -1,0 +1,35 @@
+meta {
+  name: Update Category by ID
+  type: http
+  seq: 6
+  tags: [
+    Category
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Category/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idCategory}}
+}
+
+body:json {
+  {
+    "name": "Mercado editado {{$timestamp}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("name was updated and type kept", function () {
+    expect(res.body.name).to.match(/^Mercado editado /);
+    expect(res.body.type).to.equal("Expense");
+  });
+}

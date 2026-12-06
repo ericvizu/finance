@@ -1,0 +1,30 @@
+meta {
+  name: Get All Category
+  type: http
+  seq: 3
+  tags: [
+    Category
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Category
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("list contains the expense category", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idCategory"))).to.equal(true);
+  });
+
+  test("list contains the income category", function () {
+    expect(res.body).to.be.an("array");
+    expect(res.body.some(item => item.id === bru.getGlobalEnvVar("idIncomeCategory"))).to.equal(true);
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Get Category by ID
+  type: http
+  seq: 5
+  tags: [
+    Category
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Category/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idCategory}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the requested item", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idCategory"));
+  });
+}

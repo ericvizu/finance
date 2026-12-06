@@ -1,0 +1,39 @@
+meta {
+  name: Create Income Category
+  type: http
+  seq: 2
+  tags: [
+    Category
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Category
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Salario {{$timestamp}}",
+    "type": "Income"
+  }
+}
+
+script:post-response {
+  // Saves the new income category id so the other requests can use {{idIncomeCategory}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idIncomeCategory", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns an income category", function () {
+    expect(res.body).to.have.property("id");
+    expect(res.body.type).to.equal("Income");
+  });
+}
