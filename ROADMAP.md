@@ -308,8 +308,10 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 > Feito (ver item 19).
 
 ### F14. `feat/front-year`
-- [ ] `feat: year page with indicators and chart`
-- [ ] `feat: month by month table with order toggle`
+- [x] `feat: year page with indicators and chart`
+- [x] `feat: month by month table with order toggle`
+
+> Feito: ano na URL (`/year?year=2025`, sem ele o ano atual), setas e "Ano atual". Indicadores Entrou no ano e Saiu no ano (com a média por mês), Sobra no ano ("N de M meses no positivo") e Mês mais caro; médias e meses no positivo contam só os meses que já passaram (12 num ano passado). Gráfico Entrou × saiu por mês com a sobra embaixo de cada mês e o mês em andamento mais claro. Tabela Mês a mês com uma coluna por conta que gastou no ano, a sobra com barra, o mês em andamento destacado, Total e Média no rodapé e a ordem (janeiro primeiro / mais recente primeiro) guardada no navegador; clicar num mês (na tabela ou no gráfico) abre a tela do Mês. "Exportar planilha" ficou de fora (não tem backend).
 
 ### F15. `feat/front-people`
 - [ ] `feat: people page with monthly balance and items`
