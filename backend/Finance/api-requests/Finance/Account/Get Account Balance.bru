@@ -26,9 +26,9 @@ tests {
     expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
   });
 
-  test("balance = initial balance + incomes - expenses", function () {
+  test("balance = initial balance + incomes - expenses + transfers in - transfers out", function () {
     const b = res.body;
-    const expected = Math.round((b.initialBalance + b.totalIncome - b.totalExpense) * 100) / 100;
+    const expected = Math.round((b.initialBalance + b.totalIncome - b.totalExpense + b.totalTransferIn - b.totalTransferOut) * 100) / 100;
     expect(b.balance).to.equal(expected);
   });
 }

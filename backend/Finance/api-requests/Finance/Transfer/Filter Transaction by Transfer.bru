@@ -1,0 +1,42 @@
+meta {
+  name: Filter Transaction by Transfer
+  type: http
+  seq: 10
+  tags: [
+    Transfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction?type=Transfer&accountId={{idTransferTo}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  type: Transfer
+  accountId: {{idTransferTo}}
+}
+
+docs {
+  The unified list brings transfers too: from AccountId to ToAccountId, without category.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("only the transfer, with both accounts", function () {
+    expect(res.body.totalCount).to.equal(1);
+    const line = res.body.items[0];
+    expect(line.type).to.equal("Transfer");
+    expect(line.id).to.equal(bru.getGlobalEnvVar("idTransfer"));
+    expect(line.accountId).to.equal(bru.getGlobalEnvVar("idTransferFrom"));
+    expect(line.toAccountId).to.equal(bru.getGlobalEnvVar("idTransferTo"));
+    expect(line.accountName).to.contain("Transfer origem");
+    expect(line.toAccountName).to.contain("Transfer destino");
+    expect(line.categoryId).to.equal(null);
+    expect(line.amount).to.equal(250);
+  });
+}

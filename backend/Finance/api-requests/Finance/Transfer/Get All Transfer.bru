@@ -1,0 +1,35 @@
+meta {
+  name: Get All Transfer
+  type: http
+  seq: 6
+  tags: [
+    Transfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transfer?accountId={{idTransferTo}}&from=2031-03-01&to=2031-03-31
+  body: none
+  auth: inherit
+}
+
+params:query {
+  accountId: {{idTransferTo}}
+  from: 2031-03-01
+  to: 2031-03-31
+}
+
+docs {
+  Filtering by the destination also brings the transfer: accountId matches either side.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("has only the transfer of the folder", function () {
+    expect(res.body.totalCount).to.equal(1);
+    expect(res.body.items[0].id).to.equal(bru.getGlobalEnvVar("idTransfer"));
+  });
+}

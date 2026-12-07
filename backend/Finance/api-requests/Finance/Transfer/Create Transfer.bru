@@ -1,0 +1,68 @@
+meta {
+  name: Create Transfer
+  type: http
+  seq: 1
+  tags: [
+    Transfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idTransferFrom}}",
+    "toAccountId": "{{idTransferTo}}",
+    "amount": 200.00,
+    "date": "2031-03-10",
+    "description": "Guardar no cofrinho"
+  }
+}
+
+docs {
+  Creates the accounts this folder uses (removed at the end by "Delete Transfer Test Data"): an origin with
+  initial balance 1000, a destination with 0 and a person account. The names get the time so a run stopped
+  in the middle doesn't block the next one. The date is in an empty month (03/2031), so the summary test
+  sees only this transfer.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const create = async (name, type, initialBalance) =>
+    (await axios.post(baseUrl + "/api/Account", { name: name + " " + suffix, type, initialBalance }, headers)).data.id;
+  const from = await create("Transfer origem", "Bank", 1000);
+  const to = await create("Transfer destino", "Bank", 0);
+  const person = await create("Transfer pessoa", "Person", 0);
+  bru.setGlobalEnvVar("idTransferFrom", from);
+  bru.setGlobalEnvVar("idTransferTo", to);
+  bru.setGlobalEnvVar("idTransferPerson", person);
+  req.setBody({ ...req.getBody(), fromAccountId: from, toAccountId: to });
+}
+
+script:post-response {
+  // Saves the new transfer id so the other requests can use {{idTransfer}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idTransfer", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("returns the created transfer", function () {
+    expect(res.body.fromAccountId).to.equal(bru.getGlobalEnvVar("idTransferFrom"));
+    expect(res.body.toAccountId).to.equal(bru.getGlobalEnvVar("idTransferTo"));
+    expect(res.body.amount).to.equal(200);
+    expect(res.body.date).to.equal("2031-03-10");
+    expect(res.body.description).to.equal("Guardar no cofrinho");
+  });
+}

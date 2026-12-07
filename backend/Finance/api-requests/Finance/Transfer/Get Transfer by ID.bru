@@ -1,0 +1,29 @@
+meta {
+  name: Get Transfer by ID
+  type: http
+  seq: 5
+  tags: [
+    Transfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transfer/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransfer}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the transfer", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idTransfer"));
+    expect(res.body.amount).to.equal(200);
+  });
+}

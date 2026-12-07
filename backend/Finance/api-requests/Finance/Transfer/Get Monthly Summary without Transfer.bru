@@ -1,0 +1,36 @@
+meta {
+  name: Get Monthly Summary without Transfer
+  type: http
+  seq: 11
+  tags: [
+    Transfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/monthly?year=2031&month=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2031
+  month: 3
+}
+
+docs {
+  Transfers change the balances but aren't income or expense, so the month of the transfer
+  doesn't show its accounts.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the transfer accounts have no income or expense", function () {
+    const ids = [bru.getGlobalEnvVar("idTransferFrom"), bru.getGlobalEnvVar("idTransferTo")];
+    const lines = res.body.accounts.filter(a => ids.includes(a.accountId));
+    expect(lines.every(a => a.income === 0 && a.expense === 0)).to.equal(true);
+  });
+}

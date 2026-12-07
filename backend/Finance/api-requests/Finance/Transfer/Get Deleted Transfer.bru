@@ -1,0 +1,24 @@
+meta {
+  name: Get Deleted Transfer
+  type: http
+  seq: 15
+  tags: [
+    Transfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transfer/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransfer}}
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

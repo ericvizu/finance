@@ -1,0 +1,39 @@
+meta {
+  name: Update Transfer by ID
+  type: http
+  seq: 7
+  tags: [
+    Transfer
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Transfer/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransfer}}
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idTransferFrom}}",
+    "toAccountId": "{{idTransferTo}}",
+    "amount": 250.00,
+    "date": "2031-03-10",
+    "description": "Guardar no cofrinho (ajustado)"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the updated transfer", function () {
+    expect(res.body.amount).to.equal(250);
+    expect(res.body.description).to.equal("Guardar no cofrinho (ajustado)");
+  });
+}

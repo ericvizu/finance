@@ -1,0 +1,35 @@
+meta {
+  name: Update Account with Transfers to Person
+  type: http
+  seq: 13
+  tags: [
+    Transfer
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Account/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransferTo}}
+}
+
+body:json {
+  {
+    "name": "Transfer destino pessoa {{$timestamp}}",
+    "type": "Person"
+  }
+}
+
+docs {
+  Transfers don't use person accounts, so an account with transfers can't become one.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

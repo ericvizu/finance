@@ -1,0 +1,24 @@
+meta {
+  name: Delete Transfer by ID
+  type: http
+  seq: 14
+  tags: [
+    Transfer
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Transfer/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransfer}}
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

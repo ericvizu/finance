@@ -1,0 +1,36 @@
+meta {
+  name: Delete Transfer Test Data
+  type: http
+  seq: 16
+  tags: [
+    Transfer
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTransferFrom}}
+}
+
+docs {
+  Removes the accounts created by "Create Transfer" (the transfer was already deleted).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idTransferTo"), headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idTransferPerson"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
