@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Finance.Data;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
+using Finance.Features.CreditCards;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
 using Finance.Features.Payslips;
@@ -151,6 +152,8 @@ public class Program
 
         builder.Services.AddScoped<ITransferRepository, TransferRepository>();
         builder.Services.AddScoped<ITransferService, TransferService>();
+
+        builder.Services.AddScoped<ICreditCardRepository, CreditCardRepository>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
