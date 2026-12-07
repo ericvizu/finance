@@ -140,6 +140,39 @@ namespace Finance.Migrations
                     b.ToTable("CategoryAliases");
                 });
 
+            modelBuilder.Entity("Finance.Entities.CreditCard", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ClosingDaysBeforeDue")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("CreditLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DueDay")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("CreditCards", t =>
+                        {
+                            t.HasCheckConstraint("CK_CreditCards_ClosingDaysBeforeDue", "\"ClosingDaysBeforeDue\" BETWEEN 1 AND 28");
+
+                            t.HasCheckConstraint("CK_CreditCards_DueDay", "\"DueDay\" BETWEEN 1 AND 31");
+                        });
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -658,6 +691,17 @@ namespace Finance.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("Finance.Entities.CreditCard", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "Account")
+                        .WithOne("CreditCard")
+                        .HasForeignKey("Finance.Entities.CreditCard", "AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -875,6 +919,11 @@ namespace Finance.Migrations
                     b.Navigation("ToAccount");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Finance.Entities.Account", b =>
+                {
+                    b.Navigation("CreditCard");
                 });
 
             modelBuilder.Entity("Finance.Entities.Category", b =>
