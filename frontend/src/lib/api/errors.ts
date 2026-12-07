@@ -32,6 +32,13 @@ export async function unwrap<T>(request: Promise<ApiResult<T>>): Promise<T> {
 const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/^Account with this name already exists\.$/, "Já existe uma conta com esse nome."],
   [/^Account has transactions and cannot be deleted\.$/, "Essa conta tem lançamentos, então não pode ser excluída."],
+  [
+    /^Account has transfers and cannot become a person account\.$/,
+    "Essa conta tem transferências, então não pode virar uma pessoa.",
+  ],
+  [/^Source and destination accounts must be different\.$/, "Escolha contas diferentes para a origem e o destino."],
+  [/^Transfers can't use a person account\.$/, "Transferência não usa conta de pessoa: pagar uma pessoa é acerto."],
+  [/^Transfer not found\.$/, "Transferência não encontrada."],
   [/^Category with this name and type already exists\.$/, "Já existe uma categoria com esse nome."],
   [
     /^Category has subcategories; move or delete them first\.$/,

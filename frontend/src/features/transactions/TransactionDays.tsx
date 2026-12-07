@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
 import { dayLabel, weekdayShort } from "../../lib/date";
 import type { CategoryLookup } from "./categoryLookup";
-import { lineCategoryText, lineColor, signedText } from "./format";
+import { lineAccountText, lineCategoryText, lineColor, signedText } from "./format";
 import { LineCategory } from "./LineCategory";
 import { SignedAmount } from "./SignedAmount";
-import type { ExpenseItem, TransactionLine } from "./transactionsApi";
+import { lineNet, type ExpenseItem, type TransactionLine } from "./transactionsApi";
 import styles from "./TransactionDays.module.css";
 
 interface TransactionDaysProps {
@@ -29,9 +29,8 @@ function byDay(lines: TransactionLine[]): [string, TransactionLine[]][] {
   return [...days];
 }
 
-// Saldo do dia em centavos: receitas somam, despesas subtraem
-const dayNet = (lines: TransactionLine[]) =>
-  lines.reduce((sum, l) => sum + (l.type === "Expense" ? -l.amount : l.amount), 0);
+// Saldo do dia em centavos: receitas somam, despesas subtraem (transferências não mudam)
+const dayNet = (lines: TransactionLine[]) => lines.reduce((sum, l) => sum + lineNet(l), 0);
 
 // Visualizações "Por dia" (cabeçalho com o saldo do dia) e "Linha do tempo" (bolinha com a cor da categoria)
 export function TransactionDays({
@@ -68,7 +67,7 @@ export function TransactionDays({
                     <div>
                       {line.description || <span className="muted">Sem descrição</span>}
                       <div className={styles.meta}>
-                        {lineCategoryText(line, items[line.id], categories)} · {line.accountName}
+                        {lineCategoryText(line, items[line.id], categories)} · {lineAccountText(line)}
                       </div>
                     </div>
                     <SignedAmount line={line} />
@@ -108,7 +107,7 @@ export function TransactionDays({
                       {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}
                     </span>
                     <LineCategory line={line} items={items[line.id]} categories={categories} />
-                    <span className={styles.account}>{line.accountName}</span>
+                    <span className={styles.account}>{lineAccountText(line)}</span>
                     <span className={styles.value}>
                       <SignedAmount line={line} />
                     </span>

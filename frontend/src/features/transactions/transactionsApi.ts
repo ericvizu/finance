@@ -3,12 +3,15 @@ import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
 import { fromCents, toCents } from "../../lib/money";
+import { fetchTransfer, updateTransfer } from "./transfersApi";
 
 export type TransactionType = components["schemas"]["TransactionType"];
+/** Os tipos com categoria, editados no painel de lançamento (transferência tem painel próprio) */
+export type EntryType = Exclude<TransactionType, "Transfer">;
 
-// Linha da lista unificada (despesas e receitas)
+// Linha da lista unificada (despesas, receitas e transferências)
 export interface TransactionLine {
-  /** Chave da linha: o tipo entra junto porque despesa e receita vêm de tabelas diferentes */
+  /** Chave da linha: o tipo entra junto porque cada tipo vem de uma tabela diferente */
   key: string;
   id: string;
   type: TransactionType;
@@ -23,6 +26,9 @@ export interface TransactionLine {
   createdAt: string;
   /** Quantos itens a despesa tem (0 = lançamento comum) */
   itemCount: number;
+  /** Só transferência: sai de accountId e chega nesta conta */
+  toAccountId: string | null;
+  toAccountName: string | null;
 }
 
 export interface TransactionFilters {
@@ -51,7 +57,12 @@ export interface ExpenseItem {
   description: string | null;
 }
 
-export const lineKey = (type: TransactionType, id: string) => `${type === "Expense" ? "e" : "i"}:${id}`;
+const KEY_PREFIX: Record<TransactionType, string> = { Expense: "e", Income: "i", Transfer: "t" };
+export const lineKey = (type: TransactionType, id: string) => `${KEY_PREFIX[type]}:${id}`;
+
+// Quanto a linha muda o saldo do período, em centavos: transferência só troca o dinheiro de conta (0)
+export const lineNet = (line: { type: TransactionType; amount: number }) =>
+  line.type === "Expense" ? -line.amount : line.type === "Income" ? line.amount : 0;
 
 type TransactionResponse = components["schemas"]["TransactionResponse"];
 
@@ -68,6 +79,8 @@ const toLine = (r: TransactionResponse): TransactionLine => ({
   date: r.date ?? "",
   createdAt: r.createdAt ?? "",
   itemCount: r.itemCount ?? 0,
+  toAccountId: r.toAccountId ?? null,
+  toAccountName: r.toAccountName ?? null,
 });
 
 export const transactionKeys = {
@@ -137,7 +150,7 @@ export function useTransactions(filters: TransactionFilters, page: number, pageS
 
 // Um lançamento completo (o que o painel de edição mostra)
 export interface TransactionDetail {
-  type: TransactionType;
+  type: EntryType;
   id: string;
   accountId: string;
   categoryId: string | null;
@@ -158,7 +171,7 @@ export interface ItemInput {
 }
 
 export interface TransactionInput {
-  type: TransactionType;
+  type: EntryType;
   accountId: string;
   categoryId: string | null;
   /** Centavos */
@@ -171,7 +184,7 @@ export interface TransactionInput {
 
 type IncomeResponse = components["schemas"]["IncomeResponse"];
 
-const toDetail = (type: TransactionType, r: ExpenseResponse | IncomeResponse): TransactionDetail => ({
+const toDetail = (type: EntryType, r: ExpenseResponse | IncomeResponse): TransactionDetail => ({
   type,
   id: r.id ?? "",
   accountId: r.accountId ?? "",
@@ -183,7 +196,7 @@ const toDetail = (type: TransactionType, r: ExpenseResponse | IncomeResponse): T
   items: type === "Expense" ? toItems(r as ExpenseResponse) : [],
 });
 
-export async function fetchDetail(type: TransactionType, id: string): Promise<TransactionDetail> {
+export async function fetchDetail(type: EntryType, id: string): Promise<TransactionDetail> {
   const response =
     type === "Expense"
       ? await fetchExpense(id)
@@ -193,7 +206,7 @@ export async function fetchDetail(type: TransactionType, id: string): Promise<Tr
 
 // O formulário começa com o que esta busca trouxer: gcTime 0 tira o detalhe do cache quando o painel fecha,
 // então abrir de novo sempre busca o lançamento atual (e não uma versão antiga, de antes de uma edição em lote)
-export function useTransactionDetail(type: TransactionType, id: string) {
+export function useTransactionDetail(type: EntryType, id: string) {
   return useQuery({ queryKey: transactionKeys.detail(type, id), queryFn: () => fetchDetail(type, id), gcTime: 0 });
 }
 
@@ -235,8 +248,10 @@ async function updateTransaction(id: string, input: TransactionInput): Promise<T
 }
 
 async function deleteTransaction(type: TransactionType, id: string) {
-  if (type === "Expense") await unwrap(api.DELETE("/api/Expense/{id}", { params: { path: { id } } }));
-  else await unwrap(api.DELETE("/api/Income/{id}", { params: { path: { id } } }));
+  const params = { params: { path: { id } } };
+  if (type === "Expense") await unwrap(api.DELETE("/api/Expense/{id}", params));
+  else if (type === "Income") await unwrap(api.DELETE("/api/Income/{id}", params));
+  else await unwrap(api.DELETE("/api/Transfer/{id}", params));
 }
 
 // Trocar despesa por receita (ou o contrário) cria o novo e exclui o antigo: na API são cadastros diferentes.
@@ -267,7 +282,7 @@ export function useSaveTransaction() {
       original,
       input,
     }: {
-      original?: { type: TransactionType; id: string };
+      original?: { type: EntryType; id: string };
       input: TransactionInput;
     }) => {
       if (!original) return createTransaction(input);
@@ -317,6 +332,8 @@ export interface BulkResult {
   updated: number;
   /** Compras mistas: a categoria fica nos itens, então não recebem categoria em lote */
   skippedWithItems: number;
+  /** Transferências: só a data muda em lote (não têm categoria, e a conta tem dois lados) */
+  skippedTransfers: number;
   failed: number;
 }
 
@@ -324,8 +341,20 @@ export function useBulkUpdate() {
   const invalidate = useInvalidateTransactions();
   return useMutation({
     mutationFn: async ({ lines, changes }: { lines: TransactionLine[]; changes: BulkChanges }): Promise<BulkResult> => {
-      const result: BulkResult = { updated: 0, skippedWithItems: 0, failed: 0 };
+      const result: BulkResult = { updated: 0, skippedWithItems: 0, skippedTransfers: 0, failed: 0 };
       for (const line of lines) {
+        if (line.type === "Transfer") {
+          if (changes.categoryId || changes.accountId) result.skippedTransfers++;
+          if (!changes.date) continue;
+          try {
+            const transfer = await fetchTransfer(line.id);
+            await updateTransfer(line.id, { ...transfer, date: changes.date });
+            result.updated++;
+          } catch {
+            result.failed++;
+          }
+          continue;
+        }
         if (changes.categoryId && line.itemCount > 0 && !changes.accountId && !changes.date) {
           result.skippedWithItems++;
           continue;

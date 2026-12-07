@@ -17,6 +17,7 @@ import { ItemsEditor, SplitLink } from "./ItemsEditor";
 import {
   OldNotDeletedError,
   lineKey,
+  lineNet,
   useBulkUpdate,
   useDeleteTransactions,
   useSaveTransaction,
@@ -24,7 +25,7 @@ import {
   type BulkResult,
   type TransactionDetail,
   type TransactionLine,
-  type TransactionType,
+  type EntryType,
 } from "./transactionsApi";
 import styles from "./TransactionPanel.module.css";
 
@@ -54,7 +55,7 @@ export function EditPanel({
   line,
   onSelect,
   ...shared
-}: SharedProps & { line: TransactionLine; onSelect: (key: string) => void }) {
+}: SharedProps & { line: TransactionLine & { type: EntryType }; onSelect: (key: string) => void }) {
   const detail = useTransactionDetail(line.type, line.id);
   return (
     <SidePanel title="Editar lançamento" badge="editando" onClose={shared.onClose}>
@@ -77,7 +78,7 @@ function EditForm({
   onClose,
   onSelect,
 }: SharedProps & { detail: TransactionDetail; onSelect: (key: string) => void }) {
-  const [type, setType] = useState<TransactionType>(detail.type);
+  const [type, setType] = useState<EntryType>(detail.type);
   const [description, setDescription] = useState(detail.description);
   const [amount, setAmount] = useState<number | null>(detail.amount);
   const [categoryId, setCategoryId] = useState<string | null>(detail.categoryId);
@@ -116,7 +117,7 @@ function EditForm({
       setNotice(null);
     };
 
-  function changeType(next: TransactionType) {
+  function changeType(next: EntryType) {
     setType(next);
     setNotice(null);
     // A categoria é de um tipo só
@@ -304,7 +305,7 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
 
   const types = new Set(lines.map((l) => l.type));
   const oneType = types.size === 1 ? lines[0].type : null;
-  const net = lines.reduce((sum, l) => sum + (l.type === "Expense" ? -l.amount : l.amount), 0);
+  const net = lines.reduce((sum, l) => sum + lineNet(l), 0);
   const nothingChosen = !categoryId && !accountId && !date;
 
   function apply() {
@@ -326,7 +327,12 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
         <b className={`num ${net < 0 ? "neg" : "pos"}`}>{signedText(net < 0 ? "Expense" : "Income", net)}</b>
       </PanelNote>
       <FormGrid>
-        {oneType ? (
+        {oneType === "Transfer" ? (
+          <>
+            <span className={styles.label}>Categoria</span>
+            <span className="muted">transferência não tem categoria</span>
+          </>
+        ) : oneType ? (
           <ComboBox
             label="Categoria"
             options={categories.options(oneType)}
@@ -337,7 +343,7 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
         ) : (
           <>
             <span className={styles.label}>Categoria</span>
-            <span className="muted">despesas e receitas juntas: escolha um tipo só</span>
+            <span className="muted">tipos diferentes juntos: escolha um tipo só</span>
           </>
         )}
         <ComboBox
@@ -380,6 +386,8 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
           {result.updated} {result.updated === 1 ? "atualizado" : "atualizados"}.
           {result.skippedWithItems > 0 &&
             ` ${result.skippedWithItems} com itens ${result.skippedWithItems === 1 ? "ficou" : "ficaram"} sem a categoria nova (a categoria fica nos itens).`}
+          {result.skippedTransfers > 0 &&
+            ` ${result.skippedTransfers} ${result.skippedTransfers === 1 ? "transferência ficou" : "transferências ficaram"} sem a conta ou categoria nova (em lote, transferência só muda a data).`}
           {result.failed > 0 && ` ${result.failed} não puderam ser salvos.`}
         </div>
       )}

@@ -9,6 +9,7 @@ const TYPE_OPTIONS = [
   { value: "all", label: "Tudo" },
   { value: "Expense", label: "Despesas" },
   { value: "Income", label: "Receitas" },
+  { value: "Transfer", label: "Transferências" },
 ] as const;
 
 interface TransactionFiltersBarProps {

@@ -11,6 +11,7 @@ interface LineCategoryProps {
 
 // Categoria da linha; numa compra mista, as categorias dos itens lado a lado (Energético · Pão de queijo)
 export function LineCategory({ line, items, categories }: LineCategoryProps) {
+  if (line.type === "Transfer") return <span className="muted">Transferência</span>;
   if (line.itemCount === 0) {
     return <CategoryChip category={categories.get(line.categoryId)} fallbackName={line.categoryName} />;
   }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import type { ComboOption } from "../../components/ui/ComboBox";
@@ -17,7 +17,14 @@ import { QuickAdd } from "./QuickAdd";
 import { TransactionDays } from "./TransactionDays";
 import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
 import { TransactionTable } from "./TransactionTable";
-import { useExpenseItems, useTransactions, type TransactionFilters } from "./transactionsApi";
+import {
+  useExpenseItems,
+  useTransactions,
+  type EntryType,
+  type TransactionFilters,
+  type TransactionLine,
+} from "./transactionsApi";
+import { NewTransferPanel, TransferEditPanel } from "./TransferPanel";
 import { useQuickAdd } from "./useQuickAdd";
 import { ViewSwitcher } from "./ViewSwitcher";
 import { loadView, saveView, type TransactionView } from "./viewStorage";
@@ -26,7 +33,7 @@ import styles from "./TransactionsPage.module.css";
 
 const SIZE_OPTIONS = PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} por página` }));
 
-// Lançamentos: despesas e receitas numa lista só, com filtros e paginação (tudo guardado na URL)
+// Lançamentos: despesas, receitas e transferências numa lista só, com filtros e paginação (tudo guardado na URL)
 export default function TransactionsPage() {
   const { filters, page, pageSize, update, setPage, clear, hasFilters } = useTransactionFilters();
   const transactions = useTransactions(filters, page, pageSize);
@@ -45,12 +52,18 @@ export default function TransactionsPage() {
     const select = (location.state as { select?: string } | null)?.select;
     return new Set(select ? [select] : []);
   });
+  // Painel de nova transferência aberto (escolher um lançamento troca o painel)
+  const [creatingTransfer, setCreatingTransfer] = useState(false);
+  const changeSelection = (keys: ReadonlySet<string>) => {
+    setCreatingTransfer(false);
+    setSelected(keys);
+  };
 
   function changeView(next: TransactionView) {
     setView(next);
     saveView(next);
     // Fora da tabela não há seleção múltipla: fica só o primeiro
-    if (next !== "table" && selected.size > 1) setSelected(new Set([...selected].slice(0, 1)));
+    if (next !== "table" && selected.size > 1) changeSelection(new Set([...selected].slice(0, 1)));
   }
 
   function toggleExpanded(key: string) {
@@ -67,7 +80,12 @@ export default function TransactionsPage() {
     name: a.name,
     group: accountTypeLabel(a.type),
   }));
-  const categoryOptions = categories.options(filters.type ?? undefined);
+  // Transferência não entra em conta de pessoa (pagar uma pessoa é acerto, outra coisa)
+  const transferAccountOptions = accountOptions.filter((o) =>
+    accounts.data?.some((a) => a.id === o.id && a.type !== "Person"),
+  );
+  // Transferência não tem categoria: filtrando por ela, a lista de categorias fica vazia
+  const categoryOptions = filters.type === "Transfer" ? [] : categories.options(filters.type ?? undefined);
 
   // Trocar o tipo tira a categoria escolhida se ela for do outro tipo
   function changeFilters(changes: Partial<TransactionFilters>) {
@@ -85,19 +103,37 @@ export default function TransactionsPage() {
   const data = transactions.data;
   const lines = data?.lines ?? [];
   const selectedLines = lines.filter((l) => selected.has(l.key));
-  const clearSelection = () => setSelected(new Set());
-  const select = (key: string) => setSelected(new Set([key]));
+  const clearSelection = () => changeSelection(new Set());
+  const select = (key: string) => changeSelection(new Set([key]));
   const shared = {
     accountOptions,
     categories,
     multiSelectNote: view !== "table",
     onClose: clearSelection,
   };
+  const transferShared = {
+    accountOptions: transferAccountOptions,
+    multiSelectNote: shared.multiSelectNote,
+    onClose: clearSelection,
+    onSelect: select,
+  };
+  const single = selectedLines.length === 1 ? selectedLines[0] : null;
   let panel;
-  if (selectedLines.length === 1) {
-    panel = <EditPanel key={selectedLines[0].key} line={selectedLines[0]} onSelect={select} {...shared} />;
+  if (single?.type === "Transfer") {
+    panel = <TransferEditPanel key={single.key} id={single.id} {...transferShared} />;
+  } else if (single) {
+    panel = (
+      <EditPanel
+        key={single.key}
+        line={single as TransactionLine & { type: EntryType }}
+        onSelect={select}
+        {...shared}
+      />
+    );
   } else if (selectedLines.length > 1) {
     panel = <BulkPanel key={selectedLines.map((l) => l.key).join()} lines={selectedLines} {...shared} />;
+  } else if (creatingTransfer) {
+    panel = <NewTransferPanel {...transferShared} />;
   } else {
     panel = <IdlePanel />;
   }
@@ -124,6 +160,15 @@ export default function TransactionsPage() {
             <IconButton label={wholeMonth ? "Próximo mês" : "Mês seguinte ao início"} onPress={() => moveMonth(1)}>
               <ChevronRight size={16} />
             </IconButton>
+            <Button
+              onPress={() => {
+                changeSelection(new Set());
+                setCreatingTransfer(true);
+              }}
+            >
+              <ArrowLeftRight size={16} aria-hidden />
+              Transferir
+            </Button>
             <Button variant="primary" onPress={quick.open}>
               <Plus size={16} aria-hidden />
               Lançar <kbd className={styles.kbd}>N</kbd>
@@ -165,7 +210,7 @@ export default function TransactionsPage() {
                   expanded={expanded}
                   onToggleExpanded={toggleExpanded}
                   selected={selected}
-                  onSelectionChange={setSelected}
+                  onSelectionChange={changeSelection}
                   emptyText={emptyText}
                 />
               ) : (

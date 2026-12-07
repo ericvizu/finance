@@ -119,6 +119,8 @@ function AccountDetails({
     totals.set(categoryId, (totals.get(categoryId) ?? 0) + cents);
   let income = 0;
   for (const line of lines) {
+    // Transferência não é gasto nem entrada: só muda o dinheiro de conta
+    if (line.type === "Transfer") continue;
     if (line.type === "Income") income += line.amount;
     else if (line.itemCount > 0) for (const item of items[line.id] ?? []) add(item.categoryId, item.amount);
     else add(line.categoryId, line.amount);

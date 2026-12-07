@@ -1,13 +1,13 @@
 import { addDays, toIsoDate } from "../../lib/date";
 import { normalizeSearch } from "../../lib/text";
-import type { TransactionType } from "./transactionsApi";
+import type { EntryType } from "./transactionsApi";
 
 // O que o lançamento rápido entende de um texto como "pdq 7 picpay" ou "uber 22,10 nubank ontem"
 
 export interface ParserCategory {
   id: string;
   name: string;
-  type: TransactionType;
+  type: EntryType;
   aliases: readonly string[];
 }
 
@@ -25,7 +25,7 @@ export interface ParsedItem {
 }
 
 export interface ParsedQuick {
-  type: TransactionType | null;
+  type: EntryType | null;
   /** Centavos */
   amount: number | null;
   categoryId: string | null;

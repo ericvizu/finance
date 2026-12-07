@@ -1478,6 +1478,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                    AccountId?: string;
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferResponsePagedResponse"];
+                        "application/json": components["schemas"]["TransferResponsePagedResponse"];
+                        "text/json": components["schemas"]["TransferResponsePagedResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateTransferRequest"];
+                    "text/json": components["schemas"]["CreateTransferRequest"];
+                    "application/*+json": components["schemas"]["CreateTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferResponse"];
+                        "application/json": components["schemas"]["TransferResponse"];
+                        "text/json": components["schemas"]["TransferResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Transfer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferResponse"];
+                        "application/json": components["schemas"]["TransferResponse"];
+                        "text/json": components["schemas"]["TransferResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTransferRequest"];
+                    "text/json": components["schemas"]["UpdateTransferRequest"];
+                    "application/*+json": components["schemas"]["UpdateTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransferResponse"];
+                        "application/json": components["schemas"]["TransferResponse"];
+                        "text/json": components["schemas"]["TransferResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/User": {
         parameters: {
             query?: never;
@@ -1794,6 +1951,10 @@ export interface components {
             /** Format: double */
             totalExpense?: number;
             /** Format: double */
+            totalTransferIn?: number;
+            /** Format: double */
+            totalTransferOut?: number;
+            /** Format: double */
             balance?: number;
         };
         AccountExpenseResponse: {
@@ -1935,6 +2096,17 @@ export interface components {
             startDate?: string | null;
             /** Format: date */
             endDate?: string | null;
+        };
+        CreateTransferRequest: {
+            /** Format: uuid */
+            fromAccountId?: string | null;
+            /** Format: uuid */
+            toAccountId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            description?: string | null;
         };
         CreateUserRequest: {
             name?: string | null;
@@ -2243,6 +2415,9 @@ export interface components {
             createdAt?: string;
             /** Format: int32 */
             itemCount?: number;
+            /** Format: uuid */
+            toAccountId?: string | null;
+            toAccountName?: string | null;
         };
         TransactionResponsePagedResponse: {
             items?: components["schemas"]["TransactionResponse"][] | null;
@@ -2256,7 +2431,33 @@ export interface components {
             totalPages?: number;
         };
         /** @enum {string} */
-        TransactionType: "Expense" | "Income";
+        TransactionType: "Expense" | "Income" | "Transfer";
+        TransferResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            fromAccountId?: string;
+            /** Format: uuid */
+            toAccountId?: string;
+            /** Format: double */
+            amount?: number;
+            description?: string | null;
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        TransferResponsePagedResponse: {
+            items?: components["schemas"]["TransferResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         UpdateAccountRequest: {
             name?: string | null;
             /** Format: double */
@@ -2335,6 +2536,17 @@ export interface components {
             startDate?: string | null;
             /** Format: date */
             endDate?: string | null;
+        };
+        UpdateTransferRequest: {
+            /** Format: uuid */
+            fromAccountId?: string | null;
+            /** Format: uuid */
+            toAccountId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            description?: string | null;
         };
         UpdateUserRequest: {
             name?: string | null;

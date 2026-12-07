@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { todayIso } from "../../lib/date";
 import type { ItemDraft } from "./itemsDraft";
-import type { TransactionType } from "./transactionsApi";
+import type { EntryType } from "./transactionsApi";
 
 // Rascunho do lançamento rápido, fora da tela: ir criar uma conta ou categoria (e voltar) não perde o que foi
 // digitado. Fica no sessionStorage, então também aguenta recarregar a página (some ao fechar a aba).
@@ -10,7 +10,7 @@ const LAST_ACCOUNT_KEY = "finance.quick.lastAccount";
 const STORAGE_KEY = "finance.quick.draft";
 
 export interface QuickDraft {
-  type: TransactionType;
+  type: EntryType;
   /** Centavos */
   amount: number | null;
   categoryId: string | null;
@@ -98,7 +98,7 @@ export function finishQuickCreate(field: "accountId" | "categoryId", id: string)
 // O que vai na navegação para o cadastro: o nome digitado, o tipo do lançamento e para onde voltar
 export interface QuickCreate {
   name: string;
-  type: TransactionType;
+  type: EntryType;
   returnTo: string;
 }
 

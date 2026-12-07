@@ -5,6 +5,7 @@ import { formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { CategoryChip } from "./CategoryChip";
 import type { CategoryLookup } from "./categoryLookup";
+import { lineAccountText } from "./format";
 import { LineCategory } from "./LineCategory";
 import { SignedAmount } from "./SignedAmount";
 import type { ExpenseItem, TransactionLine } from "./transactionsApi";
@@ -116,7 +117,7 @@ export function TransactionTable({
                 <LineCategory line={row.line} items={items[row.line.id]} categories={categories} />
               </Cell>
               <Cell>
-                <span className={styles.account}>{row.line.accountName}</span>
+                <span className={styles.account}>{lineAccountText(row.line)}</span>
               </Cell>
               <Cell numeric align="end">
                 <SignedAmount line={row.line} />

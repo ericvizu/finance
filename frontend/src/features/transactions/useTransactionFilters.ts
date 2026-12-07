@@ -21,7 +21,7 @@ export function useTransactionFilters() {
   const filters: TransactionFilters = {
     from,
     to,
-    type: rawType === "Expense" || rawType === "Income" ? (rawType as TransactionType) : null,
+    type: rawType === "Expense" || rawType === "Income" || rawType === "Transfer" ? (rawType as TransactionType) : null,
     accountId: params.get("account"),
     categoryId: params.get("category"),
   };
