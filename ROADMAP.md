@@ -414,6 +414,18 @@ Faturas por ciclo de fechamento (não pelo mês do calendário): cada fatura tem
 
 ### 24. `feat/installment`
 Compras parceladas ("4 de 6"): uma compra gera as parcelas nas faturas seguintes; lista de parcelados com valor total, parcela atual e quanto falta (a tabela "Parcelado" da planilha).
+- [x] `feat: installment entity created and added to appdbcontext`
+- [x] `feat: installment dtos created`
+- [x] `feat: migration installment`
+- [x] `feat: installment repository created`
+- [x] `feat: installment service implemented`
+- [x] `feat: installment controller implemented`
+- [x] `feat: bruno files for installment implemented`
+- [x] `feat: installment purchase in the transaction panel`
+- [x] `feat: installments page with total, current and remaining`
+- [x] `misc: roadmap updated`
+
+> Feito: `Installment` (migration `AddInstallmentEntity`): a compra guarda conta, categoria, descrição, valor total, número de parcelas (2 a 72, check no banco) e data da compra; cada parcela é uma **despesa** comum da conta com `InstallmentId` e `InstallmentNumber` (os dois juntos ou nenhum, check no banco), que some junto com a compra. As parcelas são iguais, os centavos que sobram ficam na primeira (100,00 em 3 = 33,34 + 33,33 + 33,33), e caem uma por mês a partir da data da compra (dia 31 cai no último dia dos meses curtos, sem escorregar), então no cartão cada uma entra na fatura seguinte e já soma no total da fatura do 23, no mês e nos saldos. `api/Installment`: cria (conta e categoria com as mesmas regras de despesa; menos de um centavo por parcela → 400), lista (as que ainda correm primeiro), busca, `PUT` refaz todas as parcelas e exclui com as parcelas. A resposta traz o valor da parcela, a última data, a **parcela atual** (as com data até hoje, em Brasília), quanto já foi e **quanto falta**, e a lista das parcelas. Uma parcela não é alterada nem excluída como despesa avulsa (409, "altere pela compra"); a despesa e a lista unificada dizem qual parcela é (`installmentNumber`/`installmentCount`). Tela Lançamentos: botão Parcelar (valor total, parcelas com "6x de 166,66", categoria, conta, data da compra e o aviso de quando cai a última); as parcelas aparecem com "2 de 6" e clicar numa abre a compra, com a parcela destacada; a edição em lote pula as parcelas. Tela Parcelados (menu principal): falta pagar e quanto as parcelas pesam por mês, a tabela das compras com parcela atual, valor da parcela, total e o que falta, e o mesmo painel para criar, alterar ou excluir. Testado: 251 testes unitários, Bruno completo na dev API (156 requests, 321 testes) e no navegador (criar 1.000,00 em 6x com a data no mês passado → "2 de 6", abrir pela linha, mudar para 4x, compra terminada no fim da lista, excluir); as imagens Docker da API e do front compilam.
 
 ### 25. `feat/recurring-expense`
 Despesas fixas e assinaturas (Spotify, Vivo, Faculdade, Remédio, Psicóloga, Academia, Casa): valor padrão, dia do mês e conta/forma de pagamento; os lançamentos do mês são gerados automaticamente e podem ser ajustados; lista com total mensal (a tabela "Assinatura").
