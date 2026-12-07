@@ -1,4 +1,3 @@
-using Finance.DTOs;
 using Finance.Entities;
 
 namespace Finance.Features.Users;

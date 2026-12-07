@@ -1,12 +1,11 @@
-using Finance.DTOs.Payslip;
-using Finance.DTOs.RecurringIncome;
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Incomes;
-using Finance.Interfaces;
-using Finance.Services;
+using Finance.Features.Payslips;
+using Finance.Features.RecurringIncomes;
+using Finance.Features.Salaries;
 using Finance.Shared;
 using NSubstitute;
 

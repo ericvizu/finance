@@ -1,7 +1,5 @@
-using Finance.DTOs.Salary;
 using Finance.Entities;
-using Finance.Interfaces;
-using Finance.Services;
+using Finance.Features.Salaries;
 using Finance.Shared;
 using NSubstitute;
 

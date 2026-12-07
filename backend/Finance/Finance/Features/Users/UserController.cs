@@ -1,5 +1,4 @@
-﻿using Finance.DTOs;
-using Finance.Shared;
+﻿using Finance.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

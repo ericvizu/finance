@@ -1,6 +1,4 @@
-﻿using Finance.DTOs;
-
-namespace Finance.Features.Users;
+﻿namespace Finance.Features.Users;
 
 public interface IUserService
 {
