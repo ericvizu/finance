@@ -3,6 +3,8 @@ import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import { ErrorState, LoadingState } from "../../components/ui/Feedback";
 import { errorMessage } from "../../lib/api/errors";
+import { useCategoryLookup } from "../transactions/categoryLookup";
+import { YearCategories } from "./YearCategories";
 import { YearChart } from "./YearChart";
 import { YearStats } from "./YearStats";
 import { YearTable } from "./YearTable";
@@ -10,10 +12,11 @@ import { useYearlySummary } from "./yearApi";
 import { useYearParam } from "./useYearParam";
 import styles from "./YearPage.module.css";
 
-// O ano mês a mês (a aba de cada ano da planilha): indicadores, gráfico e a tabela
+// O ano mês a mês (a aba de cada ano da planilha): indicadores, gráfico, a tabela e os gastos por categoria
 export default function YearPage() {
   const { year, elapsed, currentMonth, isCurrent, shift, goToCurrent } = useYearParam();
   const summary = useYearlySummary(year);
+  const categories = useCategoryLookup();
 
   return (
     <>
@@ -42,6 +45,12 @@ export default function YearPage() {
               <>
                 <YearChart year={year} months={summary.data.months} currentMonth={currentMonth} elapsed={elapsed} />
                 <YearTable year={year} summary={summary.data} currentMonth={currentMonth} elapsed={elapsed} />
+                <YearCategories
+                  groups={summary.data.expenseGroups}
+                  lookup={categories}
+                  currentMonth={currentMonth}
+                  elapsed={elapsed}
+                />
               </>
             ) : (
               <LoadingState />

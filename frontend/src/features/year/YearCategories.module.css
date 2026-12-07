@@ -1,0 +1,120 @@
+/* Tabela "Por categoria" do ano: usa a base da tabela "Mês a mês" (YearTable.module.css) */
+.table td,
+.table th {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 16px;
+}
+
+/* Linha de grupo: clicar abre as subcategorias */
+.group td {
+  cursor: pointer;
+}
+
+.flat td {
+  cursor: default;
+}
+
+.table tbody tr.flat:hover td {
+  background: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.chevronBox {
+  display: inline-flex;
+  width: 14px;
+  color: var(--faint);
+}
+
+.chevron {
+  transition: transform 0.15s;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--c);
+}
+
+/* Subcategoria: mais apagada e recuada sob o grupo */
+.sub td {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: default;
+}
+
+.table tbody tr.sub:hover td {
+  background: none;
+}
+
+.subName {
+  padding-left: 52px !important;
+  font-family: var(--font);
+}
+
+.total {
+  font-weight: 600;
+}
+
+.avg {
+  color: var(--muted);
+}
+
+/* Mês em andamento */
+.table .currentCol {
+  background: var(--accent-soft);
+}
+
+.none {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+/* O nome fica parado ao rolar os meses para o lado */
+.table th:first-child,
+.table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.table th:first-child {
+  background: var(--surface-2);
+}
+
+.table tbody tr.group:not(.flat):hover td:first-child {
+  background: linear-gradient(var(--hover), var(--hover)), var(--surface);
+}

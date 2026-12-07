@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
+import type { components } from "../../lib/api/schema";
 import { toCents } from "../../lib/money";
 import type { AccountType } from "../accounts/accountsApi";
 
@@ -26,6 +27,21 @@ export interface MonthTotals {
   byAccount: Record<string, number>;
 }
 
+// Uma linha de categoria no ano: o total e os 12 meses (zero quando não houve gasto); categoryId null = sem categoria
+export interface YearCategory {
+  categoryId: string | null;
+  name: string | null;
+  total: number;
+  /** Sempre 12 valores, janeiro primeiro */
+  months: number[];
+}
+
+// Um grupo no ano: o gasto direto nele mais o das subcategorias, mês a mês; as linhas dele, a maior primeiro
+export interface YearCategoryGroup extends YearCategory {
+  color: string | null;
+  categories: YearCategory[];
+}
+
 export interface YearlySummary {
   totalIncome: number;
   totalExpense: number;
@@ -35,7 +51,18 @@ export interface YearlySummary {
   accounts: YearAccount[];
   /** Sempre os 12 meses */
   months: MonthTotals[];
+  /** O que saiu por grupo de categorias, mês a mês (antes do desconto de pessoas); o maior primeiro */
+  expenseGroups: YearCategoryGroup[];
 }
+
+type YearCategoryResponse = components["schemas"]["YearCategoryResponse"];
+
+const toYearCategory = (c: YearCategoryResponse): YearCategory => ({
+  categoryId: c.categoryId ?? null,
+  name: c.name ?? null,
+  total: toCents(c.total ?? 0),
+  months: Array.from({ length: 12 }, (_, i) => toCents(c.months?.[i] ?? 0)),
+});
 
 export function useYearlySummary(year: number) {
   return useQuery({
@@ -61,6 +88,11 @@ export function useYearlySummary(year: number) {
           peopleDeduction: toCents(m.peopleDeduction ?? 0),
           remaining: toCents(m.remaining ?? 0),
           byAccount: Object.fromEntries((m.accounts ?? []).map((a) => [a.accountId ?? "", toCents(a.expense ?? 0)])),
+        })),
+        expenseGroups: (r.expenseGroups ?? []).map((g) => ({
+          ...toYearCategory(g),
+          color: g.color ?? null,
+          categories: (g.categories ?? []).map(toYearCategory),
         })),
       };
     },
