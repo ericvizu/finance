@@ -8,6 +8,7 @@ import AccountsPage from "../features/accounts/AccountsPage";
 import CategoriesPage from "../features/categories/CategoriesPage";
 import PeoplePage from "../features/people/PeoplePage";
 import SalaryPage from "../features/salary/SalaryPage";
+import RecurringIncomesPage from "../features/recurring-incomes/RecurringIncomesPage";
 import NotFoundPage from "../features/not-found/NotFoundPage";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
           { path: "categories", element: <CategoriesPage /> },
           { path: "people", element: <PeoplePage /> },
           { path: "salary", element: <SalaryPage /> },
+          { path: "recurring-incomes", element: <RecurringIncomesPage /> },
           // Vitrine dos componentes do kit: só em desenvolvimento (fica fora do build de produção)
           ...(import.meta.env.DEV
             ? [

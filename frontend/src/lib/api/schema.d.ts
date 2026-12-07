@@ -938,6 +938,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/RecurringIncome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringIncomeResponse"][];
+                        "application/json": components["schemas"]["RecurringIncomeResponse"][];
+                        "text/json": components["schemas"]["RecurringIncomeResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateRecurringIncomeRequest"];
+                    "text/json": components["schemas"]["CreateRecurringIncomeRequest"];
+                    "application/*+json": components["schemas"]["CreateRecurringIncomeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringIncomeResponse"];
+                        "application/json": components["schemas"]["RecurringIncomeResponse"];
+                        "text/json": components["schemas"]["RecurringIncomeResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringIncome/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringIncomeResponse"];
+                        "application/json": components["schemas"]["RecurringIncomeResponse"];
+                        "text/json": components["schemas"]["RecurringIncomeResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRecurringIncomeRequest"];
+                    "text/json": components["schemas"]["UpdateRecurringIncomeRequest"];
+                    "application/*+json": components["schemas"]["UpdateRecurringIncomeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringIncomeResponse"];
+                        "application/json": components["schemas"]["RecurringIncomeResponse"];
+                        "text/json": components["schemas"]["RecurringIncomeResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringIncome/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GenerateRecurringIncomesResponse"];
+                        "application/json": components["schemas"]["GenerateRecurringIncomesResponse"];
+                        "text/json": components["schemas"]["GenerateRecurringIncomesResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Salary": {
         parameters: {
             query?: never;
@@ -1720,6 +1908,23 @@ export interface components {
             categoryId?: string | null;
             items?: components["schemas"]["PayslipItemRequest"][] | null;
         };
+        CreateRecurringIncomeRequest: {
+            description?: string | null;
+            /** Format: int32 */
+            dayOfMonth?: number | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: date */
+            startMonth?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            salaryId?: string | null;
+            /** Format: date */
+            endMonth?: string | null;
+        };
         CreateSalaryRequest: {
             name?: string | null;
             /** Format: double */
@@ -1779,6 +1984,28 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        GenerateRecurringIncomesResponse: {
+            /** Format: int32 */
+            incomesCreated?: number;
+            /** Format: int32 */
+            payslipsCreated?: number;
+            items?: components["schemas"]["GeneratedRecurringIncomeResponse"][] | null;
+        };
+        GeneratedRecurringIncomeResponse: {
+            /** Format: uuid */
+            recurringIncomeId?: string;
+            description?: string | null;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: uuid */
+            incomeId?: string | null;
+            /** Format: uuid */
+            payslipId?: string | null;
+            /** Format: double */
+            amount?: number;
+        };
         GoogleLoginRequest: {
             idToken?: string | null;
         };
@@ -1796,6 +2023,8 @@ export interface components {
             date?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: uuid */
+            recurringIncomeId?: string | null;
         };
         IncomeResponsePagedResponse: {
             items?: components["schemas"]["IncomeResponse"][] | null;
@@ -1955,6 +2184,33 @@ export interface components {
             /** Format: double */
             balance?: number;
         };
+        RecurringIncomeResponse: {
+            /** Format: uuid */
+            id?: string;
+            description?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: double */
+            estimatedAmount?: number;
+            /** Format: int32 */
+            dayOfMonth?: number;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            salaryId?: string | null;
+            salaryName?: string | null;
+            /** Format: date */
+            startMonth?: string;
+            /** Format: date */
+            endMonth?: string | null;
+            /** Format: date */
+            lastGeneratedMonth?: string | null;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         SalaryResponse: {
             /** Format: uuid */
             id?: string;
@@ -2051,6 +2307,23 @@ export interface components {
             /** Format: uuid */
             categoryId?: string | null;
             items?: components["schemas"]["PayslipItemRequest"][] | null;
+        };
+        UpdateRecurringIncomeRequest: {
+            description?: string | null;
+            /** Format: int32 */
+            dayOfMonth?: number | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: date */
+            startMonth?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            salaryId?: string | null;
+            /** Format: date */
+            endMonth?: string | null;
         };
         UpdateSalaryRequest: {
             name?: string | null;

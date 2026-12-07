@@ -7,6 +7,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Repeat,
   Sun,
   Tag,
   Users,
@@ -33,6 +34,7 @@ const registers: NavItem[] = [
   { to: "/categories", label: "Categorias", icon: Tag },
   { to: "/people", label: "Pessoas", icon: Users },
   { to: "/salary", label: "Salário", icon: BriefcaseBusiness },
+  { to: "/recurring-incomes", label: "Receitas fixas", icon: Repeat },
 ];
 
 const themeCycle: Record<ThemePreference, { next: ThemePreference; icon: LucideIcon; label: string }> = {
