@@ -1,0 +1,18 @@
+namespace Finance.Features.Summary;
+
+// Summary of one month: the "Restante" column of the spreadsheet and the main screen of the frontend.
+// Incomes in Person accounts don't count as income: they deduct from the expenses (PeopleDeduction), so
+// TotalExpense = expenses of every account - PeopleDeduction, and Remaining = TotalIncome - TotalExpense.
+// ExpenseCategories add up to TotalExpense + PeopleDeduction (mixed purchases count by their items);
+// IncomeCategories leave Person accounts out, like TotalIncome
+public record MonthlySummaryResponse(
+    int Year,
+    int Month,
+    decimal TotalIncome,
+    decimal TotalExpense,
+    decimal PeopleDeduction,
+    decimal Remaining,
+    IReadOnlyList<AccountSummaryResponse> Accounts,
+    IReadOnlyList<CategorySummaryResponse> ExpenseCategories,
+    IReadOnlyList<CategorySummaryResponse> IncomeCategories
+);

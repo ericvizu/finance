@@ -1,0 +1,17 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Finance.Features.Expenses;
+
+// One part of a mixed purchase: its category, amount and an optional note (e.g. "Monster")
+public record ExpenseItemRequest(
+    // Must be one of the user's categories of type Expense
+    [Required(ErrorMessage = "Item category is mandatory.")]
+    Guid? CategoryId,
+
+    [Required(ErrorMessage = "Item amount is mandatory.")]
+    [Range(0.01, double.MaxValue, ErrorMessage = "Item amount must be greater than zero.")]
+    decimal? Amount,
+
+    [StringLength(255, ErrorMessage = "Item description cannot exceed 255 characters.")]
+    string? Description = null
+);

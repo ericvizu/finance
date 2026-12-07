@@ -1,10 +1,10 @@
-using Finance.DTOs.Summary;
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
-using Finance.Interfaces;
-using Finance.Services;
+using Finance.Features.Expenses;
+using Finance.Features.Incomes;
+using Finance.Features.Summary;
 using NSubstitute;
 
 namespace Finance.Tests.Services;

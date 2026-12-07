@@ -1,0 +1,239 @@
+using System.Globalization;
+using Finance.Entities;
+using Finance.Enums;
+using Finance.Features.Accounts;
+using Finance.Features.Categories;
+using Finance.Shared;
+
+namespace Finance.Features.Expenses;
+
+public class ExpenseService : IExpenseService
+{
+    // A split needs at least two parts; more than 20 is surely a mistake
+    public const int MinItems = 2;
+    public const int MaxItems = 20;
+
+    private readonly IExpenseRepository _expenseRepository;
+    private readonly IAccountRepository _accountRepository;
+    private readonly ICategoryRepository _categoryRepository;
+
+    public ExpenseService(
+        IExpenseRepository expenseRepository,
+        IAccountRepository accountRepository,
+        ICategoryRepository categoryRepository)
+    {
+        _expenseRepository = expenseRepository;
+        _accountRepository = accountRepository;
+        _categoryRepository = categoryRepository;
+    }
+
+    // DTO value types are nullable only so [Required] can reject missing fields;
+    // the request is validated before reaching the service, so `!.Value` is safe here
+    public async Task<ExpenseResponse> CreateAsync(CreateExpenseRequest request, Guid userId)
+    {
+        // Invalid account or category -> ArgumentException -> 400 via GlobalExceptionHandler
+        await EnsureAccountBelongsToUserAsync(request.AccountId!.Value, userId);
+        await EnsureValidCategoryAsync(request.CategoryId, userId);
+        var items = await PrepareItemsAsync(request.Items ?? [], request.Amount!.Value, request.CategoryId, userId);
+
+        var expense = new Expense
+        {
+            UserId = userId,
+            AccountId = request.AccountId!.Value,
+            CategoryId = request.CategoryId,
+            Amount = request.Amount!.Value,
+            Date = request.Date!.Value,
+            Description = request.Description,
+            Items = items,
+        };
+
+        _expenseRepository.Add(expense);
+        await _expenseRepository.SaveChangesAsync();
+        return MapToResponse(expense);
+    }
+
+    public async Task<PagedResponse<ExpenseResponse>> GetAllByUserIdAsync(
+        Guid userId, TransactionFilter filter, PaginationQuery pagination)
+    {
+        filter.Validate();
+        var (items, totalCount) = await _expenseRepository.GetPagedByUserIdAsync(
+            userId, filter, pagination.Page, pagination.PageSize);
+
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pagination.PageSize);
+        return new PagedResponse<ExpenseResponse>(
+            items.Select(MapToResponse).ToList(),
+            pagination.Page,
+            pagination.PageSize,
+            totalCount,
+            totalPages);
+    }
+
+    public async Task<ExpenseResponse?> GetByIdAsync(Guid id, Guid userId)
+    {
+        var expense = await _expenseRepository.GetByIdAsync(id, userId);
+        return expense == null ? null : MapToResponse(expense);
+    }
+
+    public async Task<IEnumerable<ExpenseResponse>> GetAllByAccountAsync(Guid accountId, Guid userId)
+    {
+        var expenses = await _expenseRepository.GetByAccountIdAsync(accountId, userId);
+        return expenses.Select(MapToResponse);
+    }
+
+    public async Task<ExpenseResponse> UpdateByIdAsync(Guid id, UpdateExpenseRequest request, Guid userId)
+    {
+        var expense = await _expenseRepository.GetByIdAsync(id, userId)
+            ?? throw new NotFoundException("Expense not found.");
+
+        // If user is trying to change the expense for a different account
+        // We need to validate if such account belongs to the same User
+        if (expense.AccountId != request.AccountId!.Value)
+        {
+            await EnsureAccountBelongsToUserAsync(request.AccountId!.Value, userId);
+        }
+
+        if (expense.CategoryId != request.CategoryId)
+        {
+            await EnsureValidCategoryAsync(request.CategoryId, userId);
+        }
+
+        if (request.Items != null)
+        {
+            // The list replaces the current items ([] turns it back into a regular expense)
+            var items = await PrepareItemsAsync(request.Items, request.Amount!.Value, request.CategoryId, userId);
+            expense.Items.Clear();
+            _expenseRepository.AddItems(items);
+            foreach (var item in items)
+            {
+                expense.Items.Add(item);
+            }
+        }
+        else if (expense.Items.Count > 0)
+        {
+            // Items kept: they must still match the (possibly new) amount, and the expense stays without category
+            EnsureItemsMatch(expense.Items.Sum(i => i.Amount), request.Amount!.Value, request.CategoryId);
+        }
+
+        expense.AccountId = request.AccountId!.Value;
+        expense.CategoryId = request.CategoryId;
+        expense.Amount = request.Amount!.Value;
+        expense.Date = request.Date!.Value;
+        expense.Description = request.Description;
+        expense.UpdatedAt = DateTime.UtcNow;
+
+        await _expenseRepository.SaveChangesAsync();
+        return MapToResponse(expense);
+    }
+
+    public async Task<bool> DeleteByIdAsync(Guid id, Guid userId)
+    {
+        var expense = await _expenseRepository.GetByIdAsync(id, userId);
+        if (expense is null)
+        {
+            return false;
+        }
+
+        _expenseRepository.Remove(expense);
+        return await  _expenseRepository.SaveChangesAsync();
+    }
+
+    private async Task EnsureAccountBelongsToUserAsync(Guid accountId, Guid userId)
+    {
+        var account = await _accountRepository.GetByIdAsync(accountId, userId);
+        if (account is null)
+        {
+            throw new ArgumentException("Account not found.");
+        }
+    }
+
+    // The category is optional, but when informed it must be the user's and of type Expense
+    private async Task EnsureValidCategoryAsync(Guid? categoryId, Guid userId)
+    {
+        if (categoryId is null)
+        {
+            return;
+        }
+
+        var category = await _categoryRepository.GetByIdAsync(categoryId.Value, userId)
+            ?? throw new ArgumentException("Category not found.");
+
+        if (category.Type != CategoryType.Expense)
+        {
+            throw new ArgumentException("Category must be of type Expense.");
+        }
+    }
+
+    // Items of a mixed purchase: 2 to 20, each with an expense category of the user, adding up
+    // exactly to the amount; the expense itself then has no category (the items carry them)
+    private async Task<List<ExpenseItem>> PrepareItemsAsync(
+        IReadOnlyList<ExpenseItemRequest> items, decimal amount, Guid? categoryId, Guid userId)
+    {
+        if (items.Count == 0)
+        {
+            return [];
+        }
+
+        if (items.Count < MinItems)
+        {
+            throw new ArgumentException($"An expense split needs at least {MinItems} items.");
+        }
+
+        if (items.Count > MaxItems)
+        {
+            throw new ArgumentException($"An expense can have at most {MaxItems} items.");
+        }
+
+        EnsureItemsMatch(items.Sum(i => i.Amount!.Value), amount, categoryId);
+
+        // [Required] guarantees every item has a category
+        foreach (var itemCategoryId in items.Select(i => i.CategoryId!.Value).Distinct())
+        {
+            await EnsureValidCategoryAsync(itemCategoryId, userId);
+        }
+
+        // Ids are set here, not by the database: EF Core sorts batched inserts by key, so ids made by
+        // uuidv7() would not follow the entry order. Sorted v7 ids keep MapToResponse's order by id right
+        var ids = items.Select(_ => Guid.CreateVersion7()).Order().ToList();
+
+        return items.Select((i, index) => new ExpenseItem
+        {
+            Id = ids[index],
+            CategoryId = i.CategoryId,
+            Amount = i.Amount!.Value,
+            Description = string.IsNullOrWhiteSpace(i.Description) ? null : i.Description.Trim()
+        }).ToList();
+    }
+
+    private static void EnsureItemsMatch(decimal itemsTotal, decimal amount, Guid? categoryId)
+    {
+        if (categoryId != null)
+        {
+            throw new ArgumentException("An expense with items can't have its own category; each item has one.");
+        }
+
+        if (itemsTotal != amount)
+        {
+            throw new ArgumentException(string.Format(CultureInfo.InvariantCulture,
+                "Items must add up to the expense amount ({0:0.00}); they add up to {1:0.00}.", amount, itemsTotal));
+        }
+    }
+
+    private static ExpenseResponse MapToResponse(Expense expense)
+    {
+        return new ExpenseResponse(
+            expense.Id,
+            expense.AccountId,
+            expense.CategoryId,
+            expense.Amount,
+            expense.Description,
+            expense.Date,
+            expense.CreatedAt,
+            // UUID v7 ids grow with time: ordering by id keeps the items in the order they were entered
+            expense.Items
+                .OrderBy(i => i.Id)
+                .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description))
+                .ToList()
+        );
+    }
+
+}

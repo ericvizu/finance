@@ -1,0 +1,21 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Finance.Features.Incomes;
+
+public record CreateIncomeRequest(
+    [Required(ErrorMessage = "Account ID is mandatory.")]
+    Guid? AccountId,
+
+    [Required(ErrorMessage = "Amount is mandatory.")]
+    [Range(0.01, double.MaxValue, ErrorMessage = "Amount must be greater than zero.")]
+    decimal? Amount,
+
+    [Required(ErrorMessage = "The date of the income is mandatory.")]
+    DateOnly? Date,
+
+    [StringLength(255, ErrorMessage = "Description cannot exceed 255 characters.")]
+    string Description,
+
+    // Optional: must be one of the user's categories of type Income
+    Guid? CategoryId = null
+);
