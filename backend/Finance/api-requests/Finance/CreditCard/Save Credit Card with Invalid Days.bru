@@ -1,0 +1,38 @@
+meta {
+  name: Save Credit Card with Invalid Days
+  type: http
+  seq: 3
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+body:json {
+  {
+    "creditLimit": 2000.00,
+    "dueDay": 32,
+    "closingDaysBeforeDue": 29
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("due day and closing days are validated", function () {
+    const body = JSON.stringify(res.body);
+    expect(body).to.contain("Due day must be between 1 and 31");
+    expect(body).to.contain("Closing days before due must be between 1 and 28");
+  });
+}

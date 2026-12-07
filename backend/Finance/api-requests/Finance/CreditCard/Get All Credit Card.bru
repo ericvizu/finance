@@ -1,0 +1,25 @@
+meta {
+  name: Get All Credit Card
+  type: http
+  seq: 6
+  tags: [
+    CreditCard
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/CreditCard
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("has the card of the folder", function () {
+    const ids = res.body.map(c => c.accountId);
+    expect(ids.includes(bru.getGlobalEnvVar("idCreditCardAccount"))).to.equal(true);
+  });
+}

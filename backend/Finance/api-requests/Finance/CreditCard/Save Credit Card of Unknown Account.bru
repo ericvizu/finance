@@ -1,0 +1,32 @@
+meta {
+  name: Save Credit Card of Unknown Account
+  type: http
+  seq: 4
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: 00000000-0000-0000-0000-000000000001
+}
+
+body:json {
+  {
+    "creditLimit": 2000.00,
+    "dueDay": 5,
+    "closingDaysBeforeDue": 7
+  }
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

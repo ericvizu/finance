@@ -1,0 +1,29 @@
+meta {
+  name: Get Credit Card by Account
+  type: http
+  seq: 5
+  tags: [
+    CreditCard
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the saved settings", function () {
+    expect(res.body.creditLimit).to.equal(2000);
+    expect(res.body.dueDay).to.equal(5);
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Update Account Type with Credit Card
+  type: http
+  seq: 8
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Account/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idCreditCardAccount}}
+}
+
+body:json {
+  {
+    "name": "Cartao virou conta {{$timestamp}}",
+    "type": "Bank"
+  }
+}
+
+docs {
+  The card settings only make sense in a credit card: they must be removed before changing the type.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

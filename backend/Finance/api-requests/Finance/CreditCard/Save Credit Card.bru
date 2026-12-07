@@ -1,0 +1,69 @@
+meta {
+  name: Save Credit Card
+  type: http
+  seq: 1
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+body:json {
+  {
+    "creditLimit": 2000.00,
+    "dueDay": 5,
+    "closingDaysBeforeDue": 7
+  }
+}
+
+docs {
+  Creates the accounts this folder uses (removed at the end by "Delete Credit Card Test Data"): a credit card
+  and a bank account. The names get the time so a run stopped in the middle doesn't block the next one.
+  The estimated dates are of the invoice open today (Brasília time): the first whose closing comes after today.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const create = async (name, type) =>
+    (await axios.post(baseUrl + "/api/Account", { name: name + " " + suffix, type, initialBalance: 0 }, headers)).data.id;
+  const card = await create("Cartao teste", "CreditCard");
+  bru.setGlobalEnvVar("idCreditCardAccount", card);
+  bru.setGlobalEnvVar("idCreditCardBank", await create("Conta do cartao", "Bank"));
+  req.setUrl(baseUrl + "/api/CreditCard/" + card);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the settings", function () {
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idCreditCardAccount"));
+    expect(res.body.accountName).to.contain("Cartao teste");
+    expect(res.body.creditLimit).to.equal(2000);
+    expect(res.body.dueDay).to.equal(5);
+    expect(res.body.closingDaysBeforeDue).to.equal(7);
+  });
+  
+  test("open invoice: due on the 5th, closing 7 days before and after today", function () {
+    const due = new Date(res.body.estimatedDueDate + "T00:00:00Z");
+    const closing = new Date(res.body.estimatedClosingDate + "T00:00:00Z");
+    const today = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+    expect(res.body.estimatedDueDate.slice(8)).to.equal("05");
+    expect((due - closing) / 86400000).to.equal(7);
+    expect(res.body.estimatedClosingDate > today).to.equal(true);
+    expect((closing - new Date(today + "T00:00:00Z")) / 86400000).to.be.at.most(31);
+  });
+}

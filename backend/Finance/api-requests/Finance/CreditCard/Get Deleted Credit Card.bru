@@ -1,0 +1,24 @@
+meta {
+  name: Get Deleted Credit Card
+  type: http
+  seq: 10
+  tags: [
+    CreditCard
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

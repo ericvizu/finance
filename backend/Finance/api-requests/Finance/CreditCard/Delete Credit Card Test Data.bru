@@ -1,0 +1,38 @@
+meta {
+  name: Delete Credit Card Test Data
+  type: http
+  seq: 11
+  tags: [
+    CreditCard
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idCreditCardAccount}}
+}
+
+docs {
+  Saves the settings again before deleting the card account: they go away with it (cascade).
+  Also removes the bank account.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const id = bru.getGlobalEnvVar("idCreditCardAccount");
+  await axios.put(baseUrl + "/api/CreditCard/" + id, { creditLimit: 100, dueDay: 10, closingDaysBeforeDue: 7 }, headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idCreditCardBank"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

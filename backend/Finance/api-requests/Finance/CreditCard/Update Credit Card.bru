@@ -1,0 +1,48 @@
+meta {
+  name: Update Credit Card
+  type: http
+  seq: 7
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+body:json {
+  {
+    "creditLimit": 3500.00,
+    "dueDay": 31,
+    "closingDaysBeforeDue": 10
+  }
+}
+
+docs {
+  Day 31 falls on the last day of shorter months.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("replaces the settings", function () {
+    expect(res.body.creditLimit).to.equal(3500);
+    expect(res.body.dueDay).to.equal(31);
+    expect(res.body.closingDaysBeforeDue).to.equal(10);
+  });
+  
+  test("due on the last day of its month", function () {
+    const due = new Date(res.body.estimatedDueDate + "T00:00:00Z");
+    const next = new Date(due.getTime() + 86400000);
+    expect(next.getUTCDate()).to.equal(1);
+  });
+}
