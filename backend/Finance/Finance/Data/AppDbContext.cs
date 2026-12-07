@@ -23,6 +23,7 @@ public class AppDbContext : DbContext
     public DbSet<Payslip> Payslips { get; set; }
     public DbSet<PayslipItem> PayslipItems { get; set; }
     public DbSet<RecurringIncome> RecurringIncomes { get; set; }
+    public DbSet<Transfer> Transfers { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -491,6 +492,52 @@ public class AppDbContext : DbContext
                 .WithMany(u => u.RefreshTokens)
                 .HasForeignKey(r => r.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Transfer>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // Description configurations (may be empty, like expenses and incomes)
+            entity.Property(t => t.Description)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(t => t.Amount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // Date of the transfer (Only date, without time)
+            entity.Property(t => t.Date)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(t => t.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Moving money to the same account means nothing
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_Transfers_DifferentAccounts", "\"FromAccountId\" <> \"ToAccountId\""));
+
+            // Deleting a user removes their transfers
+            entity.HasOne(t => t.User)
+                .WithMany(u => u.Transfers)
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // An account with transfers (on either side) can't be deleted (NO ACTION, see Expense)
+            entity.HasOne(t => t.FromAccount)
+                .WithMany()
+                .HasForeignKey(t => t.FromAccountId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(t => t.ToAccount)
+                .WithMany()
+                .HasForeignKey(t => t.ToAccountId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }
