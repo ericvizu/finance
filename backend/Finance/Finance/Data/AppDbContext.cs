@@ -354,6 +354,12 @@ public class AppDbContext : DbContext
             entity.HasIndex(i => new { i.RecurringIncomeId, i.Date })
                 .IsUnique()
                 .HasFilter("\"RecurringIncomeId\" IS NOT NULL");
+
+            // A refund belongs to its expense: deleting the expense removes its refunds
+            entity.HasOne(i => i.RefundOfExpense)
+                .WithMany(e => e.Refunds)
+                .HasForeignKey(i => i.RefundOfExpenseId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<RecurringIncome>(entity =>
         {

@@ -31,4 +31,7 @@ public class Expense
 
     // Optional split by category (mixed purchase); empty for a regular expense
     public ICollection<ExpenseItem> Items { get; set; } = new List<ExpenseItem>();
+
+    // Refunds of this expense (incomes with RefundOfExpenseId); together at most the amount
+    public ICollection<Income> Refunds { get; set; } = new List<Income>();
 }
