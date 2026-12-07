@@ -10,6 +10,7 @@ using Finance.Features.RecurringIncomes;
 using Finance.Features.Salaries;
 using Finance.Features.Summary;
 using Finance.Features.Transactions;
+using Finance.Features.Transfers;
 using Finance.Features.Users;
 using Finance.Shared;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -147,6 +148,8 @@ public class Program
 
         builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
         builder.Services.AddScoped<ITransactionService, TransactionService>();
+
+        builder.Services.AddScoped<ITransferRepository, TransferRepository>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
