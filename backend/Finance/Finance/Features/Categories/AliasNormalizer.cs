@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Finance.Helpers;
+namespace Finance.Features.Categories;
 
 public static partial class AliasNormalizer
 {

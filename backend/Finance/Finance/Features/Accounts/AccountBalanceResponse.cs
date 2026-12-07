@@ -1,4 +1,4 @@
-namespace Finance.DTOs.Account;
+namespace Finance.Features.Accounts;
 
 // Balance = InitialBalance + TotalIncome - TotalExpense
 public record AccountBalanceResponse(

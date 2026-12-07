@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
-using Finance.Helpers;
 
-namespace Finance.DTOs.Category;
+namespace Finance.Features.Categories;
 
 // Alias list of a category: at most 10, each with 1 to 30 characters (counted after normalizing).
 // Spaces between words are allowed ("pao de queijo"): the quick entry matches the whole alias, uninterrupted

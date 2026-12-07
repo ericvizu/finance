@@ -1,7 +1,6 @@
-﻿using Finance.DTOs.Account;
-using Finance.Enums;
+﻿using Finance.Enums;
 
-namespace Finance.Interfaces;
+namespace Finance.Features.Accounts;
 
 public interface IAccountService
 {

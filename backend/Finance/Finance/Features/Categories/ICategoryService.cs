@@ -1,7 +1,6 @@
-using Finance.DTOs.Category;
 using Finance.Enums;
 
-namespace Finance.Interfaces;
+namespace Finance.Features.Categories;
 
 public interface ICategoryService
 {

@@ -1,11 +1,9 @@
-using Finance.DTOs.Category;
 using Finance.Enums;
-using Finance.Interfaces;
 using Finance.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Finance.Controllers;
+namespace Finance.Features.Categories;
 
 [ApiController]
 [Route("api/[controller]")]

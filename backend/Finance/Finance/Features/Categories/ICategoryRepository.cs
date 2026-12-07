@@ -1,7 +1,7 @@
 using Finance.Entities;
 using Finance.Enums;
 
-namespace Finance.Interfaces;
+namespace Finance.Features.Categories;
 
 public interface ICategoryRepository
 {

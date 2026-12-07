@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Finance.Enums;
 
-namespace Finance.DTOs.Category;
+namespace Finance.Features.Categories;
 
 public record CreateCategoryRequest(
     [Required(ErrorMessage = "Category name is mandatory.")]

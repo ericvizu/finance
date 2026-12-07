@@ -1,6 +1,6 @@
 using Finance.Enums;
 
-namespace Finance.DTOs.Category;
+namespace Finance.Features.Categories;
 
 public record CategoryResponse(
     Guid Id,

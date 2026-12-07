@@ -1,10 +1,9 @@
 ﻿using Finance.Data;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Finance.Repositories;
+namespace Finance.Features.Accounts;
 
 public class AccountRepository : IAccountRepository
 {

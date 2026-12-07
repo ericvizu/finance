@@ -1,11 +1,8 @@
-using Finance.DTOs.Category;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Helpers;
-using Finance.Interfaces;
 using Finance.Shared;
 
-namespace Finance.Services;
+namespace Finance.Features.Categories;
 
 public class CategoryService : ICategoryService
 {

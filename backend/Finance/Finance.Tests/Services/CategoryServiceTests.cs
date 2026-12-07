@@ -1,8 +1,6 @@
-using Finance.DTOs.Category;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Interfaces;
-using Finance.Services;
+using Finance.Features.Categories;
 using Finance.Shared;
 using NSubstitute;
 

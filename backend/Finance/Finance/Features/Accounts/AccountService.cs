@@ -1,10 +1,8 @@
-﻿using Finance.DTOs.Account;
-using Finance.Entities;
+﻿using Finance.Entities;
 using Finance.Enums;
-using Finance.Interfaces;
 using Finance.Shared;
 
-namespace Finance.Services;
+namespace Finance.Features.Accounts;
 
 public class AccountService : IAccountService
 {

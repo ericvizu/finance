@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Finance.DTOs.Category;
+using Finance.Features.Categories;
 
 namespace Finance.Tests.Validation;
 

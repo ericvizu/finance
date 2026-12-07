@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Finance.Enums;
 
-namespace Finance.DTOs.Account;
+namespace Finance.Features.Accounts;
 
 public record UpdateAccountRequest(
     [Required(ErrorMessage = "Account name is mandatory.")]

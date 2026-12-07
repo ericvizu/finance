@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.Category;
+namespace Finance.Features.Categories;
 
 // The type can't be changed: transactions already classified would end up with a category of the wrong type
 public record UpdateCategoryRequest(

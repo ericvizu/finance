@@ -1,6 +1,6 @@
 ﻿using Finance.Enums;
 
-namespace Finance.DTOs.Account;
+namespace Finance.Features.Accounts;
 
 public record AccountResponse(
     Guid Id,
