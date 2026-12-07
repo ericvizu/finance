@@ -1,0 +1,28 @@
+meta {
+  name: Generate Invoices Again
+  type: http
+  seq: 2
+  tags: [
+    Invoice
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Invoice/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Nothing is missing anymore.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("creates nothing", function () {
+    expect(res.body.created).to.equal(0);
+  });
+}

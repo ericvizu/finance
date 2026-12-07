@@ -1,0 +1,62 @@
+meta {
+  name: Generate Invoices
+  type: http
+  seq: 1
+  tags: [
+    Invoice
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Invoice/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Invoice Test Data"): a credit card due on
+  the 5th closing 7 days before, a bank account, an expense and an income category, a purchase of 100.00
+  60 days ago, a purchase of 50.00 today and a refund (income in the card) of 20.00 today.
+  Generation creates the invoices from the one of the old purchase up to the one open today (at least 3).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const today = new Date(Date.now() - 3 * 3600 * 1000);
+  const day = (d) => d.toISOString().slice(0, 10);
+  const create = async (name, type) =>
+    (await axios.post(baseUrl + "/api/Account", { name: name + " " + suffix, type, initialBalance: 0 }, headers)).data.id;
+  const card = await create("Cartao fatura", "CreditCard");
+  const bank = await create("Conta fatura", "Bank");
+  bru.setGlobalEnvVar("idInvoiceCard", card);
+  bru.setGlobalEnvVar("idInvoiceBank", bank);
+  await axios.put(baseUrl + "/api/CreditCard/" + card, { creditLimit: 2000, dueDay: 5, closingDaysBeforeDue: 7 }, headers);
+  const category = async (name, type) =>
+    (await axios.post(baseUrl + "/api/Category", { name: name + " " + suffix, type }, headers)).data.id;
+  const expenseCategory = await category("Fatura gasto", "Expense");
+  const incomeCategory = await category("Fatura estorno", "Income");
+  bru.setGlobalEnvVar("idInvoiceExpenseCategory", expenseCategory);
+  bru.setGlobalEnvVar("idInvoiceIncomeCategory", incomeCategory);
+  const old = day(new Date(today.getTime() - 60 * 86400000));
+  bru.setGlobalEnvVar("invoiceOldPurchaseDate", old);
+  const expense = async (amount, date, description) =>
+    (await axios.post(baseUrl + "/api/Expense", { accountId: card, categoryId: expenseCategory, amount, date, description }, headers)).data.id;
+  bru.setGlobalEnvVar("idInvoiceOldExpense", await expense(100, old, "Compra antiga"));
+  bru.setGlobalEnvVar("idInvoiceExpense", await expense(50, day(today), "Compra de hoje"));
+  const income = await axios.post(baseUrl + "/api/Income",
+    { accountId: card, categoryId: incomeCategory, amount: 20, date: day(today), description: "Estorno" }, headers);
+  bru.setGlobalEnvVar("idInvoiceIncome", income.data.id);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("creates the invoices of the new card", function () {
+    expect(res.body.created).to.be.at.least(3);
+  });
+}

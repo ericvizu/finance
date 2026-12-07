@@ -1,0 +1,39 @@
+meta {
+  name: Update Invoice out of Order
+  type: http
+  seq: 8
+  tags: [
+    Invoice
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Invoice/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceClosed}}
+}
+
+body:json {
+  {
+    "closingDate": "{{invoiceOpenClosing}}",
+    "dueDate": "2099-01-05"
+  }
+}
+
+docs {
+  The closing can't reach the next invoice's closing: the periods would overlap.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains that the closing must stay between the neighbors", function () {
+    expect(JSON.stringify(res.body)).to.contain("Closing date must be after the previous invoice's closing");
+  });
+}

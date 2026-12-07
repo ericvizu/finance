@@ -1,0 +1,35 @@
+meta {
+  name: Update Invoice with Due Before Closing
+  type: http
+  seq: 7
+  tags: [
+    Invoice
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Invoice/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceClosed}}
+}
+
+body:json {
+  {
+    "closingDate": "{{invoiceClosedDue}}",
+    "dueDate": "{{invoiceClosedClosing}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains the order of the dates", function () {
+    expect(JSON.stringify(res.body)).to.contain("Due date must be after the closing date.");
+  });
+}

@@ -1,0 +1,78 @@
+meta {
+  name: Get All Invoice by Account
+  type: http
+  seq: 3
+  tags: [
+    Invoice
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Invoice
+  body: none
+  auth: inherit
+}
+
+params:query {
+  accountId: {{idInvoiceCard}}
+}
+
+docs {
+  Newest due date first: the open invoice has today's purchase minus the refund; the invoice of the old
+  purchase is closed and waits for payment.
+}
+
+script:post-response {
+  const open = res.body[0];
+  const old = res.body.find(i => i.periodStart <= bru.getGlobalEnvVar("invoiceOldPurchaseDate") && bru.getGlobalEnvVar("invoiceOldPurchaseDate") < i.closingDate);
+  bru.setGlobalEnvVar("idInvoiceOpen", open.id);
+  bru.setGlobalEnvVar("idInvoiceClosed", old.id);
+  bru.setGlobalEnvVar("invoiceClosedClosing", old.closingDate);
+  bru.setGlobalEnvVar("invoiceClosedDue", old.dueDate);
+  bru.setGlobalEnvVar("invoiceOpenClosing", open.closingDate);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("at least 3 invoices, newest due date first, each starting on the previous closing", function () {
+    expect(res.body.length).to.be.at.least(3);
+    for (let i = 1; i < res.body.length; i++) {
+      expect(res.body[i - 1].dueDate > res.body[i].dueDate).to.equal(true);
+      expect(res.body[i - 1].periodStart).to.equal(res.body[i].closingDate);
+    }
+  });
+  
+  test("due on the 5th, closing 7 days before", function () {
+    for (const invoice of res.body) {
+      expect(invoice.dueDate.slice(8)).to.equal("05");
+      expect((new Date(invoice.dueDate) - new Date(invoice.closingDate)) / 86400000).to.equal(7);
+    }
+  });
+  
+  test("the open invoice has today's purchase minus the refund", function () {
+    const open = res.body[0];
+    const today = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+    expect(open.status).to.equal("Open");
+    expect(open.closingDate > today).to.equal(true);
+    expect(open.purchases).to.equal(50);
+    expect(open.refunds).to.equal(20);
+    expect(open.total).to.equal(30);
+    expect(open.purchaseCount).to.equal(1);
+  });
+  
+  test("the invoice of the old purchase is closed with 100.00 to pay", function () {
+    const old = res.body.find(i => i.purchases === 100);
+    expect(old.status).to.equal("Closed");
+    expect(old.remaining).to.equal(100);
+  });
+  
+  test("an invoice without purchases is paid", function () {
+    const empty = res.body.filter(i => i.status !== "Open" && i.total === 0);
+    for (const invoice of empty) {
+      expect(invoice.status).to.equal("Paid");
+    }
+  });
+}

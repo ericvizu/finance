@@ -1,0 +1,26 @@
+meta {
+  name: Get All Invoice
+  type: http
+  seq: 4
+  tags: [
+    Invoice
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Invoice
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("has the invoices of the folder's card", function () {
+    const ids = res.body.map(i => i.id);
+    expect(ids.includes(bru.getGlobalEnvVar("idInvoiceOpen"))).to.equal(true);
+    expect(ids.includes(bru.getGlobalEnvVar("idInvoiceClosed"))).to.equal(true);
+  });
+}

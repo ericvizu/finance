@@ -1,0 +1,52 @@
+meta {
+  name: Delete Invoice Test Data
+  type: http
+  seq: 15
+  tags: [
+    Invoice
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceCard}}
+}
+
+docs {
+  Removes the payments, purchases and refund first (an account with transactions can't be deleted); the
+  invoices and the card settings go away with the card account (cascade). Also removes the bank account and
+  the categories.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const list = await axios.get(baseUrl + "/api/Transfer?pageSize=100&accountId=" + bru.getGlobalEnvVar("idInvoiceCard"), headers);
+  for (const t of list.data.items) {
+    await axios.delete(baseUrl + "/api/Transfer/" + t.id, headers);
+  }
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idInvoiceOldExpense"), headers);
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idInvoiceExpense"), headers);
+  await axios.delete(baseUrl + "/api/Income/" + bru.getGlobalEnvVar("idInvoiceIncome"), headers);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idInvoiceBank"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idInvoiceExpenseCategory"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idInvoiceIncomeCategory"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

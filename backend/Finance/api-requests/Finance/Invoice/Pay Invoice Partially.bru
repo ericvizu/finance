@@ -1,0 +1,38 @@
+meta {
+  name: Pay Invoice Partially
+  type: http
+  seq: 11
+  tags: [
+    Invoice
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Invoice/:id/payments
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceClosed}}
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idInvoiceBank}}",
+    "amount": 40.00,
+    "description": "Parte da fatura"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("40.00 paid, 60.00 left, still closed", function () {
+    expect(res.body.paid).to.equal(40);
+    expect(res.body.remaining).to.equal(60);
+    expect(res.body.status).to.equal("Closed");
+  });
+}

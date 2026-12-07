@@ -1,0 +1,32 @@
+meta {
+  name: Get Invoice by ID
+  type: http
+  seq: 5
+  tags: [
+    Invoice
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Invoice/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceClosed}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the invoice with its totals", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idInvoiceClosed"));
+    expect(res.body.accountName).to.contain("Cartao fatura");
+    expect(res.body.total).to.equal(100);
+    expect(res.body.paid).to.equal(0);
+    expect(res.body.periodStart < res.body.closingDate).to.equal(true);
+  });
+}

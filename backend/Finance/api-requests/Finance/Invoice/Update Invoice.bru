@@ -1,0 +1,47 @@
+meta {
+  name: Update Invoice
+  type: http
+  seq: 9
+  tags: [
+    Invoice
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Invoice/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInvoiceClosed}}
+}
+
+body:json {
+  {
+    "closingDate": "{{invoiceClosedClosing}}",
+    "dueDate": "{{invoiceClosedDue}}"
+  }
+}
+
+docs {
+  The real dates of the bank: one day later each.
+}
+
+script:pre-request {
+  const next = (d) => new Date(new Date(d + "T00:00:00Z").getTime() + 86400000).toISOString().slice(0, 10);
+  bru.setGlobalEnvVar("invoiceClosedClosing", next(bru.getGlobalEnvVar("invoiceClosedClosing")));
+  bru.setGlobalEnvVar("invoiceClosedDue", next(bru.getGlobalEnvVar("invoiceClosedDue")));
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("saves the real dates", function () {
+    expect(res.body.closingDate).to.equal(bru.getGlobalEnvVar("invoiceClosedClosing"));
+    expect(res.body.dueDate).to.equal(bru.getGlobalEnvVar("invoiceClosedDue"));
+    expect(res.body.total).to.equal(100);
+  });
+}

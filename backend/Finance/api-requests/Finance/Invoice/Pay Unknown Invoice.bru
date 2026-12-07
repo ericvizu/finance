@@ -1,0 +1,30 @@
+meta {
+  name: Pay Unknown Invoice
+  type: http
+  seq: 14
+  tags: [
+    Invoice
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Invoice/:id/payments
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 00000000-0000-0000-0000-000000000001
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idInvoiceBank}}"
+  }
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

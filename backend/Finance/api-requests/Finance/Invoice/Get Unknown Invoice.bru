@@ -1,0 +1,24 @@
+meta {
+  name: Get Unknown Invoice
+  type: http
+  seq: 6
+  tags: [
+    Invoice
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Invoice/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 00000000-0000-0000-0000-000000000001
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}
