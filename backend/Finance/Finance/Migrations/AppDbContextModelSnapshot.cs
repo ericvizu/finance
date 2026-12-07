@@ -301,6 +301,9 @@ namespace Finance.Migrations
                     b.Property<Guid?>("RecurringIncomeId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("RefundOfExpenseId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -312,6 +315,8 @@ namespace Finance.Migrations
                     b.HasIndex("AccountId");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("RefundOfExpenseId");
 
                     b.HasIndex("UserId");
 
@@ -950,6 +955,11 @@ namespace Finance.Migrations
                         .HasForeignKey("RecurringIncomeId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Finance.Entities.Expense", "RefundOfExpense")
+                        .WithMany("Refunds")
+                        .HasForeignKey("RefundOfExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Finance.Entities.User", "User")
                         .WithMany("Incomes")
                         .HasForeignKey("UserId")
@@ -961,6 +971,8 @@ namespace Finance.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("RecurringIncome");
+
+                    b.Navigation("RefundOfExpense");
 
                     b.Navigation("User");
                 });
@@ -1192,6 +1204,8 @@ namespace Finance.Migrations
             modelBuilder.Entity("Finance.Entities.Expense", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("Refunds");
                 });
 
             modelBuilder.Entity("Finance.Entities.Installment", b =>
