@@ -6,8 +6,9 @@ Rodar uma vez, no PowerShell, depois de clonar o repositório de backups e testa
 Para remover:  Unregister-ScheduledTask -TaskName "Finance backup" -Confirm:$false
 #>
 $script = Join-Path $PSScriptRoot "backup-db.ps1"
-$action = New-ScheduledTaskAction -Execute "powershell.exe" `
-    -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""
+# conhost --headless roda o PowerShell sem criar janela nenhuma (o -WindowStyle Hidden sozinho ainda pisca na tela)
+$action = New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument "--headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$script`""
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Hours 1)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
