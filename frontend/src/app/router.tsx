@@ -9,6 +9,7 @@ import CategoriesPage from "../features/categories/CategoriesPage";
 import PeoplePage from "../features/people/PeoplePage";
 import SalaryPage from "../features/salary/SalaryPage";
 import RecurringIncomesPage from "../features/recurring-incomes/RecurringIncomesPage";
+import InvoicesPage from "../features/invoices/InvoicesPage";
 import NotFoundPage from "../features/not-found/NotFoundPage";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
           { index: true, element: <MonthPage /> },
           { path: "transactions", element: <TransactionsPage /> },
           { path: "year", element: <YearPage /> },
+          { path: "invoices", element: <InvoicesPage /> },
           { path: "accounts", element: <AccountsPage /> },
           { path: "categories", element: <CategoriesPage /> },
           { path: "people", element: <PeoplePage /> },

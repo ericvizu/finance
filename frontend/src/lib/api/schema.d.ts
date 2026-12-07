@@ -867,6 +867,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Invoice/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GenerateInvoicesResponse"];
+                        "application/json": components["schemas"]["GenerateInvoicesResponse"];
+                        "text/json": components["schemas"]["GenerateInvoicesResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    accountId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceResponse"][];
+                        "application/json": components["schemas"]["InvoiceResponse"][];
+                        "text/json": components["schemas"]["InvoiceResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Invoice/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceResponse"];
+                        "application/json": components["schemas"]["InvoiceResponse"];
+                        "text/json": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateInvoiceRequest"];
+                    "text/json": components["schemas"]["UpdateInvoiceRequest"];
+                    "application/*+json": components["schemas"]["UpdateInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceResponse"];
+                        "application/json": components["schemas"]["InvoiceResponse"];
+                        "text/json": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Invoice/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PayInvoiceRequest"];
+                    "text/json": components["schemas"]["PayInvoiceRequest"];
+                    "application/*+json": components["schemas"]["PayInvoiceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InvoiceResponse"];
+                        "application/json": components["schemas"]["InvoiceResponse"];
+                        "text/json": components["schemas"]["InvoiceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Payslip": {
         parameters: {
             query?: never;
@@ -2295,6 +2484,10 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        GenerateInvoicesResponse: {
+            /** Format: int32 */
+            created?: number;
+        };
         GenerateRecurringIncomesResponse: {
             /** Format: int32 */
             incomesCreated?: number;
@@ -2348,6 +2541,34 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        InvoiceResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string | null;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            closingDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            status?: components["schemas"]["InvoiceStatus"];
+            /** Format: double */
+            purchases?: number;
+            /** Format: double */
+            refunds?: number;
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            paid?: number;
+            /** Format: double */
+            remaining?: number;
+            /** Format: int32 */
+            purchaseCount?: number;
+        };
+        /** @enum {string} */
+        InvoiceStatus: "Open" | "Closed" | "Paid";
         LoginRequest: {
             email?: string | null;
             password?: string | null;
@@ -2381,6 +2602,15 @@ export interface components {
             accounts?: components["schemas"]["AccountSummaryResponse"][] | null;
             expenseCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
             incomeCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
+        };
+        PayInvoiceRequest: {
+            /** Format: uuid */
+            fromAccountId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            description?: string | null;
         };
         PayslipDraftItemResponse: {
             type?: components["schemas"]["PayslipItemType"];
@@ -2593,6 +2823,8 @@ export interface components {
             date?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: uuid */
+            invoiceId?: string | null;
         };
         TransferResponsePagedResponse: {
             items?: components["schemas"]["TransferResponse"][] | null;
@@ -2640,6 +2872,12 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+        };
+        UpdateInvoiceRequest: {
+            /** Format: date */
+            closingDate?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
         };
         UpdatePayslipRequest: {
             /** Format: int32 */

@@ -2,6 +2,7 @@ import { NavLink } from "react-router";
 import {
   BriefcaseBusiness,
   CalendarDays,
+  CreditCard,
   House,
   List,
   LogOut,
@@ -28,6 +29,7 @@ const main: NavItem[] = [
   { to: "/", label: "Mês", icon: House },
   { to: "/transactions", label: "Lançamentos", icon: List },
   { to: "/year", label: "Ano", icon: CalendarDays },
+  { to: "/invoices", label: "Faturas", icon: CreditCard },
 ];
 const registers: NavItem[] = [
   { to: "/accounts", label: "Contas", icon: Wallet },

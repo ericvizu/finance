@@ -47,6 +47,20 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/^Source and destination accounts must be different\.$/, "Escolha contas diferentes para a origem e o destino."],
   [/^Transfers can't use a person account\.$/, "Transferência não usa conta de pessoa: pagar uma pessoa é acerto."],
   [/^Transfer not found\.$/, "Transferência não encontrada."],
+  [/^Invoice not found\.$/, "Fatura não encontrada."],
+  [/^Due date must be after the closing date\.$/, "O vencimento precisa ser depois do fechamento."],
+  [
+    /^Closing date must be after the previous invoice's closing and before the next one's\.$/,
+    "O fechamento precisa ficar entre o da fatura anterior e o da próxima.",
+  ],
+  [
+    /^Due date must be after the previous invoice's due date and before the next one's\.$/,
+    "O vencimento precisa ficar entre o da fatura anterior e o da próxima.",
+  ],
+  [/^This invoice has nothing left to pay\.$/, "Essa fatura não tem mais nada a pagar."],
+  [/^Closing date is mandatory\.$/, "Informe o fechamento."],
+  [/^Due date is mandatory\.$/, "Informe o vencimento."],
+  [/^Source account ID is mandatory\.$/, "Escolha de onde sai o pagamento."],
   [/^Category with this name and type already exists\.$/, "Já existe uma categoria com esse nome."],
   [
     /^Category has subcategories; move or delete them first\.$/,

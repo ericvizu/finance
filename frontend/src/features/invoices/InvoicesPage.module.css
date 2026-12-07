@@ -1,0 +1,159 @@
+/* A pagar e em aberto somando todos os cartões */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0 16px 12px;
+}
+
+.totals small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.totals b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Um bloco por cartão: clicar filtra a tabela */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  background: var(--hover);
+}
+
+.card[data-active] {
+  border-color: var(--accent);
+}
+
+.card b {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card small:global(.neg) {
+  color: var(--neg);
+}
+
+.cardName {
+  font-weight: 500;
+}
+
+.filter {
+  min-width: 200px;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.status,
+.detail {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.status[data-status="Closed"] {
+  color: var(--neg);
+}
+
+.status[data-status="Paid"] {
+  color: var(--pos);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Compras, estornos, total, pago e falta */
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sectionTitle .detail {
+  display: inline;
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+.purchases {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.purchases li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.purchaseText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
