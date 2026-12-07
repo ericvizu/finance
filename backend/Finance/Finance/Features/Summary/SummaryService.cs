@@ -85,13 +85,16 @@ public class SummaryService : ISummaryService
     }
 
     // Each month with the same rules as the monthly summary; the account columns are the accounts that spent
-    // something in the year. One query of expenses and one of incomes per month
+    // something in the year, and the expenses by category group month by month. One query of expenses and one of
+    // incomes per month
     public async Task<YearlySummaryResponse> GetYearlyAsync(Guid userId, int year)
     {
         MonthBounds(year, 1);
         var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
+        var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToDictionary(c => c.Id);
 
         var months = new List<MonthTotalsResponse>();
+        var categoryLines = new List<(int Month, CategorySummaryResponse Line)>();
         var spentByAccount = new Dictionary<Guid, decimal>();
         for (var month = 1; month <= 12; month++)
         {
@@ -113,6 +116,7 @@ public class SummaryService : ISummaryService
             }
 
             months.Add(new MonthTotalsResponse(month, income, expense, deduction, income - expense, byAccount));
+            categoryLines.AddRange(ByCategory(expenses, categories).Select(line => (month, line)));
         }
 
         var columns = spentByAccount
@@ -124,7 +128,8 @@ public class SummaryService : ISummaryService
         var totalExpense = months.Sum(m => m.Expense);
 
         return new YearlySummaryResponse(
-            year, totalIncome, totalExpense, months.Sum(m => m.PeopleDeduction), totalIncome - totalExpense, columns, months);
+            year, totalIncome, totalExpense, months.Sum(m => m.PeopleDeduction), totalIncome - totalExpense, columns, months,
+            ByGroupInYear(categoryLines, categories));
     }
 
     // Income in a Person account = you paid for that person: it doesn't count as income, it deducts from the
@@ -185,6 +190,39 @@ public class SummaryService : ISummaryService
             })
             .OrderByDescending(c => c.Total)
             .ThenBy(c => c.Name)
+            .ToList();
+    }
+
+    // The category lines of each month added up by group and by category, with the 12 months of each
+    private static List<YearCategoryGroupResponse> ByGroupInYear(
+        List<(int Month, CategorySummaryResponse Line)> lines, Dictionary<Guid, Category> categories)
+    {
+        static decimal[] Months(IEnumerable<(int Month, CategorySummaryResponse Line)> rows)
+        {
+            var months = new decimal[12];
+            foreach (var (month, line) in rows)
+            {
+                months[month - 1] += line.Total;
+            }
+            return months;
+        }
+
+        return lines
+            .GroupBy(l => GroupOf(l.Line))
+            .Select(g =>
+            {
+                var group = g.Key.HasValue ? categories.GetValueOrDefault(g.Key.Value) : null;
+                var subs = g
+                    .GroupBy(l => l.Line.CategoryId)
+                    .Select(c => new YearCategoryResponse(c.Key, c.First().Line.Name, c.Sum(l => l.Line.Total), Months(c)))
+                    .OrderByDescending(c => c.Total)
+                    .ThenBy(c => c.Name)
+                    .ToList();
+                return new YearCategoryGroupResponse(
+                    g.Key, group?.Name, group?.Color, g.Sum(l => l.Line.Total), Months(g), subs);
+            })
+            .OrderByDescending(g => g.Total)
+            .ThenBy(g => g.Name)
             .ToList();
     }
 

@@ -263,6 +263,34 @@ public class SummaryServiceTests
     }
 
     [Fact]
+    public async Task GetYearlyAsync_ExpensesByGroup_MonthByMonth()
+    {
+        Totals([], []);
+        MonthTotals(2026, 3,
+            [new(_nubank.Id, _mercado.Id, 100m, 3), new(_mae.Id, _mercado.Id, 40m, 1), new(_picpay.Id, _transporte.Id, 30m, 1)],
+            [new(_mae.Id, _salario.Id, 15m, 1)]);
+        MonthTotals(2026, 7,
+            [new(_nubank.Id, _paoDeQueijo.Id, 20m, 2), new(_nubank.Id, _comida.Id, 5m, 1), new(_picpay.Id, null, 10m, 1)],
+            []);
+
+        var result = await _service.GetYearlyAsync(_userId, 2026);
+
+        Assert.Equal([_comida.Id, _transporte.Id, null], result.ExpenseGroups.Select(g => g.CategoryId));
+        var comida = result.ExpenseGroups[0];
+        Assert.Equal(("Comida", "#e5484d", 165m), (comida.Name, comida.Color, comida.Total));
+        Assert.Equal(12, comida.Months.Count);
+        Assert.Equal(140m, comida.Months[2]); // Mercado in two accounts
+        Assert.Equal(25m, comida.Months[6]); // Pão de queijo + straight into the group
+        Assert.Equal(0m, comida.Months[0]);
+        Assert.Equal([_mercado.Id, _paoDeQueijo.Id, _comida.Id], comida.Categories.Select(c => c.CategoryId));
+        var mercado = comida.Categories[0];
+        Assert.Equal(("Mercado", 140m, 140m, 0m), (mercado.Name, mercado.Total, mercado.Months[2], mercado.Months[6]));
+        Assert.Equal(10m, result.ExpenseGroups[2].Months[6]);
+        // Like the monthly categories: the expenses before the people deduction
+        Assert.Equal(result.TotalExpense + result.PeopleDeduction, result.ExpenseGroups.Sum(g => g.Total));
+    }
+
+    [Fact]
     public async Task GetYearlyAsync_AsksForEachWholeMonth()
     {
         Totals([], []);
