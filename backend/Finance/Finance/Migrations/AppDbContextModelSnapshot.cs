@@ -304,6 +304,41 @@ namespace Finance.Migrations
                     b.ToTable("Incomes");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Invoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("ClosingDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "DueDate")
+                        .IsUnique();
+
+                    b.ToTable("Invoices", t =>
+                        {
+                            t.HasCheckConstraint("CK_Invoices_DueAfterClosing", "\"DueDate\" > \"ClosingDate\"");
+                        });
+                });
+
             modelBuilder.Entity("Finance.Entities.Payslip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -578,6 +613,9 @@ namespace Finance.Migrations
                     b.Property<Guid>("FromAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ToAccountId")
                         .HasColumnType("uuid");
 
@@ -590,6 +628,8 @@ namespace Finance.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("FromAccountId");
+
+                    b.HasIndex("InvoiceId");
 
                     b.HasIndex("ToAccountId");
 
@@ -779,6 +819,17 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Invoice", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("Finance.Entities.Payslip", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -902,6 +953,11 @@ namespace Finance.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("Finance.Entities.Invoice", "Invoice")
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Finance.Entities.Account", "ToAccount")
                         .WithMany()
                         .HasForeignKey("ToAccountId")
@@ -915,6 +971,8 @@ namespace Finance.Migrations
                         .IsRequired();
 
                     b.Navigation("FromAccount");
+
+                    b.Navigation("Invoice");
 
                     b.Navigation("ToAccount");
 
