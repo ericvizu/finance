@@ -220,6 +220,50 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task GetBalanceAsync_AddsTransfersInAndSubtractsTransfersOut()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", InitialBalance = 1000m };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.GetTotalIncomeAsync(account.Id).Returns(3500m);
+        _repository.GetTotalExpenseAsync(account.Id).Returns(1250.50m);
+        _repository.GetTotalTransferInAsync(account.Id).Returns(100m);
+        _repository.GetTotalTransferOutAsync(account.Id).Returns(600m);
+
+        var result = await _service.GetBalanceAsync(account.Id, _userId);
+
+        Assert.NotNull(result);
+        Assert.Equal(100m, result.TotalTransferIn);
+        Assert.Equal(600m, result.TotalTransferOut);
+        Assert.Equal(2749.50m, result.Balance);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ThrowsConflict_WhenAccountWithTransfersBecomesAPerson()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", Type = AccountType.Bank };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasTransfersAsync(account.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Nubank", Type: AccountType.Person), _userId));
+
+        Assert.Equal(AccountType.Bank, account.Type);
+        await _repository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ChangesTypeToPerson_WhenAccountHasNoTransfers()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Mãe", Type = AccountType.Bank };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasTransfersAsync(account.Id).Returns(false);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Mãe", Type: AccountType.Person), _userId);
+
+        Assert.Equal(AccountType.Person, result!.Type);
+    }
+
+    [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenAccountNotFound()
     {
         var id = Guid.NewGuid();

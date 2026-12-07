@@ -66,6 +66,12 @@ public class AccountService : IAccountService
         {
             account.InitialBalance = request.InitialBalance.Value;
         }
+        // Transfers don't use person accounts, so an account with transfers can't become one
+        if (request.Type == AccountType.Person && account.Type != AccountType.Person
+            && await _repository.HasTransfersAsync(id))
+        {
+            throw new ConflictException("Account has transfers and cannot become a person account.");
+        }
         if (request.Type.HasValue)
         {
             account.Type = request.Type.Value;
@@ -105,13 +111,17 @@ public class AccountService : IAccountService
 
         var totalIncome = await _repository.GetTotalIncomeAsync(id);
         var totalExpense = await _repository.GetTotalExpenseAsync(id);
+        var totalTransferIn = await _repository.GetTotalTransferInAsync(id);
+        var totalTransferOut = await _repository.GetTotalTransferOutAsync(id);
 
         return new AccountBalanceResponse(
             account.Id,
             account.InitialBalance,
             totalIncome,
             totalExpense,
-            account.InitialBalance + totalIncome - totalExpense);
+            totalTransferIn,
+            totalTransferOut,
+            account.InitialBalance + totalIncome - totalExpense + totalTransferIn - totalTransferOut);
     }
 
     private static AccountResponse MapToResponse(Account account)

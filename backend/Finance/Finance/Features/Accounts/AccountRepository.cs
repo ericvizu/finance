@@ -46,12 +46,19 @@ public class AccountRepository : IAccountRepository
         return await _context.Accounts.AnyAsync(a => a.UserId == userId && a.Name == name);
     }
 
-    // True when the account has any expense or income linked to it, or a recurring income that would generate one
+    // True when the account has any expense, income or transfer linked to it, or a recurring income that would generate one
     public async Task<bool> HasTransactionsAsync(Guid accountId)
     {
         return await _context.Expenses.AnyAsync(e => e.AccountId == accountId)
             || await _context.Incomes.AnyAsync(i => i.AccountId == accountId)
-            || await _context.RecurringIncomes.AnyAsync(r => r.AccountId == accountId);
+            || await _context.RecurringIncomes.AnyAsync(r => r.AccountId == accountId)
+            || await HasTransfersAsync(accountId);
+    }
+
+    // On either side: money that left or arrived in the account
+    public async Task<bool> HasTransfersAsync(Guid accountId)
+    {
+        return await _context.Transfers.AnyAsync(t => t.FromAccountId == accountId || t.ToAccountId == accountId);
     }
 
     // Sums are calculated by the database (empty sets return 0)
@@ -67,6 +74,20 @@ public class AccountRepository : IAccountRepository
         return await _context.Expenses
             .Where(e => e.AccountId == accountId)
             .SumAsync(e => e.Amount);
+    }
+
+    public async Task<decimal> GetTotalTransferInAsync(Guid accountId)
+    {
+        return await _context.Transfers
+            .Where(t => t.ToAccountId == accountId)
+            .SumAsync(t => t.Amount);
+    }
+
+    public async Task<decimal> GetTotalTransferOutAsync(Guid accountId)
+    {
+        return await _context.Transfers
+            .Where(t => t.FromAccountId == accountId)
+            .SumAsync(t => t.Amount);
     }
 
     public void Remove(Account account)
