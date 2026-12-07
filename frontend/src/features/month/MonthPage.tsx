@@ -81,7 +81,7 @@ export default function MonthPage() {
                   <PeopleSection people={people.data} from={from} to={to} label={label} categories={categories} />
                 )}
               </AccountsPanel>
-              <CategoriesPanel categories={summary.data.expenseCategories} lookup={categories} from={from} to={to} />
+              <CategoriesPanel groups={summary.data.expenseGroups} lookup={categories} from={from} to={to} />
             </>
           )}
         </div>

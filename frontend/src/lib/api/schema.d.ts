@@ -2642,6 +2642,17 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        CategoryGroupResponse: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            name?: string | null;
+            color?: string | null;
+            /** Format: double */
+            total?: number;
+            /** Format: int32 */
+            count?: number;
+            categories?: components["schemas"]["CategorySummaryResponse"][] | null;
+        };
         CategoryResponse: {
             /** Format: uuid */
             id?: string;
@@ -3005,6 +3016,8 @@ export interface components {
             accounts?: components["schemas"]["AccountSummaryResponse"][] | null;
             expenseCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
             incomeCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
+            expenseGroups?: components["schemas"]["CategoryGroupResponse"][] | null;
+            incomeGroups?: components["schemas"]["CategoryGroupResponse"][] | null;
         };
         PayInvoiceRequest: {
             /** Format: uuid */
@@ -3411,6 +3424,24 @@ export interface components {
             /** Format: double */
             expense?: number;
         };
+        YearCategoryGroupResponse: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            name?: string | null;
+            color?: string | null;
+            /** Format: double */
+            total?: number;
+            months?: number[] | null;
+            categories?: components["schemas"]["YearCategoryResponse"][] | null;
+        };
+        YearCategoryResponse: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            name?: string | null;
+            /** Format: double */
+            total?: number;
+            months?: number[] | null;
+        };
         YearlySummaryResponse: {
             /** Format: int32 */
             year?: number;
@@ -3424,6 +3455,7 @@ export interface components {
             remaining?: number;
             accounts?: components["schemas"]["YearAccountResponse"][] | null;
             months?: components["schemas"]["MonthTotalsResponse"][] | null;
+            expenseGroups?: components["schemas"]["YearCategoryGroupResponse"][] | null;
         };
     };
     responses: never;

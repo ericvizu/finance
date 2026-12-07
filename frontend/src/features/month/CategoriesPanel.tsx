@@ -5,7 +5,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { Panel } from "../../components/ui/Panel";
 import { formatCents } from "../../lib/money";
 import type { CategoryLookup } from "../transactions/categoryLookup";
-import type { CategorySummary } from "./summaryApi";
+import type { CategoryGroup } from "./summaryApi";
 import pageStyles from "./MonthPage.module.css";
 import styles from "./CategoriesPanel.module.css";
 
@@ -20,47 +20,37 @@ interface Group {
 }
 
 interface CategoriesPanelProps {
-  categories: CategorySummary[];
+  /** Os grupos do mês, já somados pela API (o maior primeiro) */
+  groups: CategoryGroup[];
   lookup: CategoryLookup;
   from: string;
   to: string;
 }
 
-// Junta as categorias do mês pelo grupo (Comida → Mercado, Pão de queijo); a maior primeiro
-function toGroups(categories: CategorySummary[], lookup: CategoryLookup): Group[] {
-  const groups = new Map<string, Group>();
-  for (const c of categories) {
-    const groupId = c.parentId ?? c.categoryId;
-    const key = groupId ?? "none";
-    let group = groups.get(key);
-    if (!group) {
-      const info = lookup.get(groupId);
-      group = {
-        id: groupId,
-        name: groupId ? (info?.name ?? (c.parentId ? "Grupo" : (c.name ?? "Categoria"))) : "Sem categoria",
-        color: info?.color ?? "var(--faint)",
-        total: 0,
-        subs: [],
-      };
-      groups.set(key, group);
-    }
-    group.total += c.total;
-    const isGroupItself = !c.parentId;
-    group.subs.push({
+// Os grupos da API (Comida → Mercado, Pão de queijo) com nome e cor para a tela; os nomes da API valem, o
+// cadastro de categorias só completa o que faltar
+function toGroups(groups: CategoryGroup[], lookup: CategoryLookup): Group[] {
+  return groups.map((g) => ({
+    id: g.categoryId,
+    name: g.categoryId ? (g.name ?? lookup.get(g.categoryId)?.name ?? "Grupo") : "Sem categoria",
+    color: g.color ?? lookup.get(g.categoryId)?.color ?? "var(--faint)",
+    total: g.total,
+    subs: g.categories.map((c) => ({
       id: c.categoryId,
-      name: isGroupItself ? "Direto no grupo" : (c.name ?? lookup.get(c.categoryId)?.name ?? "Categoria"),
+      // O próprio grupo, quando houve gasto direto nele
+      name:
+        c.categoryId === g.categoryId && g.categories.length > 1
+          ? "Direto no grupo"
+          : (c.name ?? lookup.get(c.categoryId)?.name ?? "Categoria"),
       total: c.total,
-    });
-  }
-  const sorted = [...groups.values()].sort((a, b) => b.total - a.total);
-  for (const group of sorted) group.subs.sort((a, b) => b.total - a.total);
-  return sorted;
+    })),
+  }));
 }
 
 // "Para onde foi": quanto cada grupo levou do que saiu no mês, abrindo nas subcategorias
-export function CategoriesPanel({ categories, lookup, from, to }: CategoriesPanelProps) {
+export function CategoriesPanel({ groups: summaryGroups, lookup, from, to }: CategoriesPanelProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const groups = toGroups(categories, lookup);
+  const groups = toGroups(summaryGroups, lookup);
   const grand = groups.reduce((sum, g) => sum + g.total, 0);
   const max = Math.max(1, ...groups.map((g) => g.total));
   const toggle = (key: string) =>

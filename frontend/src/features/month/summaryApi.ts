@@ -24,6 +24,19 @@ export interface CategorySummary {
   count: number;
 }
 
+// Um grupo no mês (Saúde = Remédio + Unimed + Psicóloga): o gasto direto nele mais o das subcategorias.
+// Categoria sem subcategorias é um grupo dela mesma; categoryId null = sem categoria
+export interface CategoryGroup {
+  categoryId: string | null;
+  name: string | null;
+  /** Cor do grupo (as subcategorias usam a dele) */
+  color: string | null;
+  total: number;
+  count: number;
+  /** As linhas que somam o total: o próprio grupo (gasto direto nele) e cada subcategoria; a maior primeiro */
+  categories: CategorySummary[];
+}
+
 export interface MonthlySummary {
   totalIncome: number;
   /** Despesas já descontado o que você pagou por pessoas (peopleDeduction) */
@@ -34,6 +47,9 @@ export interface MonthlySummary {
   /** Somam totalExpense + peopleDeduction; compra mista conta pelos itens */
   expenseCategories: CategorySummary[];
   incomeCategories: CategorySummary[];
+  /** As mesmas categorias somadas pelo grupo; o maior primeiro */
+  expenseGroups: CategoryGroup[];
+  incomeGroups: CategoryGroup[];
 }
 
 // Acerto do mês com uma pessoa (conta do tipo Pessoa): balance positivo = você manda o pix; negativo = ela te deve
@@ -57,6 +73,7 @@ export const summaryKeys = {
 };
 
 type CategoryResponse = components["schemas"]["CategorySummaryResponse"];
+type CategoryGroupResponse = components["schemas"]["CategoryGroupResponse"];
 
 const toCategory = (c: CategoryResponse): CategorySummary => ({
   categoryId: c.categoryId ?? null,
@@ -64,6 +81,15 @@ const toCategory = (c: CategoryResponse): CategorySummary => ({
   parentId: c.parentId ?? null,
   total: toCents(c.total ?? 0),
   count: c.count ?? 0,
+});
+
+const toGroup = (g: CategoryGroupResponse): CategoryGroup => ({
+  categoryId: g.categoryId ?? null,
+  name: g.name ?? null,
+  color: g.color ?? null,
+  total: toCents(g.total ?? 0),
+  count: g.count ?? 0,
+  categories: (g.categories ?? []).map(toCategory),
 });
 
 export function useMonthlySummary(year: number, month: number) {
@@ -85,6 +111,8 @@ export function useMonthlySummary(year: number, month: number) {
         })),
         expenseCategories: (r.expenseCategories ?? []).map(toCategory),
         incomeCategories: (r.incomeCategories ?? []).map(toCategory),
+        expenseGroups: (r.expenseGroups ?? []).map(toGroup),
+        incomeGroups: (r.incomeGroups ?? []).map(toGroup),
       };
     },
     // Trocar de mês mantém os números anteriores na tela até os novos chegarem
