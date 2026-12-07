@@ -349,6 +349,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/CreditCard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CreditCardResponse"][];
+                        "application/json": components["schemas"]["CreditCardResponse"][];
+                        "text/json": components["schemas"]["CreditCardResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/CreditCard/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CreditCardResponse"];
+                        "application/json": components["schemas"]["CreditCardResponse"];
+                        "text/json": components["schemas"]["CreditCardResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveCreditCardRequest"];
+                    "text/json": components["schemas"]["SaveCreditCardRequest"];
+                    "application/*+json": components["schemas"]["SaveCreditCardRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CreditCardResponse"];
+                        "application/json": components["schemas"]["CreditCardResponse"];
+                        "text/json": components["schemas"]["CreditCardResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Expense": {
         parameters: {
             query?: never;
@@ -2113,6 +2237,21 @@ export interface components {
             email?: string | null;
             password?: string | null;
         };
+        CreditCardResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string | null;
+            /** Format: double */
+            creditLimit?: number;
+            /** Format: int32 */
+            dueDay?: number;
+            /** Format: int32 */
+            closingDaysBeforeDue?: number;
+            /** Format: date */
+            estimatedClosingDate?: string;
+            /** Format: date */
+            estimatedDueDate?: string;
+        };
         ExpenseItemRequest: {
             /** Format: uuid */
             categoryId?: string | null;
@@ -2395,6 +2534,14 @@ export interface components {
             startDate?: string;
             /** Format: date */
             endDate?: string | null;
+        };
+        SaveCreditCardRequest: {
+            /** Format: double */
+            creditLimit?: number | null;
+            /** Format: int32 */
+            dueDay?: number | null;
+            /** Format: int32 */
+            closingDaysBeforeDue?: number | null;
         };
         TransactionResponse: {
             /** Format: uuid */

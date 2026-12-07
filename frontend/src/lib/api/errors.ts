@@ -33,6 +33,14 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/^Account with this name already exists\.$/, "Já existe uma conta com esse nome."],
   [/^Account has transactions and cannot be deleted\.$/, "Essa conta tem lançamentos, então não pode ser excluída."],
   [
+    /^Account has credit card settings; remove them before changing the type\.$/,
+    "Esse cartão tem limite e datas salvos: tire esses dados antes de trocar o tipo.",
+  ],
+  [/^Credit card settings need an account of type CreditCard\.$/, "Limite e datas só valem para cartão de crédito."],
+  [/^Credit limit must be greater than zero\.$/, "O limite precisa ser maior que zero."],
+  [/^Due day must be between 1 and 31\.$/, "O vencimento vai do dia 1 ao 31."],
+  [/^Closing days before due must be between 1 and 28\.$/, "O fechamento vai de 1 a 28 dias antes do vencimento."],
+  [
     /^Account has transfers and cannot become a person account\.$/,
     "Essa conta tem transferências, então não pode virar uma pessoa.",
   ],

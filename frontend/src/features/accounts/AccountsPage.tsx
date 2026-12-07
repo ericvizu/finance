@@ -11,6 +11,7 @@ import { PanelActions, PanelNote, SidePanel, SidePanelLayout } from "../../compo
 import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../components/ui/Table";
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
+import { formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
 import {
@@ -18,16 +19,24 @@ import {
   accountTypeLabel,
   useAccountBalances,
   useAccounts,
+  useCreditCards,
   useDeleteAccount,
   useSaveAccount,
   type Account,
   type AccountType,
+  type CreditCard,
 } from "./accountsApi";
 import { finishQuickCreate, readQuickCreate } from "../transactions/quickDraftStore";
 import { QuickCreateBanner } from "../transactions/QuickCreateBanner";
 import styles from "./AccountsPage.module.css";
 
 const NEW = "new";
+
+const DUE_DAYS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `dia ${i + 1}` }));
+const CLOSING_DAYS = Array.from({ length: 28 }, (_, i) => ({
+  value: String(i + 1),
+  label: `${i + 1} ${i === 0 ? "dia" : "dias"} antes do vencimento`,
+}));
 
 // Cadastro de contas e cartões: lista com saldo atual à esquerda, edição no painel à direita
 export default function AccountsPage() {
@@ -36,6 +45,8 @@ export default function AccountsPage() {
   const list = (accounts.data ?? []).filter((a) => a.type !== "Person");
   const balances = useAccountBalances(list.map((a) => a.id));
   const balanceKey = JSON.stringify(balances);
+  const creditCards = useCreditCards();
+  const cards = creditCards.data ?? {};
   // "Criar …" no lançamento rápido abre direto a criação, com o nome digitado
   const location = useLocation();
   const navigate = useNavigate();
@@ -63,8 +74,11 @@ export default function AccountsPage() {
   } else if (current) {
     panel = (
       <AccountPanel
-        key={current.id}
+        // Os dados do cartão chegam depois da lista: o formulário recomeça uma vez quando eles chegam
+        key={`${current.id}:${creditCards.isPending}`}
         account={current}
+        card={cards[current.id]}
+        cardPending={creditCards.isPending}
         onClose={() => setSelected(null)}
         onSaved={setSelected}
         onDeleted={() => setSelected(null)}
@@ -119,7 +133,7 @@ export default function AccountsPage() {
               <TableBody
                 items={list}
                 // As linhas ficam em cache pelo item: o saldo, que chega depois, precisa avisar que mudou
-                dependencies={[balanceKey]}
+                dependencies={[balanceKey, creditCards.data]}
                 renderEmptyState={() => "Nenhuma conta ainda. Crie a primeira em Nova conta."}
               >
                 {(account) => {
@@ -130,7 +144,10 @@ export default function AccountsPage() {
                         <span className={styles.name}>{account.name}</span>
                       </Cell>
                       <Cell>
-                        <span className="muted">{accountTypeLabel(account.type)}</span>
+                        <span className="muted">
+                          {accountTypeLabel(account.type)}
+                          {cards[account.id] && ` · vence dia ${cards[account.id].dueDay}`}
+                        </span>
                       </Cell>
                       <Cell numeric align="end">
                         {formatCents(account.initialBalance)}
@@ -156,6 +173,10 @@ export default function AccountsPage() {
 
 interface AccountPanelProps {
   account?: Account;
+  /** Limite e datas salvos do cartão (só cartão de crédito) */
+  card?: CreditCard;
+  /** Os cartões ainda estão carregando: não dá para saber se esta conta tem dados de cartão */
+  cardPending?: boolean;
   /** Nome já preenchido na criação */
   defaultName?: string;
   /** Aberto pelo lançamento rápido: salvar (ou cancelar) volta para ele */
@@ -166,19 +187,43 @@ interface AccountPanelProps {
 }
 
 // Criar (sem account) ou editar uma conta
-function AccountPanel({ account, defaultName = "", fromQuick, onClose, onSaved, onDeleted }: AccountPanelProps) {
+function AccountPanel({
+  account,
+  card,
+  cardPending,
+  defaultName = "",
+  fromQuick,
+  onClose,
+  onSaved,
+  onDeleted,
+}: AccountPanelProps) {
   const [name, setName] = useState(account?.name ?? defaultName);
   const [type, setType] = useState<AccountType | null>(account?.type ?? null);
   const [initialBalance, setInitialBalance] = useState<number | null>(account?.initialBalance ?? null);
+  // Cartão: os três juntos, ou nenhum (cartão sem limite e datas ainda)
+  const [creditLimit, setCreditLimit] = useState<number | null>(card?.creditLimit ?? null);
+  const [dueDay, setDueDay] = useState<number | null>(card?.dueDay ?? null);
+  const [closingDays, setClosingDays] = useState<number | null>(card?.closingDaysBeforeDue ?? null);
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
   const save = useSaveAccount();
   const remove = useDeleteAccount();
 
+  const isCard = type === "CreditCard";
+  const cardFields = [creditLimit, dueDay, closingDays];
+  const partialCard = isCard && cardFields.some((v) => v !== null) && cardFields.some((v) => v === null);
+  const missing = (value: number | null) =>
+    partialCard && value === null ? "Preencha os três dados do cartão, ou deixe os três vazios." : undefined;
   const errors = {
     name: nameError(name, 3),
     type: type ? undefined : "Escolha o tipo.",
+    creditLimit:
+      missing(creditLimit) ??
+      (creditLimit !== null && creditLimit <= 0 ? "O limite precisa ser maior que zero." : undefined),
+    dueDay: missing(dueDay),
+    closingDays: missing(closingDays),
   };
+  const hasErrors = Object.values(errors).some(Boolean);
   const edit =
     <T,>(setter: (value: T) => void) =>
     (value: T) => {
@@ -191,9 +236,18 @@ function AccountPanel({ account, defaultName = "", fromQuick, onClose, onSaved, 
     setSubmitted(true);
     // Um erro antigo da exclusão não vale mais
     remove.reset();
-    if (errors.name || errors.type || !type) return;
+    if (hasErrors || !type) return;
+    const cardInput =
+      creditLimit !== null && dueDay !== null && closingDays !== null
+        ? { creditLimit, dueDay, closingDaysBeforeDue: closingDays }
+        : null;
     save.mutate(
-      { id: account?.id, input: { name, type, initialBalance: initialBalance ?? 0 } },
+      {
+        id: account?.id,
+        input: { name, type, initialBalance: initialBalance ?? 0 },
+        card: isCard ? cardInput : null,
+        hadCard: card !== undefined,
+      },
       {
         onSuccess: (result) => {
           setSaved(true);
@@ -238,8 +292,48 @@ function AccountPanel({ account, defaultName = "", fromQuick, onClose, onSaved, 
             description="Quanto a conta tinha ao entrar no app. Pode ser negativo."
           />
         </FormGrid>
-        {type === "CreditCard" && (
-          <PanelNote>Limite, fechamento e vencimento do cartão chegam na Fase 2, junto com a fatura.</PanelNote>
+        {isCard && (
+          <>
+            <FormGrid>
+              <MoneyField
+                label="Limite"
+                value={creditLimit}
+                onChange={edit(setCreditLimit)}
+                isDisabled={cardPending}
+                errorMessage={submitted ? errors.creditLimit : undefined}
+              />
+              <Select
+                label="Vencimento"
+                options={DUE_DAYS}
+                value={dueDay === null ? null : String(dueDay)}
+                onChange={(value) => edit(setDueDay)(value ? Number(value) : null)}
+                placeholder="Dia da fatura…"
+                isDisabled={cardPending}
+                description={dueDay !== null && dueDay > 28 ? "Em meses mais curtos, vence no último dia." : undefined}
+                errorMessage={submitted ? errors.dueDay : undefined}
+              />
+              <Select
+                label="Fechamento"
+                options={CLOSING_DAYS}
+                value={closingDays === null ? null : String(closingDays)}
+                onChange={(value) => edit(setClosingDays)(value ? Number(value) : null)}
+                placeholder="Quantos dias antes…"
+                isDisabled={cardPending}
+                description="Estimativa: o banco muda a data. Ex.: vence dia 5 e fecha 7 dias antes."
+                errorMessage={submitted ? errors.closingDays : undefined}
+              />
+            </FormGrid>
+            {card && (
+              <PanelNote>
+                Fatura aberta (estimativa): fecha em <b className="num">{formatDate(card.estimatedClosingDate)}</b> e
+                vence em <b className="num">{formatDate(card.estimatedDueDate)}</b>. No dia do fechamento, a compra já
+                cai na fatura seguinte.
+              </PanelNote>
+            )}
+          </>
+        )}
+        {account?.type === "CreditCard" && card && !isCard && (
+          <PanelNote>Ao salvar, o limite e as datas do cartão saem.</PanelNote>
         )}
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
         <PanelActions>

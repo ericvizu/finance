@@ -21,6 +21,21 @@ export interface AccountInput {
   initialBalance: number;
 }
 
+// Limite e datas de um cartão de crédito. O vencimento é fixo; o fechamento é só uma estimativa
+// ("fecha N dias antes do vencimento"), porque o banco muda a data
+export interface CreditCard {
+  accountId: string;
+  /** Centavos */
+  creditLimit: number;
+  dueDay: number;
+  closingDaysBeforeDue: number;
+  /** Fatura aberta hoje (onde cai uma compra de hoje): fechamento e vencimento estimados */
+  estimatedClosingDate: string;
+  estimatedDueDate: string;
+}
+
+export type CreditCardInput = Pick<CreditCard, "creditLimit" | "dueDay" | "closingDaysBeforeDue">;
+
 // Tipos que aparecem em Contas; "Person" é cadastrado na tela Pessoas (F15)
 export const ACCOUNT_TYPES: { value: Exclude<AccountType, "Person">; label: string }[] = [
   { value: "Bank", label: "Conta" },
@@ -49,7 +64,31 @@ const toAccount = (r: AccountResponse): Account => ({
 const keys = {
   all: ["accounts"] as const,
   balance: (id: string) => ["accounts", id, "balance"] as const,
+  // Dentro de "accounts": salvar ou excluir uma conta já atualiza os cartões
+  creditCards: ["accounts", "credit-cards"] as const,
 };
+
+type CreditCardResponse = components["schemas"]["CreditCardResponse"];
+
+const toCreditCard = (r: CreditCardResponse): CreditCard => ({
+  accountId: r.accountId ?? "",
+  creditLimit: toCents(r.creditLimit ?? 0),
+  dueDay: r.dueDay ?? 1,
+  closingDaysBeforeDue: r.closingDaysBeforeDue ?? 1,
+  estimatedClosingDate: r.estimatedClosingDate ?? "",
+  estimatedDueDate: r.estimatedDueDate ?? "",
+});
+
+// Cartões com limite e datas cadastrados, pelo id da conta
+export function useCreditCards() {
+  return useQuery({
+    queryKey: keys.creditCards,
+    queryFn: async (): Promise<Record<string, CreditCard>> => {
+      const cards = (await unwrap(api.GET("/api/CreditCard"))).map(toCreditCard);
+      return Object.fromEntries(cards.map((c) => [c.accountId, c]));
+    },
+  });
+}
 
 export function useAccounts() {
   return useQuery({
@@ -75,15 +114,42 @@ export function useAccountBalances(ids: string[]): Record<string, number | undef
 export function useSaveAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, input }: { id?: string; input: AccountInput }) => {
+    mutationFn: async ({
+      id,
+      input,
+      card,
+      hadCard,
+    }: {
+      id?: string;
+      input: AccountInput;
+      /** Limite e datas do cartão: null tira os que existiam */
+      card?: CreditCardInput | null;
+      /** A conta já tinha limite e datas salvos */
+      hadCard?: boolean;
+    }) => {
+      // Deixar de ser cartão (ou esvaziar os campos) tira os dados do cartão antes: a API não troca o tipo com eles
+      if (id && hadCard && (input.type !== "CreditCard" || !card)) {
+        await unwrap(api.DELETE("/api/CreditCard/{accountId}", { params: { path: { accountId: id } } }));
+      }
       const body = { name: input.name.trim(), type: input.type, initialBalance: fromCents(input.initialBalance) };
-      const saved = id
-        ? await unwrap(api.PUT("/api/Account/{id}", { params: { path: { id } }, body }))
-        : await unwrap(api.POST("/api/Account", { body }));
-      return toAccount(saved);
+      const saved = toAccount(
+        id
+          ? await unwrap(api.PUT("/api/Account/{id}", { params: { path: { id } }, body }))
+          : await unwrap(api.POST("/api/Account", { body })),
+      );
+      if (input.type === "CreditCard" && card) {
+        await unwrap(
+          api.PUT("/api/CreditCard/{accountId}", {
+            params: { path: { accountId: saved.id } },
+            body: { ...card, creditLimit: fromCents(card.creditLimit) },
+          }),
+        );
+      }
+      return saved;
     },
-    // O prefixo "accounts" também invalida os saldos; os resumos (Mês, Ano, Pessoas) mostram o nome da conta
-    onSuccess: () => {
+    // O prefixo "accounts" também invalida os saldos e os cartões; os resumos (Mês, Ano, Pessoas) mostram o nome
+    // da conta. onSettled: a conta pode ter sido salva mesmo se os dados do cartão falharem depois
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: keys.all });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
     },
