@@ -350,6 +350,8 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 ## Próximas implementações
 
 > Combinado em 06/12/2026: antes do resto da Fase 2 vêm a **29 (`feat/payslip`)** e a **26 (`feat/recurring-income`)**, para o salário com descontos virar a receita do mês e o "restante" sair certo desde janeiro. Os commits serão detalhados ao iniciar cada uma (descrições nas Fases 2 e 3 abaixo).
+>
+> 29 feita. A 26 parte dela: a receita fixa ligada a um salário gera o holerite do mês a partir da sugestão (`/api/Payslip/draft`), e o líquido continua vindo do holerite; as outras receitas fixas geram a receita direto.
 
 ## Fase 2 — Cartão, parcelas e recorrências
 
@@ -388,6 +390,20 @@ Estornos e reembolsos vinculados à despesa original (ex.: "Estorno da Amazon", 
 
 ### 29. `feat/payslip`
 Holerite mensal: salário bruto, descontos (INSS, Vale VT + VR, outros) e adiantamentos (ex.: adiantamento de férias descontado nos meses seguintes); o líquido calculado vira a receita do mês. Evolui o `Salary` atual (hoje só bruto/líquido).
+- [x] `feat: payslip entities and item type enum created and added to appdbcontext`
+- [x] `feat: payslip dtos created`
+- [x] `feat: migration payslip`
+- [x] `feat: payslip repository created`
+- [x] `feat: payslip service implemented`
+- [x] `fix: salary delete returns 409 when it has payslips and payslip incomes are edited only through it`
+- [x] `feat: payslip controller implemented`
+- [x] `feat: bruno files for payslip implemented`
+- [x] `feat: payslips panel on salary page with month list`
+- [x] `feat: payslip editor with deductions, advances and computed net`
+
+> Executado antes do resto da Fase 2 (ver Próximas implementações).
+>
+> Feito: o `Salary` continua sendo o contrato; o `Payslip` é o holerite de um mês dele (um por salário e mês, migration `AddPayslipEntity`), com o bruto, o dia do pagamento, a conta e a categoria, e as linhas (`PayslipItem`) de quatro tipos: `Earning` (hora extra, 1/3 de férias), `Deduction` (INSS, VT + VR), `Advance` (adiantamento, com em quantos meses será descontado) e `AdvanceRepayment` (a parcela descontada num mês seguinte, ligada ao adiantamento, que mostra quanto já foi descontado e quanto falta). Líquido = bruto + proventos + adiantamentos − descontos − parcelas; precisa ser maior que zero. Criar ou editar o holerite cria ou atualiza a receita do mês (valor = líquido, data = dia do pagamento, descrição "<nome do salário> 12/2026"); excluir tira a receita junto, então os resumos já saem certos sem mudança neles. A receita de um holerite só muda por ele (editar ou excluir em Lançamentos → 409 explicando); salário com holerites não exclui (409); adiantamento já descontado não sai, não fica abaixo do descontado e prende o mês do holerite. `GET /api/Payslip/draft?salaryId&year&month` sugere o mês: bruto do salário, conta, categoria, dia do pagamento e descontos copiados do holerite anterior, mais a próxima parcela de cada adiantamento em aberto. Na tela Salário: painel Holerites por ano e o editor no painel lateral (Novo holerite já abre no mês seguinte com a sugestão; linhas com tipo, descrição e valor; a conta do líquido ao vivo). Testado na dev API com curl (o mesmo roteiro do Bruno) e no navegador; a CLI do Bruno não pôde ser baixada nesta sessão.
 
 ### 30. `feat/contacts`
 Pessoas com quem você divide gastos (ex.: Mãe, Vó, amigos): despesas pagas por você para outra pessoa (a receber) ou por outra pessoa para você (a pagar), saldo por pessoa e quitação. Atende os comentários do tipo "Mãe: +remédio −pão" e os reembolsos (Unimed).
@@ -411,7 +427,7 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 | Coluna "Extra" e comentários do mês | ✅ Despesas com categoria e descrição; conta da Mãe em F3/F11 |
 | Compra mista (Monster + pão de queijo) | F8 (itens do lançamento) |
 | Receitas "Adicional" (Cartão, Dinheiro) | ✅ Receitas com categoria |
-| Salário bruto / líquido | ✅ Salary; descontos e adiantamentos em 29 |
+| Salário bruto / líquido | ✅ Salary + holerite (29) |
 | "Restante" do mês | 18 (F10) + tela Mês (F12) |
 | Aba do ano (linha por mês) | 19 (F13) + tela Ano (F14) |
 | Total da fatura Nubank / Picpay (por ciclo de fechamento) | 22, 23 |
@@ -419,7 +435,7 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 | Tabela "Assinatura" e "Casa" | 25 |
 | Salário entrando todo mês | 26 |
 | Estornos e reembolsos (valores negativos) | 28 |
-| INSS, Vale (VT + VR), adiantamento de férias | 29 |
+| INSS, Vale (VT + VR), adiantamento de férias | ✅ Holerite (29) |
 | "Mãe: +remédio −pão", Unimed | Pessoas mínima (F11, F15); registrar o pix em 21/30 |
 | Cofrinho (Porta, Presentes...) | 21, 31 |
 | Abas futuras (2027, "Molde") | 32 |
