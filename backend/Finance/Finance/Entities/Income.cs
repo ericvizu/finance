@@ -17,6 +17,9 @@ public class Income
     public DateOnly Date { get; set; }
     public string Description { get; set; } = string.Empty;
 
+    public Guid? RecurringIncomeId { get; set; } // Optional FK from RecurringIncome: the template that generated it
+    public RecurringIncome? RecurringIncome { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }
