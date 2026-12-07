@@ -1,0 +1,35 @@
+meta {
+  name: Create Installment with Invalid Count
+  type: http
+  seq: 3
+  tags: [
+    Installment
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Installment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "categoryId": "{{idInstallmentCategory}}",
+    "totalAmount": 100.00,
+    "count": 1,
+    "firstDate": "2026-12-07",
+    "description": "Uma vez"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains the number of installments", function () {
+    expect(JSON.stringify(res.body)).to.contain("Number of installments must be between 2 and 72.");
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Update Unknown Installment
+  type: http
+  seq: 12
+  tags: [
+    Installment
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Installment/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 00000000-0000-0000-0000-000000000001
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "categoryId": "{{idInstallmentCategory}}",
+    "totalAmount": 400.00,
+    "count": 4,
+    "firstDate": "2026-12-07",
+    "description": "Nada"
+  }
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

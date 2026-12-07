@@ -1,0 +1,42 @@
+meta {
+  name: Get Installments in the Transaction List
+  type: http
+  seq: 8
+  tags: [
+    Installment
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction
+  body: none
+  auth: inherit
+}
+
+params:query {
+  AccountId: {{idInstallmentCard}}
+  PageSize: 100
+}
+
+docs {
+  Each installment is an expense of the card in the unified list, with its number ("3 de 6").
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("9 installments of the two purchases, each with its number", function () {
+    expect(res.body.items.length).to.equal(9);
+    for (const line of res.body.items) {
+      expect(line.type).to.equal("Expense");
+      expect(line.installmentNumber).to.be.at.least(1);
+      expect(line.installmentNumber).to.be.at.most(line.installmentCount);
+    }
+    const gpu = res.body.items.filter(l => l.installmentId === bru.getGlobalEnvVar("idInstallment"));
+    expect(gpu.map(l => l.installmentNumber).sort()).to.eql([1, 2, 3, 4, 5, 6]);
+    expect(gpu[0].installmentCount).to.equal(6);
+    expect(gpu[0].description).to.equal("GPU");
+  });
+}

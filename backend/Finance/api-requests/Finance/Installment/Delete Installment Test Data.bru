@@ -1,0 +1,42 @@
+meta {
+  name: Delete Installment Test Data
+  type: http
+  seq: 15
+  tags: [
+    Installment
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallmentCard}}
+}
+
+docs {
+  Deletes the remaining purchase (with its installments) before the card account, then the category.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Installment/" + bru.getGlobalEnvVar("idInstallment"), headers);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idInstallmentCategory"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

@@ -1,0 +1,77 @@
+meta {
+  name: Create Installment
+  type: http
+  seq: 1
+  tags: [
+    Installment
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Installment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "categoryId": "{{idInstallmentCategory}}",
+    "totalAmount": 600.00,
+    "count": 6,
+    "firstDate": "{{installmentFirstDate}}",
+    "description": "GPU"
+  }
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Installment Test Data"): a credit card and
+  an expense category. The purchase is on the 1st of the month two months ago, in 6: today the third installment
+  is the current one (an installment dated today already counts).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const card = await axios.post(baseUrl + "/api/Account", { name: "Cartao parcelado " + suffix, type: "CreditCard", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idInstallmentCard", card.data.id);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Parcelado " + suffix, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("idInstallmentCategory", category.data.id);
+  const today = new Date(Date.now() - 3 * 3600 * 1000);
+  const first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1));
+  bru.setGlobalEnvVar("installmentFirstDate", first.toISOString().slice(0, 10));
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idInstallment", res.body.id);
+  bru.setGlobalEnvVar("idInstallmentFirstExpense", res.body.installments[0].expenseId);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("6 installments of 100.00, one per month", function () {
+    expect(res.body.description).to.equal("GPU");
+    expect(res.body.count).to.equal(6);
+    expect(res.body.installmentAmount).to.equal(100);
+    expect(res.body.installments.length).to.equal(6);
+    const first = bru.getGlobalEnvVar("installmentFirstDate");
+    expect(res.body.installments[0].date).to.equal(first);
+    for (const item of res.body.installments) {
+      expect(item.amount).to.equal(100);
+      expect(item.date.slice(8)).to.equal("01");
+    }
+    expect(res.body.installments[1].date > res.body.installments[0].date).to.equal(true);
+    expect(res.body.lastDate).to.equal(res.body.installments[5].date);
+  });
+  
+  test("3 of 6 today: 300.00 paid, 300.00 to go", function () {
+    expect(res.body.currentNumber).to.equal(3);
+    expect(res.body.paid).to.equal(300);
+    expect(res.body.remaining).to.equal(300);
+  });
+}

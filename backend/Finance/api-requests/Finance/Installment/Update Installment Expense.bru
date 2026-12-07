@@ -1,0 +1,41 @@
+meta {
+  name: Update Installment Expense
+  type: http
+  seq: 9
+  tags: [
+    Installment
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Expense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallmentFirstExpense}}
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "amount": 50.00,
+    "date": "{{installmentFirstDate}}",
+    "description": "GPU"
+  }
+}
+
+docs {
+  An installment is changed through its purchase.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+  
+  test("points to the purchase", function () {
+    expect(JSON.stringify(res.body)).to.contain("This expense is an installment of a purchase; change the purchase instead.");
+  });
+}

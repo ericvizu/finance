@@ -1,0 +1,24 @@
+meta {
+  name: Get Deleted Installment
+  type: http
+  seq: 14
+  tags: [
+    Installment
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Installment/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallmentFuture}}
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Get Installment by ID
+  type: http
+  seq: 6
+  tags: [
+    Installment
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Installment/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallment}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the purchase with the account and category", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idInstallment"));
+    expect(res.body.accountName).to.contain("Cartao parcelado");
+    expect(res.body.categoryName).to.contain("Parcelado");
+    expect(res.body.totalAmount).to.equal(600);
+  });
+}

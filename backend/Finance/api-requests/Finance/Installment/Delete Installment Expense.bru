@@ -1,0 +1,24 @@
+meta {
+  name: Delete Installment Expense
+  type: http
+  seq: 10
+  tags: [
+    Installment
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Expense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallmentFirstExpense}}
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

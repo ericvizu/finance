@@ -1,0 +1,31 @@
+meta {
+  name: Get All Installment
+  type: http
+  seq: 7
+  tags: [
+    Installment
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Installment
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("has both purchases of the folder", function () {
+    const ids = res.body.map(i => i.id);
+    expect(ids.includes(bru.getGlobalEnvVar("idInstallment"))).to.equal(true);
+    expect(ids.includes(bru.getGlobalEnvVar("idInstallmentFuture"))).to.equal(true);
+  });
+  
+  test("running purchases come before the finished ones", function () {
+    const finished = res.body.map(i => i.remaining === 0);
+    expect(finished.indexOf(true) === -1 || finished.slice(finished.indexOf(true)).every(Boolean)).to.equal(true);
+  });
+}

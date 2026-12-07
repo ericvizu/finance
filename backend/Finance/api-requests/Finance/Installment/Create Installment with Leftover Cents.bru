@@ -1,0 +1,55 @@
+meta {
+  name: Create Installment with Leftover Cents
+  type: http
+  seq: 2
+  tags: [
+    Installment
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Installment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "categoryId": "{{idInstallmentCategory}}",
+    "totalAmount": 100.00,
+    "count": 3,
+    "firstDate": "2099-01-31",
+    "description": "Cadeira"
+  }
+}
+
+docs {
+  The cents that don't split evenly go to the first installment; day 31 falls on the last day of February.
+  A purchase still ahead has no current installment.
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idInstallmentFuture", res.body.id);
+  bru.setGlobalEnvVar("idInstallmentFutureExpense", res.body.installments[1].expenseId);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("33.34 + 33.33 + 33.33", function () {
+    expect(res.body.installments.map(i => i.amount)).to.eql([33.34, 33.33, 33.33]);
+    expect(res.body.installmentAmount).to.equal(33.33);
+  });
+  
+  test("31/01, 28/02 and 31/03", function () {
+    expect(res.body.installments.map(i => i.date)).to.eql(["2099-01-31", "2099-02-28", "2099-03-31"]);
+  });
+  
+  test("nothing current yet", function () {
+    expect(res.body.currentNumber).to.equal(0);
+    expect(res.body.remaining).to.equal(100);
+  });
+}

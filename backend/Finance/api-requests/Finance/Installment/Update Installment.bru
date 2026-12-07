@@ -1,0 +1,57 @@
+meta {
+  name: Update Installment
+  type: http
+  seq: 11
+  tags: [
+    Installment
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Installment/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallment}}
+}
+
+body:json {
+  {
+    "accountId": "{{idInstallmentCard}}",
+    "categoryId": "{{idInstallmentCategory}}",
+    "totalAmount": 400.00,
+    "count": 4,
+    "firstDate": "{{installmentFirstDate}}",
+    "description": "GPU nova"
+  }
+}
+
+docs {
+  The installments are made again from the new values (the old expenses go away).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("4 installments of 100.00, still 3 current", function () {
+    expect(res.body.description).to.equal("GPU nova");
+    expect(res.body.installments.length).to.equal(4);
+    expect(res.body.currentNumber).to.equal(3);
+    expect(res.body.remaining).to.equal(100);
+  });
+  
+  test("the old installments are gone", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const status = (request) => request.then((r) => r.status, (e) => e.response.status);
+    expect(await status(axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idInstallmentFirstExpense"), headers))).to.equal(404);
+    const current = await axios.get(baseUrl + "/api/Expense/" + res.body.installments[0].expenseId, headers);
+    expect(current.data.installmentNumber).to.equal(1);
+    expect(current.data.installmentCount).to.equal(4);
+  });
+}

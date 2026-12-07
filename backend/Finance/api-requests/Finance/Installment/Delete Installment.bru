@@ -1,0 +1,32 @@
+meta {
+  name: Delete Installment
+  type: http
+  seq: 13
+  tags: [
+    Installment
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Installment/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idInstallmentFuture}}
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+  
+  test("the installments go with the purchase", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const status = (request) => request.then((r) => r.status, (e) => e.response.status);
+    expect(await status(axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idInstallmentFutureExpense"), headers))).to.equal(404);
+  });
+}
