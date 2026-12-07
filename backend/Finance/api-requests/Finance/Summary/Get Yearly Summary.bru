@@ -60,4 +60,18 @@ tests {
     expect(res.body.peopleDeduction).to.equal(15);
     expect(res.body.remaining).to.equal(20);
   });
+
+  test("expenses by group, month by month", function () {
+    expect(res.body.expenseGroups.length).to.equal(1);
+    const group = res.body.expenseGroups[0];
+    expect(group.categoryId).to.equal(bru.getGlobalEnvVar("idCategoryGroup"));
+    expect(group.total).to.equal(95);
+    expect(group.months.length).to.equal(12);
+    expect(group.months[2]).to.equal(95);
+    expect(group.months.filter((_, i) => i !== 2).every(v => v === 0)).to.equal(true);
+    const sub = group.categories.find(c => c.categoryId === bru.getGlobalEnvVar("idCategory"));
+    expect(sub.total).to.equal(85);
+    expect(sub.months[2]).to.equal(85);
+    expect(res.body.totalExpense + res.body.peopleDeduction).to.equal(group.total);
+  });
 }

@@ -23,7 +23,8 @@ docs {
   - {{idAccount}}: expense 40 in {{idCategory}}, mixed purchase 30 (20 in {{idCategory}} + 10 in {{idCategoryGroup}}), income 100
   - a Person account: expense 25 in {{idCategory}} (she paid for you) and income 15 (you paid for her, deducts)
 
-  Expected: income 100, expenses 95 - 15 = 80, remaining 20.
+  Expected: income 100, expenses 95 - 15 = 80, remaining 20. {{idCategory}} is a subcategory of
+  {{idCategoryGroup}}, so the group takes the 95 (85 in the subcategory + 10 straight into the group).
 }
 
 script:pre-request {
@@ -99,5 +100,22 @@ tests {
     expect(res.body.incomeCategories[0].categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
     expect(res.body.incomeCategories[0].total).to.equal(100);
     expect(res.body.incomeCategories[0].count).to.equal(1);
+  });
+
+  test("expense groups add the subcategories up under the group", function () {
+    expect(res.body.expenseGroups.length).to.equal(1);
+    const group = res.body.expenseGroups[0];
+    expect(group.categoryId).to.equal(bru.getGlobalEnvVar("idCategoryGroup"));
+    expect(group.name).to.be.a("string");
+    expect(group.total).to.equal(95);
+    expect(group.count).to.equal(4);
+    expect(group.categories.map(c => c.categoryId)).to.eql([bru.getGlobalEnvVar("idCategory"), bru.getGlobalEnvVar("idCategoryGroup")]);
+    expect(group.categories.map(c => c.total)).to.eql([85, 10]);
+  });
+
+  test("income groups leave the Person account out", function () {
+    expect(res.body.incomeGroups.length).to.equal(1);
+    expect(res.body.incomeGroups[0].categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(res.body.incomeGroups[0].total).to.equal(100);
   });
 }
