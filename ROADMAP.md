@@ -429,6 +429,17 @@ Compras parceladas ("4 de 6"): uma compra gera as parcelas nas faturas seguintes
 
 ### 25. `feat/recurring-expense`
 Despesas fixas e assinaturas (Spotify, Vivo, Faculdade, Remédio, Psicóloga, Academia, Casa): valor padrão, dia do mês e conta/forma de pagamento; os lançamentos do mês são gerados automaticamente e podem ser ajustados; lista com total mensal (a tabela "Assinatura").
+- [x] `feat: recurring expense entity created and added to appdbcontext`
+- [x] `feat: recurring expense dtos created`
+- [x] `feat: migration recurring expense`
+- [x] `feat: recurring expense repository created`
+- [x] `feat: recurring expense service implemented`
+- [x] `feat: recurring expense controller implemented`
+- [x] `feat: bruno files for recurring expense implemented`
+- [x] `feat: recurring expenses page with monthly total`
+- [x] `misc: roadmap updated`
+
+> Feito: `RecurringExpense` (migration `AddRecurringExpenseEntity`) com descrição, valor padrão (maior que zero), dia do mês (1 a 31, check no banco; 31 cai no último dia de meses curtos), conta ou cartão (como é paga), categoria de despesa opcional, mês de início e de fim opcional. Todo mês vira uma **despesa** comum da conta, ligada por `Expense.RecurringExpenseId` (SetNull: excluir a despesa fixa mantém o que ela lançou), que se ajusta e exclui como qualquer outra; no cartão entra na fatura do 23. `POST /api/RecurringExpense/generate` lança tudo o que falta até o mês atual (horário de Brasília) e guarda `LastGeneratedMonth`: chamar de novo não cria nada e lançamento excluído não volta; roda numa transação com trava por usuário e índice único em `Expense(RecurringExpenseId, Date)`, como as receitas fixas. Mudar a despesa fixa vale para os meses ainda não lançados; o que já foi lançado fica como está. `api/RecurringExpense`: cria, lista (pelo dia do mês), busca, altera e exclui; a resposta diz se ainda está ativa. Tela Cadastros › Despesas fixas: total do mês e quantas entram nele, lista pelo dia com conta e categoria (encerradas em cinza) e editor no painel lateral. O app chama o `generate` ao abrir e depois de salvar, e atualiza lançamentos, resumos, saldos e faturas. Testado: 269 testes unitários, Bruno completo na dev API (173 requests, 355 testes) e no navegador (abrir o app lançou os meses que faltavam, criar pelo formulário lançou novembro e dezembro na hora, mudar o valor não mexeu nos meses lançados, excluir manteve os lançamentos); as imagens Docker da API e do front compilam.
 
 ### 26. `feat/recurring-income`
 Receitas fixas (ex.: salário líquido todo mês) geradas automaticamente, como as despesas recorrentes.
