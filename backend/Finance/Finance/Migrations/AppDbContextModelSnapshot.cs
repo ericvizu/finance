@@ -262,9 +262,11 @@ namespace Finance.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("RecurringIncomeId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("RecurringIncomeId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"RecurringIncomeId\" IS NOT NULL");
 
                     b.ToTable("Incomes");
                 });

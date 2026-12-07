@@ -1,4 +1,5 @@
 using Finance.Entities;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Finance.Interfaces;
 
@@ -10,6 +11,10 @@ public interface IRecurringIncomeRepository
     // Recurring incomes with months still to generate up to `month` (first day), with the salary; tracked
     Task<IReadOnlyList<RecurringIncome>> GetPendingAsync(Guid userId, DateOnly month);
     Task<bool> ExistsForSalaryAsync(Guid salaryId, Guid? exceptId = null);
+
+    // Starts the transaction of a generation, holding a per-user lock until it ends: a second generation
+    // (another tab) waits and then finds the months already generated
+    Task<IDbContextTransaction> BeginGenerationAsync(Guid userId);
 
     void Add(RecurringIncome recurringIncome);
     void Remove(RecurringIncome recurringIncome);

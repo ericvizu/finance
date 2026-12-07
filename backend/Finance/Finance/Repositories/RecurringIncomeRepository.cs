@@ -2,6 +2,7 @@ using Finance.Data;
 using Finance.Entities;
 using Finance.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Finance.Repositories;
 
@@ -57,6 +58,14 @@ public class RecurringIncomeRepository : IRecurringIncomeRepository
     public void Remove(RecurringIncome recurringIncome)
     {
         _context.RecurringIncomes.Remove(recurringIncome);
+    }
+
+    public async Task<IDbContextTransaction> BeginGenerationAsync(Guid userId)
+    {
+        var transaction = await _context.Database.BeginTransactionAsync();
+        await _context.Database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({userId.ToString()}, 0))");
+        return transaction;
     }
 
     public async Task<bool> SaveChangesAsync()

@@ -323,6 +323,11 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.RecurringIncomeId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // A recurring income generates one income per date: a second generation running at the same time fails here
+            entity.HasIndex(i => new { i.RecurringIncomeId, i.Date })
+                .IsUnique()
+                .HasFilter("\"RecurringIncomeId\" IS NOT NULL");
         });
         modelBuilder.Entity<RecurringIncome>(entity =>
         {
