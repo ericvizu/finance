@@ -19,5 +19,6 @@ public class User
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     public ICollection<Payslip> Payslips { get; set; } = new List<Payslip>();
     public ICollection<RecurringIncome> RecurringIncomes { get; set; } = new List<RecurringIncome>();
+    public ICollection<RecurringExpense> RecurringExpenses { get; set; } = new List<RecurringExpense>();
     public ICollection<Transfer> Transfers { get; set; } = new List<Transfer>();
 }
