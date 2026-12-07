@@ -398,6 +398,19 @@ Conta do tipo cartão de crédito (Nubank, Picpay): limite e **dia de vencimento
 
 ### 23. `feat/invoice`
 Faturas por ciclo de fechamento (não pelo mês do calendário): cada fatura tem a **sua** data de fechamento e vencimento — nasce da estimativa e pode ser ajustada para a data real que o banco mostrar; cada compra no cartão cai na fatura aberta; total da fatura (as colunas Nubank / Picpay); fechamento e pagamento da fatura (via transferência).
+- [x] `feat: invoice entity created and added to appdbcontext`
+- [x] `feat: invoice dtos created`
+- [x] `feat: migration invoice`
+- [x] `feat: invoice repository created`
+- [x] `feat: invoice service implemented`
+- [x] `feat: invoice dates adjusted to the real ones`
+- [x] `feat: invoice payment via transfer`
+- [x] `feat: invoice controller implemented`
+- [x] `feat: bruno files for invoice implemented`
+- [x] `feat: invoices page with totals by card`
+- [x] `misc: roadmap updated`
+
+> Feito: `Invoice` (migration `AddInvoiceEntity`): cada fatura guarda o **seu** fechamento e vencimento (vencimento depois do fechamento e um por cartão, no banco); sai junto com a conta do cartão. As compras não ficam ligadas à fatura: entram pelo período, do fechamento da fatura anterior até a véspera do seu fechamento (o dia do fechamento já é da próxima; a primeira começa um mês antes). Total = despesas do cartão no período − receitas no período (estornos); pago = soma das transferências ligadas à fatura (`Transfer.InvoiceId`, opcional, vira nulo se a fatura sumir); status calculado: aberta até a véspera do fechamento, depois fechada ou paga (nada a pagar = paga). `api/Invoice`: `POST generate` cria as que faltam de todo cartão com vencimento e fechamento (para frente até a aberta hoje e até a última compra, mesmo futura; para trás até cobrir a compra mais antiga), com lock por usuário e sem duplicar ao rodar de novo; as novas usam o vencimento e o fechamento atuais do cartão, as que já existem ficam com as suas datas (assim "mudar o vencimento vale a partir de uma fatura"). `GET` (filtro `accountId`, vencimento mais novo primeiro) e `GET {id}` trazem compras, estornos, total, pago, falta e quantidade. `PUT {id}` ajusta para as datas reais: fechamento e vencimento ficam entre os das faturas vizinhas (400 se não); as próximas faturas seguem a partir delas. `POST {id}/payments` paga com uma transferência da conta escolhida para o cartão, ligada à fatura (as mesmas regras de transferência); sem valor paga o que falta (nada a pagar → 400), sem data usa hoje em Brasília e a descrição padrão é "Fatura Picpay 01/2026". Editar uma transferência de pagamento para outro destino tira a ligação. Tela Faturas (menu principal; gera as que faltam ao abrir): por cartão a fatura atual e as fechadas a pagar, totais a pagar e em aberto, tabela das faturas (filtro por cartão) e o painel com totais, pagamento (parcial ou o que falta), datas reais e as compras do período. Testado: 236 testes unitários, Bruno completo na dev API (141 requests, 290 testes) e no navegador (geração com compras antigas, totais com estorno, pagamento parcial e total, data fora de ordem com erro traduzido, ajuste que move a compra para a próxima fatura, pago a mais); as imagens Docker da API e do front compilam.
 
 ### 24. `feat/installment`
 Compras parceladas ("4 de 6"): uma compra gera as parcelas nas faturas seguintes; lista de parcelados com valor total, parcela atual e quanto falta (a tabela "Parcelado" da planilha).
