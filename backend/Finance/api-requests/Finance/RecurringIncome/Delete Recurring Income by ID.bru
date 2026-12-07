@@ -1,0 +1,24 @@
+meta {
+  name: Delete Recurring Income by ID
+  type: http
+  seq: 13
+  tags: [
+    RecurringIncome
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/RecurringIncome/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringIncome}}
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

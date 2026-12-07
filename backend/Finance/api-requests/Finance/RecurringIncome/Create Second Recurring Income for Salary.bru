@@ -1,0 +1,34 @@
+meta {
+  name: Create Second Recurring Income for Salary
+  type: http
+  seq: 5
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Salario de novo",
+    "dayOfMonth": 6,
+    "accountId": "{{idAccount}}",
+    "salaryId": "{{idRecurringSalary}}",
+    "startMonth": "{{recurringCurrentMonth}}"
+  }
+}
+
+docs {
+  A salary has one recurring income.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

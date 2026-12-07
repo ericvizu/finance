@@ -1,0 +1,29 @@
+meta {
+  name: Generate Recurring Incomes Again
+  type: http
+  seq: 10
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  The months were already generated: nothing new (the app calls it every time it opens).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("generates nothing again", function () {
+    const ids = [bru.getGlobalEnvVar("idRecurringIncome"), bru.getGlobalEnvVar("idRecurringSalaryIncome")];
+    expect(res.body.items.filter(i => ids.includes(i.recurringIncomeId)).length).to.equal(0);
+  });
+}

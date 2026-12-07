@@ -1,0 +1,55 @@
+meta {
+  name: Generate Recurring Incomes
+  type: http
+  seq: 9
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Generates the months still missing up to the current one: two incomes for "Aluguel do quarto"
+  and this month's payslip for the salary.
+}
+
+script:post-response {
+  // Saves the generated ids: {{idRecurringIncomes}} (comma separated) and {{idRecurringPayslip}}
+  if (res.status === 200 && res.body) {
+    const plain = res.body.items.filter(i => i.recurringIncomeId === bru.getGlobalEnvVar("idRecurringIncome"));
+    const salary = res.body.items.find(i => i.recurringIncomeId === bru.getGlobalEnvVar("idRecurringSalaryIncome"));
+    bru.setGlobalEnvVar("idRecurringIncomes", plain.map(i => i.incomeId).join(","));
+    bru.setGlobalEnvVar("idRecurringFirstIncome", plain.length ? plain[0].incomeId : "");
+    bru.setGlobalEnvVar("idRecurringPayslip", salary ? salary.payslipId : "");
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("one income per month, with the current amount", function () {
+    const plain = res.body.items.filter(i => i.recurringIncomeId === bru.getGlobalEnvVar("idRecurringIncome"));
+    expect(plain.length).to.equal(2);
+    plain.forEach(i => {
+      expect(i.amount).to.equal(850);
+      expect(i.payslipId).to.equal(null);
+      expect(i.incomeId).to.be.a("string");
+    });
+  });
+
+  test("this month's payslip for the salary", function () {
+    const salary = res.body.items.filter(i => i.recurringIncomeId === bru.getGlobalEnvVar("idRecurringSalaryIncome"));
+    expect(salary.length).to.equal(1);
+    expect(salary[0].payslipId).to.be.a("string");
+    expect(salary[0].amount).to.equal(4200);
+    expect(res.body.payslipsCreated).to.be.at.least(1);
+    expect(res.body.incomesCreated).to.be.at.least(2);
+  });
+}

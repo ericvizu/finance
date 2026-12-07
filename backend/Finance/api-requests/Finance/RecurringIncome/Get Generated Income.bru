@@ -1,0 +1,32 @@
+meta {
+  name: Get Generated Income
+  type: http
+  seq: 11
+  tags: [
+    RecurringIncome
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringFirstIncome}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("an income on the last day of the previous month, linked to the recurring income", function () {
+    expect(res.body.recurringIncomeId).to.equal(bru.getGlobalEnvVar("idRecurringIncome"));
+    expect(res.body.date).to.equal(bru.getGlobalEnvVar("recurringPreviousLastDay"));
+    expect(res.body.amount).to.equal(850);
+    expect(res.body.description).to.equal("Aluguel do quarto");
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
+  });
+}

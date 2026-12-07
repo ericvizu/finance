@@ -1,0 +1,40 @@
+meta {
+  name: Update Recurring Income by ID
+  type: http
+  seq: 8
+  tags: [
+    RecurringIncome
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/RecurringIncome/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringIncome}}
+}
+
+body:json {
+  {
+    "description": "Aluguel do quarto",
+    "amount": 850.00,
+    "dayOfMonth": 31,
+    "accountId": "{{idAccount}}",
+    "categoryId": "{{idIncomeCategory}}",
+    "startMonth": "{{recurringPreviousMonth}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the new amount", function () {
+    expect(res.body.amount).to.equal(850);
+    expect(res.body.estimatedAmount).to.equal(850);
+  });
+}

@@ -1,0 +1,77 @@
+meta {
+  name: Create Recurring Income
+  type: http
+  seq: 1
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Aluguel do quarto",
+    "amount": 800.00,
+    "dayOfMonth": 31,
+    "accountId": "{{idAccount}}",
+    "categoryId": "{{idIncomeCategory}}",
+    "startMonth": "{{recurringPreviousMonth}}"
+  }
+}
+
+docs {
+  Starts in the previous month, so the generation creates two incomes: on the last day of the previous
+  month and of the current one (day 31 falls on the last day of shorter months).
+  Also saves the months used by the next requests and creates the salary of "Create Recurring Income for Salary"
+  (removed at the end by "Delete Recurring Income Test Data").
+}
+
+script:pre-request {
+  const pad = n => String(n).padStart(2, "0");
+  const day = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const now = new Date();
+  const previous = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const current = new Date(now.getFullYear(), now.getMonth(), 1);
+  bru.setGlobalEnvVar("recurringPreviousMonth", day(previous));
+  bru.setGlobalEnvVar("recurringCurrentMonth", day(current));
+  bru.setGlobalEnvVar("recurringPreviousLastDay", day(new Date(now.getFullYear(), now.getMonth(), 0)));
+  bru.setGlobalEnvVar("recurringCurrentLastDay", day(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+  bru.setGlobalEnvVar("recurringCurrentPayDay", day(new Date(now.getFullYear(), now.getMonth(), 5)));
+
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const salary = await axios.post(baseUrl + "/api/Salary", {
+    name: "Salario fixo", grossAmount: 5000, netAmount: 4200, startDate: day(previous), endDate: null
+  }, headers);
+  bru.setGlobalEnvVar("idRecurringSalary", salary.data.id);
+
+  req.setBody({ ...req.getBody(), startMonth: day(previous) });
+}
+
+script:post-response {
+  // Saves the new recurring income id so the other requests can use {{idRecurringIncome}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idRecurringIncome", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns the created recurring income", function () {
+    expect(res.body.amount).to.equal(800);
+    expect(res.body.estimatedAmount).to.equal(800);
+    expect(res.body.dayOfMonth).to.equal(31);
+    expect(res.body.startMonth).to.equal(bru.getGlobalEnvVar("recurringPreviousMonth"));
+    expect(res.body.lastGeneratedMonth).to.equal(null);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

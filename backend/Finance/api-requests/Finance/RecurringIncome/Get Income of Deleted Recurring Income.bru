@@ -1,0 +1,33 @@
+meta {
+  name: Get Income of Deleted Recurring Income
+  type: http
+  seq: 14
+  tags: [
+    RecurringIncome
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringFirstIncome}}
+}
+
+docs {
+  Deleting the recurring income keeps what it generated, now without the link.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the income stays, without the recurring income", function () {
+    expect(res.body.recurringIncomeId).to.equal(null);
+    expect(res.body.amount).to.equal(850);
+  });
+}

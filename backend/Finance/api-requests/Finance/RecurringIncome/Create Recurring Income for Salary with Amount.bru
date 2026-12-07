@@ -1,0 +1,35 @@
+meta {
+  name: Create Recurring Income for Salary with Amount
+  type: http
+  seq: 3
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Salario",
+    "amount": 4200.00,
+    "dayOfMonth": 5,
+    "accountId": "{{idAccount}}",
+    "salaryId": "{{idRecurringSalary}}",
+    "startMonth": "{{recurringCurrentMonth}}"
+  }
+}
+
+docs {
+  Linked to a salary there is no amount: the payslip of each month computes the net.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Get All Recurring Income
+  type: http
+  seq: 6
+  tags: [
+    RecurringIncome
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringIncome
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("lists both, ordered by day of the month", function () {
+    const ids = res.body.map(r => r.id);
+    const salary = ids.indexOf(bru.getGlobalEnvVar("idRecurringSalaryIncome"));
+    const plain = ids.indexOf(bru.getGlobalEnvVar("idRecurringIncome"));
+    expect(salary).to.be.at.least(0);
+    expect(plain).to.be.above(salary);
+  });
+}

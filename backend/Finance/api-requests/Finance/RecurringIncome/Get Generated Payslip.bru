@@ -1,0 +1,42 @@
+meta {
+  name: Get Generated Payslip
+  type: http
+  seq: 12
+  tags: [
+    RecurringIncome
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Payslip/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringPayslip}}
+}
+
+docs {
+  The first payslip has no previous one to copy deductions from: the salary's gross - net becomes one
+  "Descontos" line, so the net is the salary's. Paid on the 5th of the month.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("this month's payslip from the draft", function () {
+    const month = bru.getGlobalEnvVar("recurringCurrentMonth");
+    expect(res.body.salaryId).to.equal(bru.getGlobalEnvVar("idRecurringSalary"));
+    expect(res.body.year).to.equal(Number(month.substring(0, 4)));
+    expect(res.body.month).to.equal(Number(month.substring(5, 7)));
+    expect(res.body.payDate).to.equal(bru.getGlobalEnvVar("recurringCurrentPayDay"));
+    expect(res.body.grossAmount).to.equal(5000);
+    expect(res.body.netAmount).to.equal(4200);
+    expect(res.body.items.map(i => [i.type, i.description, i.amount])).to.eql([["Deduction", "Descontos", 800]]);
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+  });
+}

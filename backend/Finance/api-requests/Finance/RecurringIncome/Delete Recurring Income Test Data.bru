@@ -1,0 +1,41 @@
+meta {
+  name: Delete Recurring Income Test Data
+  type: http
+  seq: 15
+  tags: [
+    RecurringIncome
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Salary/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringSalary}}
+}
+
+docs {
+  Removes what this folder created: the generated incomes and payslip first, then the salary
+  (which also removes its recurring income).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  for (const id of (bru.getGlobalEnvVar("idRecurringIncomes") || "").split(",").filter(Boolean)) {
+    await axios.delete(baseUrl + "/api/Income/" + id, headers);
+  }
+  if (bru.getGlobalEnvVar("idRecurringPayslip")) {
+    await axios.delete(baseUrl + "/api/Payslip/" + bru.getGlobalEnvVar("idRecurringPayslip"), headers);
+  }
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

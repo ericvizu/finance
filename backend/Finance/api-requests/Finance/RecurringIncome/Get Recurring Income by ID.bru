@@ -1,0 +1,29 @@
+meta {
+  name: Get Recurring Income by ID
+  type: http
+  seq: 7
+  tags: [
+    RecurringIncome
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringIncome/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringIncome}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the recurring income", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idRecurringIncome"));
+    expect(res.body.description).to.equal("Aluguel do quarto");
+  });
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Create Recurring Income without Amount
+  type: http
+  seq: 2
+  tags: [
+    RecurringIncome
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringIncome
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Freela",
+    "dayOfMonth": 10,
+    "accountId": "{{idAccount}}",
+    "startMonth": "{{recurringCurrentMonth}}"
+  }
+}
+
+docs {
+  Without a salary the amount is mandatory.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}
