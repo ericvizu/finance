@@ -359,6 +359,14 @@ Os commits de cada branch serão detalhados ao iniciar a fase (mesmo padrão: um
 
 ### 20. `refactor/feature-folders`
 Reorganizar o backend por funcionalidade (`Features/Expense/...`) antes de crescer.
+- [x] `refactor: shared infrastructure moved to shared folder`
+- [x] `refactor: users and auth moved to feature folder`
+- [x] `refactor: accounts and categories moved to feature folders`
+- [x] `refactor: expenses, incomes, transactions and summary moved to feature folders`
+- [x] `refactor: salaries, payslips and recurring incomes moved to feature folders`
+- [x] `refactor: tests mirrored to feature folders`
+
+> Feito: cada funcionalidade tem a sua pasta em `Features/` (Users, Accounts, Categories, Expenses, Incomes, Transactions, Summary, Salaries, Payslips, RecurringIncomes) com controller, service, repository, interfaces e DTOs, no namespace `Finance.Features.<Nome>`; o que todas usam (`BaseApiController`, exceções, `GlobalExceptionHandler`, paginação e filtro) foi para `Shared/`. Pastas no plural porque `Finance.Features.Expense` colidiria com a entidade `Expense`. `Entities/`, `Enums/`, `Data/` e `Migrations/` ficaram onde estavam (o modelo é compartilhado e as migrations apontam para esses namespaces). Os testes espelham a estrutura (`Finance.Tests/Features/<Nome>/`). Arquivos movidos com `git mv`; nenhum comportamento mudou: 168 testes unitários, Bruno completo (99 requests, 210 testes), nenhuma mudança no modelo do EF (`has-pending-model-changes`), `schema.d.ts` do front idêntico, imagem Docker compila e telas conferidas no navegador.
 
 ### 21. `feat/transfer`
 Mover dinheiro entre contas sem contar como receita/despesa (ex.: guardar no cofrinho, pagar a fatura com a conta corrente). Entra no saldo das contas, mas não nos totais do resumo mensal.
