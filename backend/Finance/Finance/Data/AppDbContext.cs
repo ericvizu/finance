@@ -26,6 +26,7 @@ public class AppDbContext : DbContext
     public DbSet<Transfer> Transfers { get; set; }
     public DbSet<CreditCard> CreditCards { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
+    public DbSet<Installment> Installments { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -177,6 +178,16 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(e => e.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // An installment belongs to its purchase: deleting the purchase removes the installments
+            entity.HasOne(e => e.Installment)
+                .WithMany(i => i.Expenses)
+                .HasForeignKey(e => e.InstallmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // The purchase and the number of the installment come together (or neither)
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_Expenses_Installment", "(\"InstallmentId\" IS NULL) = (\"InstallmentNumber\" IS NULL)"));
         });
         modelBuilder.Entity<ExpenseItem>(entity =>
         {
@@ -601,6 +612,48 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.AccountId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Installment>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(i => i.Description)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(i => i.TotalAmount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(i => i.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Two installments at least (one is a regular expense); more than 72 is surely a mistake
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_Installments_Count", "\"Count\" BETWEEN 2 AND 72"));
+
+            // Deleting a user removes their purchases (the installments go with them)
+            entity.HasOne(i => i.User)
+                .WithMany()
+                .HasForeignKey(i => i.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // An account with purchases in installments can't be deleted (NO ACTION, see Expense)
+            entity.HasOne(i => i.Account)
+                .WithMany()
+                .HasForeignKey(i => i.AccountId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Optional category; deleting it keeps the purchase, just without category
+            entity.HasOne(i => i.Category)
+                .WithMany()
+                .HasForeignKey(i => i.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

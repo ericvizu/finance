@@ -20,6 +20,11 @@ public class Expense
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    // Only an installment of a purchase (see Installment): the purchase and which installment this is (1 to Count)
+    public Guid? InstallmentId { get; set; }
+    public Installment? Installment { get; set; }
+    public int? InstallmentNumber { get; set; }
+
     // Optional split by category (mixed purchase); empty for a regular expense
     public ICollection<ExpenseItem> Items { get; set; } = new List<ExpenseItem>();
 }
