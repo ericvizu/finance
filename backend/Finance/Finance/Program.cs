@@ -123,6 +123,11 @@ public class Program
 
         builder.Services.AddScoped<IPayslipRepository, PayslipRepository>();
         builder.Services.AddScoped<IPayslipService, PayslipService>();
+
+        builder.Services.AddScoped<IRecurringIncomeRepository, RecurringIncomeRepository>();
+        builder.Services.AddScoped<IRecurringIncomeService, RecurringIncomeService>();
+        // Clock of the recurring income generation (replaced by a fixed one in the tests)
+        builder.Services.AddSingleton(TimeProvider.System);
         
         builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
         builder.Services.AddScoped<IExpenseService, ExpenseService>();

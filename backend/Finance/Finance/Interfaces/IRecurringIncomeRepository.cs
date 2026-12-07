@@ -9,6 +9,7 @@ public interface IRecurringIncomeRepository
     Task<IReadOnlyList<RecurringIncome>> GetAllByUserIdAsync(Guid userId);
     // Recurring incomes with months still to generate up to `month` (first day), with the salary; tracked
     Task<IReadOnlyList<RecurringIncome>> GetPendingAsync(Guid userId, DateOnly month);
+    Task<bool> ExistsForSalaryAsync(Guid salaryId, Guid? exceptId = null);
 
     void Add(RecurringIncome recurringIncome);
     void Remove(RecurringIncome recurringIncome);

@@ -47,11 +47,12 @@ public class AccountRepository : IAccountRepository
         return await _context.Accounts.AnyAsync(a => a.UserId == userId && a.Name == name);
     }
 
-    // True when the account has any expense or income linked to it
+    // True when the account has any expense or income linked to it, or a recurring income that would generate one
     public async Task<bool> HasTransactionsAsync(Guid accountId)
     {
         return await _context.Expenses.AnyAsync(e => e.AccountId == accountId)
-            || await _context.Incomes.AnyAsync(i => i.AccountId == accountId);
+            || await _context.Incomes.AnyAsync(i => i.AccountId == accountId)
+            || await _context.RecurringIncomes.AnyAsync(r => r.AccountId == accountId);
     }
 
     // Sums are calculated by the database (empty sets return 0)
