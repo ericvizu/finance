@@ -135,9 +135,12 @@ export function useSaveInstallment() {
 
 // Exclui a compra com todas as parcelas
 export function useDeleteInstallment() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidateInstallments();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE("/api/Installment/{id}", { params: { path: { id } } })),
+    // A compra excluída sai do cache antes de atualizar o resto (senão o painel ainda aberto busca de novo e dá 404)
+    onSuccess: (_, id) => queryClient.removeQueries({ queryKey: installmentKeys.detail(id) }),
     onSettled: invalidate,
   });
 }

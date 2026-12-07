@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CreditCard,
   House,
+  Layers,
   List,
   LogOut,
   Monitor,
@@ -30,6 +31,7 @@ const main: NavItem[] = [
   { to: "/transactions", label: "Lançamentos", icon: List },
   { to: "/year", label: "Ano", icon: CalendarDays },
   { to: "/invoices", label: "Faturas", icon: CreditCard },
+  { to: "/installments", label: "Parcelados", icon: Layers },
 ];
 const registers: NavItem[] = [
   { to: "/accounts", label: "Contas", icon: Wallet },
