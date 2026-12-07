@@ -209,6 +209,9 @@ namespace Finance.Migrations
                     b.Property<int?>("InstallmentNumber")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("RecurringExpenseId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -224,6 +227,10 @@ namespace Finance.Migrations
                     b.HasIndex("InstallmentId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("RecurringExpenseId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"RecurringExpenseId\" IS NOT NULL");
 
                     b.ToTable("Expenses", t =>
                         {
@@ -504,6 +511,67 @@ namespace Finance.Migrations
                     b.HasIndex("PayslipId");
 
                     b.ToTable("PayslipItems");
+                });
+
+            modelBuilder.Entity("Finance.Entities.RecurringExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("DayOfMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly?>("EndMonth")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastGeneratedMonth")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RecurringExpenses", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringExpenses_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_RecurringExpenses_DayOfMonth", "\"DayOfMonth\" BETWEEN 1 AND 31");
+                        });
                 });
 
             modelBuilder.Entity("Finance.Entities.RecurringIncome", b =>
@@ -824,6 +892,11 @@ namespace Finance.Migrations
                         .HasForeignKey("InstallmentId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("Finance.Entities.RecurringExpense", "RecurringExpense")
+                        .WithMany()
+                        .HasForeignKey("RecurringExpenseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Finance.Entities.User", "User")
                         .WithMany("Expenses")
                         .HasForeignKey("UserId")
@@ -835,6 +908,8 @@ namespace Finance.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Installment");
+
+                    b.Navigation("RecurringExpense");
 
                     b.Navigation("User");
                 });
@@ -987,6 +1062,32 @@ namespace Finance.Migrations
                     b.Navigation("Payslip");
                 });
 
+            modelBuilder.Entity("Finance.Entities.RecurringExpense", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Finance.Entities.User", "User")
+                        .WithMany("RecurringExpenses")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Finance.Entities.RecurringIncome", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "Account")
@@ -1124,6 +1225,8 @@ namespace Finance.Migrations
                     b.Navigation("Incomes");
 
                     b.Navigation("Payslips");
+
+                    b.Navigation("RecurringExpenses");
 
                     b.Navigation("RecurringIncomes");
 
