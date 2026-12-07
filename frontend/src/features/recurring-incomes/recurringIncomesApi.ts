@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
@@ -76,9 +77,11 @@ export function useSaveRecurringIncome() {
       const saved = id
         ? await unwrap(api.PUT("/api/RecurringIncome/{id}", { params: { path: { id } }, body }))
         : await unwrap(api.POST("/api/RecurringIncome", { body }));
+      // Um mês que já começou é lançado na hora (o mesmo que acontece ao abrir o app)
+      await generateRecurringIncomes().catch(() => undefined);
       return toRecurringIncome(saved);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => refreshGenerated(queryClient),
   });
 }
 
@@ -88,4 +91,36 @@ export function useDeleteRecurringIncome() {
     mutationFn: (id: string) => unwrap(api.DELETE("/api/RecurringIncome/{id}", { params: { path: { id } } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
+}
+
+// Lança o que falta até o mês atual (receitas no dia; de salário, o holerite do mês). Rodar de novo não cria nada
+async function generateRecurringIncomes() {
+  return unwrap(api.POST("/api/RecurringIncome/generate"));
+}
+
+// O que foi lançado aparece no mês, nos lançamentos, nos saldos e nos holerites sem recarregar a página
+function refreshGenerated(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: keys.all }),
+    queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+    queryClient.invalidateQueries({ queryKey: ["summary"] }),
+    queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+    queryClient.invalidateQueries({ queryKey: ["payslips"] }),
+  ]);
+}
+
+// Ao abrir o app (uma vez por sessão do navegador): lança os meses que faltam e atualiza as telas se algo entrou
+export function useGenerateRecurringIncomesOnOpen() {
+  const queryClient = useQueryClient();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    generateRecurringIncomes()
+      .then((result) => {
+        if ((result.incomesCreated ?? 0) + (result.payslipsCreated ?? 0) > 0) return refreshGenerated(queryClient);
+      })
+      // Sem rede ou API fora do ar: a próxima abertura tenta de novo, e nada se perde
+      .catch(() => undefined);
+  }, [queryClient]);
 }
