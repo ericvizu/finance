@@ -9,6 +9,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Receipt,
   Repeat,
   Sun,
   Tag,
@@ -39,6 +40,7 @@ const registers: NavItem[] = [
   { to: "/people", label: "Pessoas", icon: Users },
   { to: "/salary", label: "Salário", icon: BriefcaseBusiness },
   { to: "/recurring-incomes", label: "Receitas fixas", icon: Repeat },
+  { to: "/recurring-expenses", label: "Despesas fixas", icon: Receipt },
 ];
 
 const themeCycle: Record<ThemePreference, { next: ThemePreference; icon: LucideIcon; label: string }> = {

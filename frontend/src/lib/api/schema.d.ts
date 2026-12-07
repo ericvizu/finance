@@ -1402,6 +1402,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/RecurringExpense": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringExpenseResponse"][];
+                        "application/json": components["schemas"]["RecurringExpenseResponse"][];
+                        "text/json": components["schemas"]["RecurringExpenseResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRecurringExpenseRequest"];
+                    "text/json": components["schemas"]["SaveRecurringExpenseRequest"];
+                    "application/*+json": components["schemas"]["SaveRecurringExpenseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringExpenseResponse"];
+                        "application/json": components["schemas"]["RecurringExpenseResponse"];
+                        "text/json": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringExpense/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringExpenseResponse"];
+                        "application/json": components["schemas"]["RecurringExpenseResponse"];
+                        "text/json": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRecurringExpenseRequest"];
+                    "text/json": components["schemas"]["SaveRecurringExpenseRequest"];
+                    "application/*+json": components["schemas"]["SaveRecurringExpenseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringExpenseResponse"];
+                        "application/json": components["schemas"]["RecurringExpenseResponse"];
+                        "text/json": components["schemas"]["RecurringExpenseResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringExpense/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GenerateRecurringExpensesResponse"];
+                        "application/json": components["schemas"]["GenerateRecurringExpensesResponse"];
+                        "text/json": components["schemas"]["GenerateRecurringExpensesResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/RecurringIncome": {
         parameters: {
             query?: never;
@@ -2645,12 +2833,30 @@ export interface components {
             /** Format: int32 */
             created?: number;
         };
+        GenerateRecurringExpensesResponse: {
+            /** Format: int32 */
+            expensesCreated?: number;
+            items?: components["schemas"]["GeneratedRecurringExpenseResponse"][] | null;
+        };
         GenerateRecurringIncomesResponse: {
             /** Format: int32 */
             incomesCreated?: number;
             /** Format: int32 */
             payslipsCreated?: number;
             items?: components["schemas"]["GeneratedRecurringIncomeResponse"][] | null;
+        };
+        GeneratedRecurringExpenseResponse: {
+            /** Format: uuid */
+            recurringExpenseId?: string;
+            description?: string | null;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: uuid */
+            expenseId?: string;
+            /** Format: double */
+            amount?: number;
         };
         GeneratedRecurringIncomeResponse: {
             /** Format: uuid */
@@ -2922,6 +3128,28 @@ export interface components {
             /** Format: double */
             balance?: number;
         };
+        RecurringExpenseResponse: {
+            /** Format: uuid */
+            id?: string;
+            description?: string | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: int32 */
+            dayOfMonth?: number;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: date */
+            startMonth?: string;
+            /** Format: date */
+            endMonth?: string | null;
+            /** Format: date */
+            lastGeneratedMonth?: string | null;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         RecurringIncomeResponse: {
             /** Format: uuid */
             id?: string;
@@ -2982,6 +3210,21 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+        };
+        SaveRecurringExpenseRequest: {
+            description?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: int32 */
+            dayOfMonth?: number | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: date */
+            startMonth?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: date */
+            endMonth?: string | null;
         };
         TransactionResponse: {
             /** Format: uuid */
