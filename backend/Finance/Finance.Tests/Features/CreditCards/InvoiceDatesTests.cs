@@ -24,4 +24,30 @@ public class InvoiceDatesTests
         Assert.Equal(DateOnly.Parse(expectedClosing), closing);
         Assert.Equal(DateOnly.Parse(expectedDue), due);
     }
+
+    [Theory]
+    [InlineData("2026-12-29", "2027-01-05", 5, 7, "2027-01-29", "2027-02-05")]
+    // Day 31 falls on 28/02
+    [InlineData("2027-01-21", "2027-01-31", 31, 10, "2027-02-18", "2027-02-28")]
+    // The due day changed: February's dates (closing 04/01) wouldn't come after the last invoice, so March
+    [InlineData("2027-01-04", "2027-01-31", 1, 28, "2027-02-01", "2027-03-01")]
+    public void NextAfter_ReturnsTheInvoiceDueTheFollowingMonth(
+        string closing, string due, int dueDay, int closingDays, string expectedClosing, string expectedDue)
+    {
+        var next = InvoiceDates.NextAfter(DateOnly.Parse(closing), DateOnly.Parse(due), dueDay, closingDays);
+
+        Assert.Equal((DateOnly.Parse(expectedClosing), DateOnly.Parse(expectedDue)), next);
+    }
+
+    [Theory]
+    [InlineData("2026-12-29", "2027-01-05", 5, 7, "2026-11-28", "2026-12-05")]
+    // December's dates (closing 30/12) wouldn't come before the first invoice, so November
+    [InlineData("2026-12-29", "2027-01-05", 31, 1, "2026-11-29", "2026-11-30")]
+    public void PreviousBefore_ReturnsTheInvoiceDueThePreviousMonth(
+        string closing, string due, int dueDay, int closingDays, string expectedClosing, string expectedDue)
+    {
+        var previous = InvoiceDates.PreviousBefore(DateOnly.Parse(closing), DateOnly.Parse(due), dueDay, closingDays);
+
+        Assert.Equal((DateOnly.Parse(expectedClosing), DateOnly.Parse(expectedDue)), previous);
+    }
 }

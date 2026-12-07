@@ -158,6 +158,7 @@ public class Program
         builder.Services.AddScoped<ICreditCardService, CreditCardService>();
 
         builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 

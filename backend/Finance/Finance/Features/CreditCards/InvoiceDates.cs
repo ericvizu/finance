@@ -26,4 +26,39 @@ public static class InvoiceDates
             month = month.AddMonths(1);
         }
     }
+
+    // The invoice right after one (due next month on the card's due day). Skips a month if the dates wouldn't
+    // come after the given ones (e.g. right after the due day changed)
+    public static (DateOnly Closing, DateOnly Due) NextAfter(
+        DateOnly closing, DateOnly due, int dueDay, int closingDaysBeforeDue)
+    {
+        var month = new DateOnly(due.Year, due.Month, 1).AddMonths(1);
+        while (true)
+        {
+            var nextDue = DayInMonth(month.Year, month.Month, dueDay);
+            var nextClosing = nextDue.AddDays(-closingDaysBeforeDue);
+            if (nextClosing > closing && nextDue > due)
+            {
+                return (nextClosing, nextDue);
+            }
+            month = month.AddMonths(1);
+        }
+    }
+
+    // The invoice right before one (due the month before), the mirror of NextAfter
+    public static (DateOnly Closing, DateOnly Due) PreviousBefore(
+        DateOnly closing, DateOnly due, int dueDay, int closingDaysBeforeDue)
+    {
+        var month = new DateOnly(due.Year, due.Month, 1).AddMonths(-1);
+        while (true)
+        {
+            var previousDue = DayInMonth(month.Year, month.Month, dueDay);
+            var previousClosing = previousDue.AddDays(-closingDaysBeforeDue);
+            if (previousClosing < closing && previousDue < due)
+            {
+                return (previousClosing, previousDue);
+            }
+            month = month.AddMonths(-1);
+        }
+    }
 }
