@@ -327,4 +327,44 @@ public class ExpenseServiceTests
         _expenseRepository.GetByIdAsync(expense.Id, _userId).Returns(expense);
         return expense;
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAndDelete_Throw_WhenTheExpenseIsAnInstallment(bool update)
+    {
+        var expense = new Expense
+        {
+            Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 100m,
+            Date = new DateOnly(2026, 12, 7), InstallmentId = Guid.NewGuid(), InstallmentNumber = 3,
+        };
+        _expenseRepository.GetByIdAsync(expense.Id, _userId).Returns(expense);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => update
+            ? _service.UpdateByIdAsync(expense.Id, new UpdateExpenseRequest(_account.Id, 50m, expense.Date, "GPU"), _userId)
+            : _service.DeleteByIdAsync(expense.Id, _userId));
+
+        Assert.Equal("This expense is an installment of a purchase; change the purchase instead.", ex.Message);
+        Assert.Equal(100m, expense.Amount);
+        _expenseRepository.DidNotReceive().Remove(Arg.Any<Expense>());
+        await _expenseRepository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SaysWhichInstallmentTheExpenseIs()
+    {
+        var installment = new Installment { Id = Guid.NewGuid(), Count = 6 };
+        var expense = new Expense
+        {
+            Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 100m,
+            Date = new DateOnly(2026, 12, 7), InstallmentId = installment.Id, Installment = installment, InstallmentNumber = 4,
+        };
+        _expenseRepository.GetByIdAsync(expense.Id, _userId).Returns(expense);
+
+        var result = await _service.GetByIdAsync(expense.Id, _userId);
+
+        Assert.Equal(installment.Id, result!.InstallmentId);
+        Assert.Equal(4, result.InstallmentNumber);
+        Assert.Equal(6, result.InstallmentCount);
+    }
 }

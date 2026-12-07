@@ -8,5 +8,8 @@ public record ExpenseResponse(
     string Description,
     DateOnly Date,
     DateTime CreatedAt,
-    IReadOnlyList<ExpenseItemResponse> Items // empty for a regular expense
+    IReadOnlyList<ExpenseItemResponse> Items, // empty for a regular expense
+    Guid? InstallmentId = null, // only an installment of a purchase: the purchase,
+    int? InstallmentNumber = null, // which installment this is
+    int? InstallmentCount = null // and how many there are ("4 de 6")
 );

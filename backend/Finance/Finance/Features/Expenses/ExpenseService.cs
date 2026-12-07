@@ -84,6 +84,7 @@ public class ExpenseService : IExpenseService
     {
         var expense = await _expenseRepository.GetByIdAsync(id, userId)
             ?? throw new NotFoundException("Expense not found.");
+        EnsureNotAnInstallment(expense);
 
         // If user is trying to change the expense for a different account
         // We need to validate if such account belongs to the same User
@@ -132,9 +133,19 @@ public class ExpenseService : IExpenseService
         {
             return false;
         }
+        EnsureNotAnInstallment(expense);
 
         _expenseRepository.Remove(expense);
         return await  _expenseRepository.SaveChangesAsync();
+    }
+
+    // The purchase keeps its installments in step (values, dates, numbers): changing one here would break them
+    private static void EnsureNotAnInstallment(Expense expense)
+    {
+        if (expense.InstallmentId is not null)
+        {
+            throw new ConflictException("This expense is an installment of a purchase; change the purchase instead.");
+        }
     }
 
     private async Task EnsureAccountBelongsToUserAsync(Guid accountId, Guid userId)
@@ -232,7 +243,10 @@ public class ExpenseService : IExpenseService
             expense.Items
                 .OrderBy(i => i.Id)
                 .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description))
-                .ToList()
+                .ToList(),
+            expense.InstallmentId,
+            expense.InstallmentNumber,
+            expense.Installment?.Count
         );
     }
 

@@ -38,7 +38,8 @@ public class TransactionRepository : ITransactionRepository
             .Take(pageSize)
             .Select(t => new TransactionResponse(
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
-                t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName))
+                t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName,
+                t.InstallmentId, t.InstallmentNumber, t.InstallmentCount))
             .ToListAsync();
 
         return (items, totalCount);
@@ -81,7 +82,10 @@ public class TransactionRepository : ITransactionRepository
                 CreatedAt = e.CreatedAt,
                 ItemCount = e.Items.Count(),
                 ToAccountId = null,
-                ToAccountName = null
+                ToAccountName = null,
+                InstallmentId = e.InstallmentId,
+                InstallmentNumber = e.InstallmentNumber,
+                InstallmentCount = e.Installment != null ? e.Installment.Count : null
             });
 
         var incomes = incomeQuery
@@ -99,7 +103,10 @@ public class TransactionRepository : ITransactionRepository
                 CreatedAt = i.CreatedAt,
                 ItemCount = 0,
                 ToAccountId = null,
-                ToAccountName = null
+                ToAccountName = null,
+                InstallmentId = null,
+                InstallmentNumber = null,
+                InstallmentCount = null
             });
 
         var transfers = _context.Transfers
@@ -119,7 +126,10 @@ public class TransactionRepository : ITransactionRepository
                 CreatedAt = t.CreatedAt,
                 ItemCount = 0,
                 ToAccountId = t.ToAccountId,
-                ToAccountName = t.ToAccount.Name
+                ToAccountName = t.ToAccount.Name,
+                InstallmentId = null,
+                InstallmentNumber = null,
+                InstallmentCount = null
             });
 
         return type switch
@@ -147,5 +157,8 @@ public class TransactionRepository : ITransactionRepository
         public int ItemCount { get; init; }
         public Guid? ToAccountId { get; init; }
         public string? ToAccountName { get; init; }
+        public Guid? InstallmentId { get; init; }
+        public int? InstallmentNumber { get; init; }
+        public int? InstallmentCount { get; init; }
     }
 }

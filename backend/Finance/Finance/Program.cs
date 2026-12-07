@@ -161,6 +161,7 @@ public class Program
         builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         builder.Services.AddScoped<IInvoiceService, InvoiceService>();
         builder.Services.AddScoped<IInstallmentRepository, InstallmentRepository>();
+        builder.Services.AddScoped<IInstallmentService, InstallmentService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 

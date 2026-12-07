@@ -17,5 +17,8 @@ public record TransactionResponse(
     DateTime CreatedAt,
     int ItemCount, // items of a mixed purchase (0 for regular expenses and incomes); the categories are in the items
     Guid? ToAccountId = null, // only transfers: the account the money arrived in
-    string? ToAccountName = null
+    string? ToAccountName = null,
+    Guid? InstallmentId = null, // only an installment of a purchase: the purchase,
+    int? InstallmentNumber = null, // which installment this is
+    int? InstallmentCount = null // and how many there are ("4 de 6")
 );
