@@ -344,6 +344,7 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 - **Foto de cupom / extrato:** ler a imagem e sugerir os lançamentos (e os itens) na caixa de entrada.
 - **Histórico de preços:** a partir dos itens (ex.: pão de queijo a 1,75 por unidade ao longo do tempo).
 - **Canais de entrada (Fase 4):** caixa de entrada de pendentes, tokens pessoais de API, bot de Telegram/Discord, leitor de notificações (Android), lembretes.
+- **Bot do Telegram:** conversar com o app pelo Telegram, ligado à conta por um código gerado no app. Lançar mandando uma mensagem (ex.: "mercado 50 nubank", com o mesmo entendimento do lançamento rápido; na dúvida vai para a caixa de entrada), mandar foto do cupom, perguntar "quanto sobrou do mês?" ou "quanto está a fatura do Nubank?" e receber avisos (fatura fechando ou vencendo, despesa fixa lançada, acerto com pessoa pendente). Primeiro canal da Fase 4.
 
 ---
 
