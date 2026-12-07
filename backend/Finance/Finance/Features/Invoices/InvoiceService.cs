@@ -69,6 +69,42 @@ public class InvoiceService : IInvoiceService
         return (await BuildAsync(cardInvoices)).First(i => i.Id == id);
     }
 
+    // The real dates the bank shows. They must keep the card's invoices in order: the closing and the due date
+    // stay between those of the previous and next invoices (the periods depend on the closings). The next
+    // invoices generated follow these dates
+    public async Task<InvoiceResponse> UpdateAsync(Guid id, UpdateInvoiceRequest request, Guid userId)
+    {
+        var invoice = await _repository.GetByIdAsync(id, userId)
+            ?? throw new NotFoundException("Invoice not found.");
+        var closing = request.ClosingDate!.Value;
+        var due = request.DueDate!.Value;
+
+        if (due <= closing)
+        {
+            throw new ArgumentException("Due date must be after the closing date.");
+        }
+
+        var cardInvoices = await _repository.GetByAccountIdAsync(invoice.AccountId);
+        var previous = cardInvoices.LastOrDefault(i => i.ClosingDate < invoice.ClosingDate);
+        var next = cardInvoices.FirstOrDefault(i => i.ClosingDate > invoice.ClosingDate);
+
+        if ((previous is not null && closing <= previous.ClosingDate) || (next is not null && closing >= next.ClosingDate))
+        {
+            throw new ArgumentException("Closing date must be after the previous invoice's closing and before the next one's.");
+        }
+        if ((previous is not null && due <= previous.DueDate) || (next is not null && due >= next.DueDate))
+        {
+            throw new ArgumentException("Due date must be after the previous invoice's due date and before the next one's.");
+        }
+
+        invoice.ClosingDate = closing;
+        invoice.DueDate = due;
+        invoice.UpdatedAt = DateTime.UtcNow;
+        await _repository.SaveChangesAsync();
+
+        return (await GetByIdAsync(id, userId))!;
+    }
+
     // Totals of every invoice from the card's expenses and incomes by day (two queries for all of them)
     private async Task<IReadOnlyList<InvoiceResponse>> BuildAsync(IReadOnlyList<Invoice> invoices)
     {

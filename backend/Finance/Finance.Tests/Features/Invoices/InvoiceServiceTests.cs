@@ -2,6 +2,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.CreditCards;
 using Finance.Features.Invoices;
+using Finance.Shared;
 using Finance.Tests.Features.RecurringIncomes;
 using Microsoft.EntityFrameworkCore.Storage;
 using NSubstitute;
@@ -116,6 +117,65 @@ public class InvoiceServiceTests
         var result = await _service.GetByIdAsync(december.Id, _userId);
 
         Assert.NotNull(result);
+        Assert.Equal(new DateOnly(2026, 11, 28), result.PeriodStart);
+    }
+
+    private (Invoice November, Invoice December, Invoice January) ThreeInvoices()
+    {
+        var november = Invoice("2026-11-28", "2026-12-05");
+        var december = Invoice("2026-12-29", "2027-01-05");
+        var january = Invoice("2027-01-29", "2027-02-05");
+        _repository.GetByIdAsync(december.Id, _userId).Returns(december);
+        _repository.GetByAccountIdAsync(_card.Id).Returns([november, december, january]);
+        _repository.GetAllByUserIdAsync(_userId, _card.Id).Returns([november, december, january]);
+        return (november, december, january);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ThrowsNotFound_WhenTheInvoiceDoesNotBelongToTheUser()
+    {
+        var id = Guid.NewGuid();
+        _repository.GetByIdAsync(id, _userId).Returns((Invoice?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.UpdateAsync(id, new UpdateInvoiceRequest(new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 5)), _userId));
+    }
+
+    [Theory]
+    // Due on or before the closing
+    [InlineData("2027-01-05", "2027-01-05", "Due date must be after the closing date.")]
+    // Closing on or before the previous invoice's closing, or on or after the next one's
+    [InlineData("2026-11-28", "2027-01-05", "Closing date must be after")]
+    [InlineData("2027-01-29", "2027-02-04", "Closing date must be after")]
+    // Due on or before the previous invoice's due date, or on or after the next one's
+    [InlineData("2026-12-01", "2026-12-05", "Due date must be after the previous")]
+    [InlineData("2026-12-29", "2027-02-05", "Due date must be after the previous")]
+    public async Task UpdateAsync_Throws_WhenTheDatesLeaveTheInvoicesOutOfOrder(string closing, string due, string message)
+    {
+        var (_, december, _) = ThreeInvoices();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.UpdateAsync(december.Id, new UpdateInvoiceRequest(DateOnly.Parse(closing), DateOnly.Parse(due)), _userId));
+
+        Assert.StartsWith(message, ex.Message);
+        Assert.Equal(new DateOnly(2026, 12, 29), december.ClosingDate);
+        await _repository.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SavesTheRealDates_AndMovesThePeriods()
+    {
+        var (_, december, january) = ThreeInvoices();
+
+        // The bank closed on 27/12 and the due date fell on 04/01
+        var result = await _service.UpdateAsync(
+            december.Id, new UpdateInvoiceRequest(new DateOnly(2026, 12, 27), new DateOnly(2027, 1, 4)), _userId);
+
+        Assert.Equal(new DateOnly(2026, 12, 27), december.ClosingDate);
+        Assert.Equal(new DateOnly(2027, 1, 4), december.DueDate);
+        Assert.NotNull(december.UpdatedAt);
+        await _repository.Received(1).SaveChangesAsync();
+        Assert.Equal(new DateOnly(2026, 12, 27), result.ClosingDate);
         Assert.Equal(new DateOnly(2026, 11, 28), result.PeriodStart);
     }
 }
