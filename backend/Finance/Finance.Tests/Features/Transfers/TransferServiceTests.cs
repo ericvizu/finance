@@ -119,6 +119,39 @@ public class TransferServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_LinksTheInvoiceItPays()
+    {
+        var invoiceId = Guid.NewGuid();
+        var request = new CreateTransferRequest(_checking.Id, _piggyBank.Id, 70m, _date, "Fatura");
+
+        var result = await _service.CreateAsync(request, _userId, invoiceId);
+
+        Assert.Equal(invoiceId, result.InvoiceId);
+        _transferRepository.Received(1).Add(Arg.Is<Transfer>(t => t.InvoiceId == invoiceId));
+    }
+
+    [Theory]
+    // Same destination: still pays the invoice; another destination: no longer does
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task UpdateByIdAsync_KeepsTheInvoice_OnlyWhileTheDestinationIsTheSame(bool changeDestination, bool keepsInvoice)
+    {
+        var invoiceId = Guid.NewGuid();
+        var transfer = new Transfer
+        {
+            Id = Guid.NewGuid(), UserId = _userId, FromAccountId = _checking.Id, ToAccountId = _piggyBank.Id,
+            Amount = 70m, Date = _date, InvoiceId = invoiceId,
+        };
+        _transferRepository.GetByIdAsync(transfer.Id, _userId).Returns(transfer);
+        var other = AddAccount("Inter", AccountType.Bank);
+        var request = new UpdateTransferRequest(_checking.Id, changeDestination ? other.Id : _piggyBank.Id, 50m, _date, "");
+
+        var result = await _service.UpdateByIdAsync(transfer.Id, request, _userId);
+
+        Assert.Equal(keepsInvoice ? invoiceId : null, result.InvoiceId);
+    }
+
+    [Fact]
     public async Task UpdateByIdAsync_Throws_WhenAccountsBecomeTheSame()
     {
         var transfer = new Transfer { Id = Guid.NewGuid(), UserId = _userId, FromAccountId = _checking.Id, ToAccountId = _piggyBank.Id };

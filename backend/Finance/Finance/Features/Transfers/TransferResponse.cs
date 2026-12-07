@@ -7,5 +7,6 @@ public record TransferResponse(
     decimal Amount, // always positive: it leaves FromAccount and arrives in ToAccount
     string Description,
     DateOnly Date,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    Guid? InvoiceId // the invoice this transfer pays, if any
 );

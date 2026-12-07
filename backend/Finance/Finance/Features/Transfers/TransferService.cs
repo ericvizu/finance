@@ -18,7 +18,7 @@ public class TransferService : ITransferService
 
     // DTO value types are nullable only so [Required] can reject missing fields;
     // the request is validated before reaching the service, so `!.Value` is safe here
-    public async Task<TransferResponse> CreateAsync(CreateTransferRequest request, Guid userId)
+    public async Task<TransferResponse> CreateAsync(CreateTransferRequest request, Guid userId, Guid? invoiceId = null)
     {
         // Invalid accounts -> ArgumentException -> 400 via GlobalExceptionHandler
         await EnsureValidAccountsAsync(request.FromAccountId!.Value, request.ToAccountId!.Value, userId);
@@ -31,6 +31,7 @@ public class TransferService : ITransferService
             Amount = request.Amount!.Value,
             Date = request.Date!.Value,
             Description = request.Description,
+            InvoiceId = invoiceId,
         };
 
         _transferRepository.Add(transfer);
@@ -66,6 +67,12 @@ public class TransferService : ITransferService
             ?? throw new NotFoundException("Transfer not found.");
 
         await EnsureValidAccountsAsync(request.FromAccountId!.Value, request.ToAccountId!.Value, userId);
+
+        // A payment sent to another account no longer pays the card's invoice
+        if (transfer.InvoiceId is not null && request.ToAccountId!.Value != transfer.ToAccountId)
+        {
+            transfer.InvoiceId = null;
+        }
 
         transfer.FromAccountId = request.FromAccountId!.Value;
         transfer.ToAccountId = request.ToAccountId!.Value;
@@ -120,7 +127,8 @@ public class TransferService : ITransferService
             transfer.Amount,
             transfer.Description,
             transfer.Date,
-            transfer.CreatedAt
+            transfer.CreatedAt,
+            transfer.InvoiceId
         );
     }
 }

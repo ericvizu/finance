@@ -1,5 +1,7 @@
+using System.Globalization;
 using Finance.Entities;
 using Finance.Features.CreditCards;
+using Finance.Features.Transfers;
 using Finance.Shared;
 
 namespace Finance.Features.Invoices;
@@ -8,15 +10,18 @@ public class InvoiceService : IInvoiceService
 {
     private readonly IInvoiceRepository _repository;
     private readonly ICreditCardRepository _creditCardRepository;
+    private readonly ITransferService _transferService;
     private readonly TimeProvider _timeProvider;
 
     public InvoiceService(
         IInvoiceRepository repository,
         ICreditCardRepository creditCardRepository,
+        ITransferService transferService,
         TimeProvider timeProvider)
     {
         _repository = repository;
         _creditCardRepository = creditCardRepository;
+        _transferService = transferService;
         _timeProvider = timeProvider;
     }
 
@@ -101,6 +106,32 @@ public class InvoiceService : IInvoiceService
         invoice.DueDate = due;
         invoice.UpdatedAt = DateTime.UtcNow;
         await _repository.SaveChangesAsync();
+
+        return (await GetByIdAsync(id, userId))!;
+    }
+
+    // A transfer from another account to the card, linked to the invoice (the same rules as any transfer:
+    // the user's accounts, not a person, not the card itself). Without an amount it pays what is left
+    public async Task<InvoiceResponse> PayAsync(Guid id, PayInvoiceRequest request, Guid userId)
+    {
+        var invoice = await GetByIdAsync(id, userId)
+            ?? throw new NotFoundException("Invoice not found.");
+
+        var amount = request.Amount
+            ?? (invoice.Remaining > 0 ? invoice.Remaining : throw new ArgumentException("This invoice has nothing left to pay."));
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? $"Fatura {invoice.AccountName} {invoice.DueDate.ToString("MM/yyyy", CultureInfo.InvariantCulture)}"
+            : request.Description.Trim();
+
+        await _transferService.CreateAsync(
+            new CreateTransferRequest(
+                request.FromAccountId,
+                invoice.AccountId,
+                amount,
+                request.Date ?? BrasiliaClock.Today(_timeProvider),
+                description),
+            userId,
+            invoice.Id);
 
         return (await GetByIdAsync(id, userId))!;
     }

@@ -2,6 +2,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.CreditCards;
 using Finance.Features.Invoices;
+using Finance.Features.Transfers;
 using Finance.Shared;
 using Finance.Tests.Features.RecurringIncomes;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -13,6 +14,7 @@ public class InvoiceServiceTests
 {
     private readonly IInvoiceRepository _repository = Substitute.For<IInvoiceRepository>();
     private readonly ICreditCardRepository _creditCardRepository = Substitute.For<ICreditCardRepository>();
+    private readonly ITransferService _transferService = Substitute.For<ITransferService>();
     private readonly IDbContextTransaction _transaction = Substitute.For<IDbContextTransaction>();
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _card;
@@ -21,7 +23,7 @@ public class InvoiceServiceTests
     public InvoiceServiceTests()
     {
         // 08/12/2026 at 02h UTC is still 07/12 in Brasília
-        _service = new InvoiceService(_repository, _creditCardRepository, new FixedTimeProvider(new DateTime(2026, 12, 8, 2, 0, 0)));
+        _service = new InvoiceService(_repository, _creditCardRepository, _transferService, new FixedTimeProvider(new DateTime(2026, 12, 8, 2, 0, 0)));
         _card = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Picpay", Type = AccountType.CreditCard };
         _repository.BeginGenerationAsync(_userId).Returns(_transaction);
         _repository.GetDailyExpensesAsync(default!, default, default).ReturnsForAnyArgs([]);
@@ -177,5 +179,69 @@ public class InvoiceServiceTests
         await _repository.Received(1).SaveChangesAsync();
         Assert.Equal(new DateOnly(2026, 12, 27), result.ClosingDate);
         Assert.Equal(new DateOnly(2026, 11, 28), result.PeriodStart);
+    }
+
+    // November's invoice: 100 of purchases, 30 already paid
+    private Invoice NovemberWithPurchases()
+    {
+        var november = Invoice("2026-11-28", "2026-12-05");
+        _repository.GetByIdAsync(november.Id, _userId).Returns(november);
+        _repository.GetAllByUserIdAsync(_userId, _card.Id).Returns([november]);
+        _repository.GetDailyExpensesAsync(default!, default, default).ReturnsForAnyArgs(
+            [new DailyAmount(_card.Id, new DateOnly(2026, 11, 10), 100m, 1)]);
+        _repository.GetPaidAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, decimal> { [november.Id] = 30m });
+        return november;
+    }
+
+    [Fact]
+    public async Task PayAsync_ThrowsNotFound_WhenTheInvoiceDoesNotBelongToTheUser()
+    {
+        var id = Guid.NewGuid();
+        _repository.GetByIdAsync(id, _userId).Returns((Invoice?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.PayAsync(id, new PayInvoiceRequest(Guid.NewGuid()), _userId));
+    }
+
+    [Fact]
+    public async Task PayAsync_PaysWhatIsLeft_TodayInBrasilia_WithADefaultDescription()
+    {
+        var november = NovemberWithPurchases();
+        var bank = Guid.NewGuid();
+
+        await _service.PayAsync(november.Id, new PayInvoiceRequest(bank), _userId);
+
+        await _transferService.Received(1).CreateAsync(
+            Arg.Is<CreateTransferRequest>(r =>
+                r.FromAccountId == bank && r.ToAccountId == _card.Id && r.Amount == 70m &&
+                r.Date == new DateOnly(2026, 12, 7) && r.Description == "Fatura Picpay 12/2026"),
+            _userId,
+            november.Id);
+    }
+
+    [Fact]
+    public async Task PayAsync_UsesTheInformedAmountDateAndDescription()
+    {
+        var november = NovemberWithPurchases();
+        var bank = Guid.NewGuid();
+
+        await _service.PayAsync(november.Id, new PayInvoiceRequest(bank, 20m, new DateOnly(2026, 12, 4), " Parte "), _userId);
+
+        await _transferService.Received(1).CreateAsync(
+            Arg.Is<CreateTransferRequest>(r => r.Amount == 20m && r.Date == new DateOnly(2026, 12, 4) && r.Description == "Parte"),
+            _userId,
+            november.Id);
+    }
+
+    [Fact]
+    public async Task PayAsync_Throws_WhenNothingIsLeftAndNoAmountIsInformed()
+    {
+        var november = NovemberWithPurchases();
+        _repository.GetPaidAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, decimal> { [november.Id] = 100m });
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.PayAsync(november.Id, new PayInvoiceRequest(Guid.NewGuid()), _userId));
+
+        Assert.Equal("This invoice has nothing left to pay.", ex.Message);
+        await _transferService.DidNotReceiveWithAnyArgs().CreateAsync(default!, default, default);
     }
 }
