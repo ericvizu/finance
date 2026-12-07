@@ -72,6 +72,12 @@ public class AccountService : IAccountService
         {
             throw new ConflictException("Account has transfers and cannot become a person account.");
         }
+        // The card settings only make sense in a credit card: remove them before turning it into something else
+        if (account.Type == AccountType.CreditCard && request.Type.HasValue && request.Type != AccountType.CreditCard
+            && await _repository.HasCreditCardAsync(id))
+        {
+            throw new ConflictException("Account has credit card settings; remove them before changing the type.");
+        }
         if (request.Type.HasValue)
         {
             account.Type = request.Type.Value;

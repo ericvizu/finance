@@ -13,6 +13,7 @@ public interface IAccountRepository
     Task<decimal> GetTotalIncomeAsync(Guid accountId);
     Task<decimal> GetTotalExpenseAsync(Guid accountId);
     Task<bool> HasTransfersAsync(Guid accountId);
+    Task<bool> HasCreditCardAsync(Guid accountId);
     Task<decimal> GetTotalTransferInAsync(Guid accountId);
     Task<decimal> GetTotalTransferOutAsync(Guid accountId);
     void Remove(Account account);

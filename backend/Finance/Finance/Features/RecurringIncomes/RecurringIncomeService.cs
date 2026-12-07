@@ -307,26 +307,7 @@ public class RecurringIncomeService : IRecurringIncomeService
     private static DateOnly FirstDay(DateOnly date) => new(date.Year, date.Month, 1);
 
     // The month in Brasília time, not the server's (UTC in Docker): at 21h of the last day it's still that month
-    private DateOnly CurrentMonth()
-    {
-        var now = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), BrasiliaTime);
-        return new DateOnly(now.Year, now.Month, 1);
-    }
-
-    private static readonly TimeZoneInfo BrasiliaTime = FindBrasiliaTime();
-
-    // Without the time zone database, UTC-3 (Brazil has no daylight saving time since 2019)
-    private static TimeZoneInfo FindBrasiliaTime()
-    {
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            return TimeZoneInfo.CreateCustomTimeZone("Brasilia", TimeSpan.FromHours(-3), "Brasilia", "Brasilia");
-        }
-    }
+    private DateOnly CurrentMonth() => FirstDay(BrasiliaClock.Today(_timeProvider));
 
     private RecurringIncomeResponse MapToResponse(RecurringIncome recurring)
     {

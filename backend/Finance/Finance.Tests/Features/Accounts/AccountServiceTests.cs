@@ -264,6 +264,31 @@ public class AccountServiceTests
     }
 
     [Fact]
+    public async Task UpdateByIdAsync_ThrowsConflict_WhenCreditCardWithSettingsChangesType()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Picpay", Type = AccountType.CreditCard };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasCreditCardAsync(account.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Picpay", Type: AccountType.Bank), _userId));
+
+        Assert.Equal(AccountType.CreditCard, account.Type);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_KeepsCreditCardWithSettings_WhenOnlyTheNameChanges()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Picpay", Type = AccountType.CreditCard };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasCreditCardAsync(account.Id).Returns(true);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Picpay cartão", Type: AccountType.CreditCard), _userId);
+
+        Assert.Equal("Picpay cartão", result!.Name);
+    }
+
+    [Fact]
     public async Task DeleteByIdAsync_ReturnsFalse_WhenAccountNotFound()
     {
         var id = Guid.NewGuid();

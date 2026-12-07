@@ -76,6 +76,12 @@ public class AccountRepository : IAccountRepository
             .SumAsync(e => e.Amount);
     }
 
+    // The account has limit, due day and closing estimate saved
+    public async Task<bool> HasCreditCardAsync(Guid accountId)
+    {
+        return await _context.CreditCards.AnyAsync(c => c.AccountId == accountId);
+    }
+
     public async Task<decimal> GetTotalTransferInAsync(Guid accountId)
     {
         return await _context.Transfers

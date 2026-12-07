@@ -154,6 +154,7 @@ public class Program
         builder.Services.AddScoped<ITransferService, TransferService>();
 
         builder.Services.AddScoped<ICreditCardRepository, CreditCardRepository>();
+        builder.Services.AddScoped<ICreditCardService, CreditCardService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
