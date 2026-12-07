@@ -388,6 +388,8 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
             ` ${result.skippedWithItems} com itens ${result.skippedWithItems === 1 ? "ficou" : "ficaram"} sem a categoria nova (a categoria fica nos itens).`}
           {result.skippedTransfers > 0 &&
             ` ${result.skippedTransfers} ${result.skippedTransfers === 1 ? "transferência ficou" : "transferências ficaram"} sem a conta ou categoria nova (em lote, transferência só muda a data).`}
+          {result.skippedInstallments > 0 &&
+            ` ${result.skippedInstallments} ${result.skippedInstallments === 1 ? "parcela ficou" : "parcelas ficaram"} como ${result.skippedInstallments === 1 ? "estava" : "estavam"} (parcela só muda pela compra parcelada).`}
           {result.failed > 0 && ` ${result.failed} não puderam ser salvos.`}
         </div>
       )}

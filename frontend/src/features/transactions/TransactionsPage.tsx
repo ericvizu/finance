@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Layers, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import type { ComboOption } from "../../components/ui/ComboBox";
@@ -25,6 +25,7 @@ import {
   type TransactionLine,
 } from "./transactionsApi";
 import { NewTransferPanel, TransferEditPanel } from "./TransferPanel";
+import { InstallmentEditPanel, NewInstallmentPanel } from "../installments/InstallmentPanel";
 import { useQuickAdd } from "./useQuickAdd";
 import { ViewSwitcher } from "./ViewSwitcher";
 import { loadView, saveView, type TransactionView } from "./viewStorage";
@@ -54,8 +55,11 @@ export default function TransactionsPage() {
   });
   // Painel de nova transferência aberto (escolher um lançamento troca o painel)
   const [creatingTransfer, setCreatingTransfer] = useState(false);
+  // Painel de compra parcelada: nova ({}) ou a que acabou de ser salva ({ id }); escolher um lançamento troca o painel
+  const [installmentPanel, setInstallmentPanel] = useState<{ id?: string } | null>(null);
   const changeSelection = (keys: ReadonlySet<string>) => {
     setCreatingTransfer(false);
+    setInstallmentPanel(null);
     setSelected(keys);
   };
 
@@ -117,9 +121,29 @@ export default function TransactionsPage() {
     onClose: clearSelection,
     onSelect: select,
   };
+  const installmentShared = {
+    accountOptions,
+    categories,
+    onClose: clearSelection,
+    // As parcelas são refeitas (ids novos): o painel continua na compra, não na linha
+    onSaved: (saved: { id: string }) => {
+      changeSelection(new Set());
+      setInstallmentPanel({ id: saved.id });
+    },
+    onDeleted: clearSelection,
+  };
   const single = selectedLines.length === 1 ? selectedLines[0] : null;
   let panel;
-  if (single?.type === "Transfer") {
+  if (single?.installmentId) {
+    panel = (
+      <InstallmentEditPanel
+        key={single.key}
+        id={single.installmentId}
+        number={single.installmentNumber ?? undefined}
+        {...installmentShared}
+      />
+    );
+  } else if (single?.type === "Transfer") {
     panel = <TransferEditPanel key={single.key} id={single.id} {...transferShared} />;
   } else if (single) {
     panel = (
@@ -134,6 +158,10 @@ export default function TransactionsPage() {
     panel = <BulkPanel key={selectedLines.map((l) => l.key).join()} lines={selectedLines} {...shared} />;
   } else if (creatingTransfer) {
     panel = <NewTransferPanel {...transferShared} />;
+  } else if (installmentPanel?.id) {
+    panel = <InstallmentEditPanel key={installmentPanel.id} id={installmentPanel.id} {...installmentShared} />;
+  } else if (installmentPanel) {
+    panel = <NewInstallmentPanel {...installmentShared} />;
   } else {
     panel = <IdlePanel />;
   }
@@ -168,6 +196,15 @@ export default function TransactionsPage() {
             >
               <ArrowLeftRight size={16} aria-hidden />
               Transferir
+            </Button>
+            <Button
+              onPress={() => {
+                changeSelection(new Set());
+                setInstallmentPanel({});
+              }}
+            >
+              <Layers size={16} aria-hidden />
+              Parcelar
             </Button>
             <Button variant="primary" onPress={quick.open}>
               <Plus size={16} aria-hidden />

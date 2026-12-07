@@ -6,6 +6,7 @@ import { LineCategory } from "./LineCategory";
 import { SignedAmount } from "./SignedAmount";
 import { lineNet, type ExpenseItem, type TransactionLine } from "./transactionsApi";
 import styles from "./TransactionDays.module.css";
+import { InstallmentTag } from "./InstallmentTag";
 
 interface TransactionDaysProps {
   variant: "day" | "timeline";
@@ -66,6 +67,7 @@ export function TransactionDays({
                   >
                     <div>
                       {line.description || <span className="muted">Sem descrição</span>}
+                      <InstallmentTag line={line} />
                       <div className={styles.meta}>
                         {lineCategoryText(line, items[line.id], categories)} · {lineAccountText(line)}
                       </div>
@@ -104,6 +106,7 @@ export function TransactionDays({
                   >
                     <span className={styles.dayDesc}>
                       {line.description || <span className="muted">Sem descrição</span>}
+                      <InstallmentTag line={line} />
                       {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}
                     </span>
                     <LineCategory line={line} items={items[line.id]} categories={categories} />

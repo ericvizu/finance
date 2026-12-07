@@ -29,6 +29,10 @@ export interface TransactionLine {
   /** Só transferência: sai de accountId e chega nesta conta */
   toAccountId: string | null;
   toAccountName: string | null;
+  /** Só parcela de uma compra parcelada: a compra, qual parcela e quantas são ("4 de 6") */
+  installmentId: string | null;
+  installmentNumber: number | null;
+  installmentCount: number | null;
 }
 
 export interface TransactionFilters {
@@ -81,6 +85,9 @@ const toLine = (r: TransactionResponse): TransactionLine => ({
   itemCount: r.itemCount ?? 0,
   toAccountId: r.toAccountId ?? null,
   toAccountName: r.toAccountName ?? null,
+  installmentId: r.installmentId ?? null,
+  installmentNumber: r.installmentNumber ?? null,
+  installmentCount: r.installmentCount ?? null,
 });
 
 export const transactionKeys = {
@@ -334,6 +341,8 @@ export interface BulkResult {
   skippedWithItems: number;
   /** Transferências: só a data muda em lote (não têm categoria, e a conta tem dois lados) */
   skippedTransfers: number;
+  /** Parcelas: só mudam pela compra parcelada */
+  skippedInstallments: number;
   failed: number;
 }
 
@@ -341,8 +350,18 @@ export function useBulkUpdate() {
   const invalidate = useInvalidateTransactions();
   return useMutation({
     mutationFn: async ({ lines, changes }: { lines: TransactionLine[]; changes: BulkChanges }): Promise<BulkResult> => {
-      const result: BulkResult = { updated: 0, skippedWithItems: 0, skippedTransfers: 0, failed: 0 };
+      const result: BulkResult = {
+        updated: 0,
+        skippedWithItems: 0,
+        skippedTransfers: 0,
+        skippedInstallments: 0,
+        failed: 0,
+      };
       for (const line of lines) {
+        if (line.installmentId) {
+          result.skippedInstallments++;
+          continue;
+        }
         if (line.type === "Transfer") {
           if (changes.categoryId || changes.accountId) result.skippedTransfers++;
           if (!changes.date) continue;

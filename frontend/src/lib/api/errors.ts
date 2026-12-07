@@ -48,6 +48,19 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   [/^Transfers can't use a person account\.$/, "Transferência não usa conta de pessoa: pagar uma pessoa é acerto."],
   [/^Transfer not found\.$/, "Transferência não encontrada."],
   [/^Invoice not found\.$/, "Fatura não encontrada."],
+  [
+    /^This expense is an installment of a purchase; change the purchase instead\.$/,
+    "Essa despesa é uma parcela: altere ou exclua pela compra parcelada.",
+  ],
+  [/^Installment not found\.$/, "Compra parcelada não encontrada."],
+  [
+    /^Number of installments must be between (\d+) and (\d+)\.$/,
+    (min, max) => `O parcelamento vai de ${min} a ${max} vezes.`,
+  ],
+  [
+    /^Total amount must be at least one cent per installment\.$/,
+    "O total precisa ter pelo menos um centavo por parcela.",
+  ],
   [/^Due date must be after the closing date\.$/, "O vencimento precisa ser depois do fechamento."],
   [
     /^Closing date must be after the previous invoice's closing and before the next one's\.$/,

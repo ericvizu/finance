@@ -1,0 +1,56 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Parcela atual, pago e o que falta */
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
+
+/* Todas as parcelas: as que já passaram mais apagadas, a escolhida na lista destacada */
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.items li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.items li[data-done] {
+  color: var(--muted);
+}
+
+.items li[data-current] {
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--text);
+}

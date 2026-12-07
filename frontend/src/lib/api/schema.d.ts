@@ -867,6 +867,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Installment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallmentResponse"][];
+                        "application/json": components["schemas"]["InstallmentResponse"][];
+                        "text/json": components["schemas"]["InstallmentResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveInstallmentRequest"];
+                    "text/json": components["schemas"]["SaveInstallmentRequest"];
+                    "application/*+json": components["schemas"]["SaveInstallmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallmentResponse"];
+                        "application/json": components["schemas"]["InstallmentResponse"];
+                        "text/json": components["schemas"]["InstallmentResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Installment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallmentResponse"];
+                        "application/json": components["schemas"]["InstallmentResponse"];
+                        "text/json": components["schemas"]["InstallmentResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveInstallmentRequest"];
+                    "text/json": components["schemas"]["SaveInstallmentRequest"];
+                    "application/*+json": components["schemas"]["SaveInstallmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InstallmentResponse"];
+                        "application/json": components["schemas"]["InstallmentResponse"];
+                        "text/json": components["schemas"]["InstallmentResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Invoice/generate": {
         parameters: {
             query?: never;
@@ -2472,6 +2623,12 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             items?: components["schemas"]["ExpenseItemResponse"][] | null;
+            /** Format: uuid */
+            installmentId?: string | null;
+            /** Format: int32 */
+            installmentNumber?: number | null;
+            /** Format: int32 */
+            installmentCount?: number | null;
         };
         ExpenseResponsePagedResponse: {
             items?: components["schemas"]["ExpenseResponse"][] | null;
@@ -2540,6 +2697,46 @@ export interface components {
             totalCount?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        InstallmentItemResponse: {
+            /** Format: uuid */
+            expenseId?: string;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            amount?: number;
+        };
+        InstallmentResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            categoryName?: string | null;
+            description?: string | null;
+            /** Format: double */
+            totalAmount?: number;
+            /** Format: int32 */
+            count?: number;
+            /** Format: double */
+            installmentAmount?: number;
+            /** Format: date */
+            firstDate?: string;
+            /** Format: date */
+            lastDate?: string;
+            /** Format: int32 */
+            currentNumber?: number;
+            /** Format: double */
+            paid?: number;
+            /** Format: double */
+            remaining?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            installments?: components["schemas"]["InstallmentItemResponse"][] | null;
         };
         InvoiceResponse: {
             /** Format: uuid */
@@ -2773,6 +2970,19 @@ export interface components {
             /** Format: int32 */
             closingDaysBeforeDue?: number | null;
         };
+        SaveInstallmentRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: double */
+            totalAmount?: number | null;
+            /** Format: int32 */
+            count?: number | null;
+            /** Format: date */
+            firstDate?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+        };
         TransactionResponse: {
             /** Format: uuid */
             id?: string;
@@ -2795,6 +3005,12 @@ export interface components {
             /** Format: uuid */
             toAccountId?: string | null;
             toAccountName?: string | null;
+            /** Format: uuid */
+            installmentId?: string | null;
+            /** Format: int32 */
+            installmentNumber?: number | null;
+            /** Format: int32 */
+            installmentCount?: number | null;
         };
         TransactionResponsePagedResponse: {
             items?: components["schemas"]["TransactionResponse"][] | null;
