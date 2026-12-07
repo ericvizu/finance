@@ -39,6 +39,8 @@ public class SummaryService : ISummaryService
 
         var (totalIncome, totalExpense, peopleDeduction) = Totals(expenses, incomes, accounts);
         var realIncomes = incomes.Where(r => !IsPerson(r.AccountId, accounts)).ToList();
+        var expenseCategories = ByCategory(expenses, categories);
+        var incomeCategories = ByCategory(realIncomes, categories);
 
         return new MonthlySummaryResponse(
             year,
@@ -48,8 +50,10 @@ public class SummaryService : ISummaryService
             peopleDeduction,
             totalIncome - totalExpense,
             ByAccount(expenses, incomes, accounts),
-            ByCategory(expenses, categories),
-            ByCategory(realIncomes, categories));
+            expenseCategories,
+            incomeCategories,
+            ByGroup(expenseCategories, categories),
+            ByGroup(incomeCategories, categories));
     }
 
     // Expense in a Person account = she paid for you; income = you paid for her. Every Person account comes in,
@@ -181,6 +185,26 @@ public class SummaryService : ISummaryService
             })
             .OrderByDescending(c => c.Total)
             .ThenBy(c => c.Name)
+            .ToList();
+    }
+
+    // The group of a line: its parent category, or itself when it has none (null = without category)
+    private static Guid? GroupOf(CategorySummaryResponse line) => line.ParentId ?? line.CategoryId;
+
+    // The category lines added up by their group; the lines keep their order (the biggest first)
+    private static List<CategoryGroupResponse> ByGroup(
+        IReadOnlyList<CategorySummaryResponse> lines, Dictionary<Guid, Category> categories)
+    {
+        return lines
+            .GroupBy(GroupOf)
+            .Select(g =>
+            {
+                var group = g.Key.HasValue ? categories.GetValueOrDefault(g.Key.Value) : null;
+                return new CategoryGroupResponse(
+                    g.Key, group?.Name, group?.Color, g.Sum(l => l.Total), g.Sum(l => l.Count), g.ToList());
+            })
+            .OrderByDescending(g => g.Total)
+            .ThenBy(g => g.Name)
             .ToList();
     }
 }

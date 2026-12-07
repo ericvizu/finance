@@ -21,15 +21,18 @@ public class SummaryServiceTests
     private readonly Account _nubank = new() { Id = Guid.NewGuid(), Name = "Nubank", Type = AccountType.CreditCard };
     private readonly Account _picpay = new() { Id = Guid.NewGuid(), Name = "Picpay", Type = AccountType.Bank };
     private readonly Account _mae = new() { Id = Guid.NewGuid(), Name = "Mãe", Type = AccountType.Person };
-    private readonly Category _comida = new() { Id = Guid.NewGuid(), Name = "Comida", Type = CategoryType.Expense };
+    private readonly Category _comida = new() { Id = Guid.NewGuid(), Name = "Comida", Type = CategoryType.Expense, Color = "#e5484d" };
     private readonly Category _mercado;
+    private readonly Category _paoDeQueijo;
+    private readonly Category _transporte = new() { Id = Guid.NewGuid(), Name = "Transporte", Type = CategoryType.Expense };
     private readonly Category _salario = new() { Id = Guid.NewGuid(), Name = "Salário", Type = CategoryType.Income };
 
     public SummaryServiceTests()
     {
         _mercado = new Category { Id = Guid.NewGuid(), Name = "Mercado", Type = CategoryType.Expense, ParentId = _comida.Id };
+        _paoDeQueijo = new Category { Id = Guid.NewGuid(), Name = "Pão de queijo", Type = CategoryType.Expense, ParentId = _comida.Id };
         _accountRepository.GetAllByUserIdAsync(_userId).Returns([_nubank, _picpay, _mae]);
-        _categoryRepository.GetAllByUserIdAsync(_userId).Returns([_comida, _mercado, _salario]);
+        _categoryRepository.GetAllByUserIdAsync(_userId).Returns([_comida, _mercado, _paoDeQueijo, _transporte, _salario]);
         _service = new SummaryService(_expenseRepository, _incomeRepository, _accountRepository, _categoryRepository);
     }
 
@@ -73,6 +76,7 @@ public class SummaryServiceTests
         Assert.Equal(0, result.Remaining);
         Assert.Empty(result.Accounts);
         Assert.Empty(result.ExpenseCategories);
+        Assert.Empty(result.ExpenseGroups);
     }
 
     [Fact]
@@ -128,6 +132,34 @@ public class SummaryServiceTests
         Assert.Equal(_comida.Id, mercado.ParentId);
         Assert.Equal(75.5m, mercado.Total);
         Assert.Equal(3, mercado.Count);
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_AddsTheSubcategoriesUpUnderTheirGroup()
+    {
+        Totals(
+            [
+                new(_nubank.Id, _mercado.Id, 50m, 2), new(_picpay.Id, _paoDeQueijo.Id, 12m, 3),
+                new(_picpay.Id, _comida.Id, 8m, 1), new(_nubank.Id, _transporte.Id, 100m, 1), new(_picpay.Id, null, 5m, 1)
+            ],
+            [new(_picpay.Id, _salario.Id, 3000m, 1)]);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        // Transporte has no subcategories: a group of itself, and the biggest
+        Assert.Equal([_transporte.Id, _comida.Id, null], result.ExpenseGroups.Select(g => g.CategoryId));
+        var comida = result.ExpenseGroups[1];
+        Assert.Equal("Comida", comida.Name);
+        Assert.Equal("#e5484d", comida.Color);
+        Assert.Equal(70m, comida.Total); // 50 + 12 + 8 straight into the group
+        Assert.Equal(6, comida.Count);
+        Assert.Equal([_mercado.Id, _paoDeQueijo.Id, _comida.Id], comida.Categories.Select(c => c.CategoryId));
+        var withoutCategory = result.ExpenseGroups[2];
+        Assert.Null(withoutCategory.Name);
+        Assert.Equal(5m, withoutCategory.Total);
+        Assert.Equal(result.ExpenseCategories.Sum(c => c.Total), result.ExpenseGroups.Sum(g => g.Total));
+        var salario = Assert.Single(result.IncomeGroups);
+        Assert.Equal((_salario.Id, 3000m), (salario.CategoryId, salario.Total));
     }
 
     [Fact]

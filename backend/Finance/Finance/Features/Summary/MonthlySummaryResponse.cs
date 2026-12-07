@@ -4,7 +4,8 @@ namespace Finance.Features.Summary;
 // Incomes in Person accounts don't count as income: they deduct from the expenses (PeopleDeduction), so
 // TotalExpense = expenses of every account - PeopleDeduction, and Remaining = TotalIncome - TotalExpense.
 // ExpenseCategories add up to TotalExpense + PeopleDeduction (mixed purchases count by their items);
-// IncomeCategories leave Person accounts out, like TotalIncome
+// IncomeCategories leave Person accounts out, like TotalIncome. ExpenseGroups and IncomeGroups are the same
+// lines added up by their group (parent category), the biggest first
 public record MonthlySummaryResponse(
     int Year,
     int Month,
@@ -14,5 +15,7 @@ public record MonthlySummaryResponse(
     decimal Remaining,
     IReadOnlyList<AccountSummaryResponse> Accounts,
     IReadOnlyList<CategorySummaryResponse> ExpenseCategories,
-    IReadOnlyList<CategorySummaryResponse> IncomeCategories
+    IReadOnlyList<CategorySummaryResponse> IncomeCategories,
+    IReadOnlyList<CategoryGroupResponse> ExpenseGroups,
+    IReadOnlyList<CategoryGroupResponse> IncomeGroups
 );
