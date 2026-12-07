@@ -1,10 +1,9 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Income;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Exceptions;
 using Finance.Interfaces;
 using Finance.Services;
+using Finance.Shared;
 using NSubstitute;
 
 namespace Finance.Tests.Services;

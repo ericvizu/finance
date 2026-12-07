@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Finance.Controllers;
+namespace Finance.Shared;
 
 // Shared helpers for every API controller
 [ApiController]

@@ -1,5 +1,5 @@
-using Finance.Exceptions;
 using Finance.Services;
+using Finance.Shared;
 using Microsoft.Extensions.Configuration;
 
 namespace Finance.Tests.Services;

@@ -1,6 +1,6 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Transaction;
 using Finance.Interfaces;
+using Finance.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

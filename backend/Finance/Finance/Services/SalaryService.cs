@@ -1,7 +1,7 @@
 ﻿using Finance.DTOs.Salary;
 using Finance.Entities;
-using Finance.Exceptions;
 using Finance.Interfaces;
+using Finance.Shared;
 
 namespace Finance.Services;
 

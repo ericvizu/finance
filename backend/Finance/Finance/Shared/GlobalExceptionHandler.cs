@@ -1,8 +1,7 @@
-using Finance.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Finance.Handlers;
+namespace Finance.Shared;
 
 // Converts exceptions thrown anywhere in the request into a ProblemDetails response (RFC 9457),
 // so controllers don't need try/catch and every error has the same JSON format

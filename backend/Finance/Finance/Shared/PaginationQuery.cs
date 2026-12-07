@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.Common;
+namespace Finance.Shared;
 
 // Query string pagination: ?page=2&pageSize=50
 public class PaginationQuery

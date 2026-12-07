@@ -1,4 +1,4 @@
-namespace Finance.Exceptions;
+namespace Finance.Shared;
 
 // Thrown when the request conflicts with existing data (e.g. duplicated name); becomes HTTP 409
 public class ConflictException : Exception

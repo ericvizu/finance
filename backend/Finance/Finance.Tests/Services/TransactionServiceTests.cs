@@ -1,8 +1,8 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Transaction;
 using Finance.Enums;
 using Finance.Interfaces;
 using Finance.Services;
+using Finance.Shared;
 using NSubstitute;
 
 namespace Finance.Tests.Services;

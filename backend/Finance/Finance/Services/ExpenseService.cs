@@ -1,10 +1,9 @@
 using System.Globalization;
-using Finance.DTOs.Common;
 using Finance.DTOs.Expense;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Exceptions;
 using Finance.Interfaces;
+using Finance.Shared;
 
 namespace Finance.Services;
 

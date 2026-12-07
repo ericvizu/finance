@@ -1,9 +1,9 @@
 using Finance.DTOs.Category;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Exceptions;
 using Finance.Helpers;
 using Finance.Interfaces;
+using Finance.Shared;
 
 namespace Finance.Services;
 

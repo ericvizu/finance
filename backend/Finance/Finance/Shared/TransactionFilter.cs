@@ -1,4 +1,4 @@
-namespace Finance.DTOs.Common;
+namespace Finance.Shared;
 
 // Optional query string filters for expense and income lists, e.g.
 // GET api/expense?from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...

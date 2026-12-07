@@ -1,5 +1,5 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Transaction;
+using Finance.Shared;
 
 namespace Finance.Interfaces;
 

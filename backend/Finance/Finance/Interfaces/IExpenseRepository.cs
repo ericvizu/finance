@@ -1,6 +1,6 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Summary;
 using Finance.Entities;
+using Finance.Shared;
 
 namespace Finance.Interfaces;
 

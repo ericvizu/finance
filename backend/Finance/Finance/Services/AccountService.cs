@@ -1,8 +1,8 @@
 ﻿using Finance.DTOs.Account;
 using Finance.Entities;
 using Finance.Enums;
-using Finance.Exceptions;
 using Finance.Interfaces;
+using Finance.Shared;
 
 namespace Finance.Services;
 

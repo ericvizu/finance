@@ -1,4 +1,4 @@
-namespace Finance.DTOs.Common;
+namespace Finance.Shared;
 
 // One page of a list plus what the client needs to build the pagination controls
 public record PagedResponse<T>(

@@ -1,6 +1,6 @@
 using Finance.DTOs.Auth;
-using Finance.Exceptions;
 using Finance.Interfaces;
+using Finance.Shared;
 using Google.Apis.Auth;
 
 namespace Finance.Services;

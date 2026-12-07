@@ -1,8 +1,8 @@
-using Finance.DTOs.Common;
 using Finance.DTOs.Summary;
 using Finance.Data;
 using Finance.Entities;
 using Finance.Interfaces;
+using Finance.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Repositories;
