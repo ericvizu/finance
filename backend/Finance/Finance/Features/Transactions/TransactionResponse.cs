@@ -20,5 +20,7 @@ public record TransactionResponse(
     string? ToAccountName = null,
     Guid? InstallmentId = null, // only an installment of a purchase: the purchase,
     int? InstallmentNumber = null, // which installment this is
-    int? InstallmentCount = null // and how many there are ("4 de 6")
+    int? InstallmentCount = null, // and how many there are ("4 de 6")
+    Guid? RefundOfExpenseId = null, // only an income that is a refund: the expense it gives money back for
+    decimal RefundedAmount = 0 // only expenses: what was already refunded of it
 );

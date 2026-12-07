@@ -8,5 +8,6 @@ public record IncomeResponse(
     string Description,
     DateOnly Date,
     DateTime CreatedAt,
-    Guid? RecurringIncomeId = null // the recurring income that generated it, if any
+    Guid? RecurringIncomeId = null, // the recurring income that generated it, if any
+    Guid? RefundOfExpenseId = null // only a refund: the expense it gives money back for
 );
