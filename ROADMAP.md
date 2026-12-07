@@ -385,6 +385,16 @@ Mover dinheiro entre contas sem contar como receita/despesa (ex.: guardar no cof
 
 ### 22. `feat/credit-card`
 Conta do tipo cartão de crédito (Nubank, Picpay): limite e **dia de vencimento** (fixo até o usuário mudar; mudança vale a partir de uma fatura). O fechamento **não é fixo** (o banco varia, ex.: Picpay vence dia 5 e fechou em 29/12): guardar só uma **estimativa** em "dias antes do vencimento" (ex.: 7), usada para prever.
+- [x] `feat: credit card entity created and added to appdbcontext`
+- [x] `feat: credit card dtos created`
+- [x] `feat: migration credit card`
+- [x] `feat: credit card repository created`
+- [x] `feat: credit card service implemented`
+- [x] `feat: credit card controller implemented`
+- [x] `feat: bruno files for credit card implemented`
+- [x] `feat: credit card fields in the accounts page`
+
+> Feito: `CreditCard` (migration `AddCreditCardEntity`), um por conta do tipo cartão (a chave é o id da conta; sai junto com a conta), com limite, dia de vencimento (1–31; 31 cai no último dia de meses curtos) e fechamento estimado em "dias antes do vencimento" (1–28), com check constraints no banco. `api/CreditCard`: lista, busca por conta, `PUT` cria ou substitui (conta de outro usuário → 404; conta que não é cartão → 400) e exclui. A resposta traz a **fatura aberta hoje** estimada (`estimatedClosingDate`/`estimatedDueDate`, no horário de Brasília): a primeira cujo fechamento vem depois de hoje; no dia do fechamento a compra já cai na fatura seguinte (ex.: vence dia 5, fecha 7 dias antes → em 07/12 fecha 29/12 e vence 05/01, o Picpay da planilha). O cálculo fica em `InvoiceDates`, para o 23 reaproveitar. Cartão com esses dados não troca de tipo (409); o app tira os dados antes quando o tipo muda. O "hoje em Brasília" foi para `Shared/BrasiliaClock` (as receitas fixas passaram a usar ele). "Mudança do vencimento vale a partir de uma fatura" fica para o 23: por enquanto, mudar o dia só muda a configuração; lá cada fatura guarda as suas datas. Tela Contas: num cartão, limite, vencimento e fechamento (os três juntos ou nenhum) e a fatura aberta estimada; a lista mostra "vence dia 5". Testado: 195 testes unitários, Bruno completo na dev API (126 requests, 258 testes) e no navegador (criar cartão com as datas, validação dos três campos, virar conta tira os dados, excluir); as imagens Docker da API e do front compilam.
 
 ### 23. `feat/invoice`
 Faturas por ciclo de fechamento (não pelo mês do calendário): cada fatura tem a **sua** data de fechamento e vencimento — nasce da estimativa e pode ser ajustada para a data real que o banco mostrar; cada compra no cartão cai na fatura aberta; total da fatura (as colunas Nubank / Picpay); fechamento e pagamento da fatura (via transferência).
