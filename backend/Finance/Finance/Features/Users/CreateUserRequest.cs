@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.User;
+namespace Finance.Features.Users;
 
 // For creating a new user
 // Password in text, to be hashed in the Service layer

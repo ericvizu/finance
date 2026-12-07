@@ -1,6 +1,4 @@
-using Finance.DTOs.Auth;
-
-namespace Finance.Interfaces;
+namespace Finance.Features.Users;
 
 public interface IGoogleTokenValidator
 {

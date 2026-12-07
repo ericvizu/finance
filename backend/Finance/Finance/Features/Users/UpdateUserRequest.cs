@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.User;
+namespace Finance.Features.Users;
 
 // For updating user profiles
 public record UpdateUserRequest(

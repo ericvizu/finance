@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.Auth;
+namespace Finance.Features.Users;
 
 // The ID token (credential) the frontend receives from "Sign in with Google"
 public record GoogleLoginRequest(

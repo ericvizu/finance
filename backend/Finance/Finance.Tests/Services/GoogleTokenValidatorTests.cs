@@ -1,4 +1,4 @@
-using Finance.Services;
+using Finance.Features.Users;
 using Finance.Shared;
 using Microsoft.Extensions.Configuration;
 

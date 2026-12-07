@@ -1,7 +1,5 @@
-using Finance.DTOs.Auth;
 using Finance.Entities;
-using Finance.Interfaces;
-using Finance.Services;
+using Finance.Features.Users;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 

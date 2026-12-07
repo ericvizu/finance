@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Finance.DTOs.Auth;
+namespace Finance.Features.Users;
 
 public record LoginRequest(
     [Required(ErrorMessage = "E-mail is mandatory.")]

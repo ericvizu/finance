@@ -1,10 +1,7 @@
 using Finance.DTOs;
-using Finance.DTOs.User;
 using Finance.Entities;
-using Finance.Helpers;
-using Finance.Interfaces;
 
-namespace Finance.Services;
+namespace Finance.Features.Users;
 
 // User profile management; login and sessions live in AuthService
 public class UserService : IUserService

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using Finance.Data;
+using Finance.Features.Users;
 using Finance.Interfaces;
 using Finance.Repositories;
 using Finance.Services;

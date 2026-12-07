@@ -1,4 +1,4 @@
-﻿namespace Finance.DTOs.User;
+﻿namespace Finance.Features.Users;
 
 // Public profile data returned by the API
 // Omits sensitive data, like password

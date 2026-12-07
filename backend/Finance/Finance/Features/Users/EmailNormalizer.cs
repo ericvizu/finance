@@ -1,4 +1,4 @@
-namespace Finance.Helpers;
+namespace Finance.Features.Users;
 
 public static class EmailNormalizer
 {

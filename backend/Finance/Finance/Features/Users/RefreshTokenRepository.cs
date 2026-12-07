@@ -1,9 +1,8 @@
 using Finance.Data;
 using Finance.Entities;
-using Finance.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace Finance.Repositories;
+namespace Finance.Features.Users;
 
 public class RefreshTokenRepository : IRefreshTokenRepository
 {

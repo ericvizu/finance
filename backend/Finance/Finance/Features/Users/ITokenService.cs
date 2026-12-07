@@ -1,6 +1,6 @@
 ﻿using Finance.Entities;
 
-namespace Finance.Interfaces;
+namespace Finance.Features.Users;
 
 public interface ITokenService
 {

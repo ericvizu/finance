@@ -1,10 +1,7 @@
-using Finance.DTOs.Auth;
 using Finance.Entities;
-using Finance.Helpers;
-using Finance.Interfaces;
 using System.Security.Cryptography;
 
-namespace Finance.Services;
+namespace Finance.Features.Users;
 
 // Login and session (refresh token) handling
 public class AuthService : IAuthService

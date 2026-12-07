@@ -1,9 +1,7 @@
-using Finance.DTOs.Auth;
-using Finance.Interfaces;
 using Finance.Shared;
 using Google.Apis.Auth;
 
-namespace Finance.Services;
+namespace Finance.Features.Users;
 
 // Validates the ID token the frontend receives from "Sign in with Google": signature (Google's public keys),
 // issuer, expiration and audience (it must have been issued to our OAuth Client ID)

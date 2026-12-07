@@ -1,12 +1,9 @@
 ﻿using Finance.DTOs;
-using Finance.DTOs.Auth;
-using Finance.DTOs.User;
-using Finance.Interfaces;
 using Finance.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Finance.Controllers;
+namespace Finance.Features.Users;
 [ApiController]
 [Route("api/[controller]")] // URL will be: api/user
 public class UserController : BaseApiController

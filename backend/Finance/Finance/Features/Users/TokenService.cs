@@ -3,10 +3,9 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Finance.Entities;
-using Finance.Interfaces;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Finance.Services;
+namespace Finance.Features.Users;
 
 public class TokenService : ITokenService
 {
