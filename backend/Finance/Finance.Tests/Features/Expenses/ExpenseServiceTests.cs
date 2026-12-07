@@ -6,7 +6,7 @@ using Finance.Features.Expenses;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Expenses;
 
 public class ExpenseServiceTests
 {

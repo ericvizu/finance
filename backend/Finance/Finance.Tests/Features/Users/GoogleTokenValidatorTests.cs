@@ -2,7 +2,7 @@ using Finance.Features.Users;
 using Finance.Shared;
 using Microsoft.Extensions.Configuration;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Users;
 
 public class GoogleTokenValidatorTests
 {

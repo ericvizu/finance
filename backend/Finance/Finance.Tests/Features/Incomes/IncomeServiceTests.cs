@@ -6,7 +6,7 @@ using Finance.Features.Incomes;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Incomes;
 
 public class IncomeServiceTests
 {

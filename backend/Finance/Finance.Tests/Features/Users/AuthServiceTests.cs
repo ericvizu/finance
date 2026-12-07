@@ -3,7 +3,7 @@ using Finance.Features.Users;
 using Microsoft.Extensions.Configuration;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Users;
 
 public class AuthServiceTests
 {

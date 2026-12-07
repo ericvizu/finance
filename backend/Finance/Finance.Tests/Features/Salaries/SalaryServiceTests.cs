@@ -3,7 +3,7 @@ using Finance.Features.Salaries;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Salaries;
 
 public class SalaryServiceTests
 {

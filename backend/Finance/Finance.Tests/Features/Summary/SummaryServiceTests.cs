@@ -7,7 +7,7 @@ using Finance.Features.Incomes;
 using Finance.Features.Summary;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Summary;
 
 public class SummaryServiceTests
 {

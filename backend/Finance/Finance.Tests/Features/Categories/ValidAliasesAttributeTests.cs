@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Finance.Features.Categories;
 
-namespace Finance.Tests.Validation;
+namespace Finance.Tests.Features.Categories;
 
 public class ValidAliasesAttributeTests
 {

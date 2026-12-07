@@ -8,7 +8,7 @@ using Finance.Features.Salaries;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Payslips;
 
 public class PayslipServiceTests
 {

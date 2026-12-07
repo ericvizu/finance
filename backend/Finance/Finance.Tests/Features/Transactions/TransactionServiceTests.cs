@@ -3,7 +3,7 @@ using Finance.Features.Transactions;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Transactions;
 
 public class TransactionServiceTests
 {

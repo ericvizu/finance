@@ -4,7 +4,7 @@ using Finance.Features.Categories;
 using Finance.Shared;
 using NSubstitute;
 
-namespace Finance.Tests.Services;
+namespace Finance.Tests.Features.Categories;
 
 public class CategoryServiceTests
 {
