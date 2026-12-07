@@ -12,4 +12,5 @@ public class Account
     public decimal InitialBalance { get; set; } // Balance when the account was added to the app
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+    public CreditCard? CreditCard { get; set; } // only for accounts of type CreditCard
 }

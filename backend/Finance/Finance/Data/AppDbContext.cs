@@ -24,6 +24,7 @@ public class AppDbContext : DbContext
     public DbSet<PayslipItem> PayslipItems { get; set; }
     public DbSet<RecurringIncome> RecurringIncomes { get; set; }
     public DbSet<Transfer> Transfers { get; set; }
+    public DbSet<CreditCard> CreditCards { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -538,6 +539,32 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(t => t.ToAccountId)
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<CreditCard>(entity =>
+        {
+            // One per account: the account id is also the key
+            entity.HasKey(c => c.AccountId);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(c => c.CreditLimit)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(c => c.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_CreditCards_DueDay", "\"DueDay\" BETWEEN 1 AND 31");
+                t.HasCheckConstraint("CK_CreditCards_ClosingDaysBeforeDue", "\"ClosingDaysBeforeDue\" BETWEEN 1 AND 28");
+            });
+
+            // The settings go away with the account
+            entity.HasOne(c => c.Account)
+                .WithOne(a => a.CreditCard)
+                .HasForeignKey<CreditCard>(c => c.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
