@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Features.Transactions;
 
-// Expenses and incomes read together as one list (UNION ALL in the database), so filters,
-// order and pagination work across both
+// Expenses, incomes and transfers read together as one list (UNION ALL in the database), so filters,
+// order and pagination work across all of them
 public class TransactionRepository : ITransactionRepository
 {
     private readonly AppDbContext _context;
@@ -25,7 +25,7 @@ public class TransactionRepository : ITransactionRepository
         if (filter.To.HasValue)
             query = query.Where(t => t.Date <= filter.To.Value);
         if (filter.AccountId.HasValue)
-            query = query.Where(t => t.AccountId == filter.AccountId.Value);
+            query = query.Where(t => t.AccountId == filter.AccountId.Value || t.ToAccountId == filter.AccountId.Value);
 
         var totalCount = await query.CountAsync();
 
@@ -38,15 +38,16 @@ public class TransactionRepository : ITransactionRepository
             .Take(pageSize)
             .Select(t => new TransactionResponse(
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
-                t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount))
+                t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName))
             .ToListAsync();
 
         return (items, totalCount);
     }
 
-    // Both kinds in the same shape; only the kind asked for when a type is informed.
+    // All kinds in the same shape; only the kind asked for when a type is informed.
     // The category filter goes on each side (before the union): a group also brings its subcategories,
-    // and an expense matches when one of its items is in the category
+    // and an expense matches when one of its items is in the category. Transfers have no category,
+    // so filtering by one leaves them out
     private IQueryable<TransactionRow> Rows(Guid userId, TransactionType? type, Guid? categoryId)
     {
         var expenseQuery = _context.Expenses
@@ -78,7 +79,9 @@ public class TransactionRepository : ITransactionRepository
                 Description = e.Description,
                 Date = e.Date,
                 CreatedAt = e.CreatedAt,
-                ItemCount = e.Items.Count()
+                ItemCount = e.Items.Count(),
+                ToAccountId = null,
+                ToAccountName = null
             });
 
         var incomes = incomeQuery
@@ -94,14 +97,37 @@ public class TransactionRepository : ITransactionRepository
                 Description = i.Description,
                 Date = i.Date,
                 CreatedAt = i.CreatedAt,
-                ItemCount = 0
+                ItemCount = 0,
+                ToAccountId = null,
+                ToAccountName = null
+            });
+
+        var transfers = _context.Transfers
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && !categoryId.HasValue)
+            .Select(t => new TransactionRow
+            {
+                Id = t.Id,
+                Type = TransactionType.Transfer,
+                AccountId = t.FromAccountId,
+                AccountName = t.FromAccount.Name,
+                CategoryId = null,
+                CategoryName = null,
+                Amount = t.Amount,
+                Description = t.Description,
+                Date = t.Date,
+                CreatedAt = t.CreatedAt,
+                ItemCount = 0,
+                ToAccountId = t.ToAccountId,
+                ToAccountName = t.ToAccount.Name
             });
 
         return type switch
         {
             TransactionType.Expense => expenses,
             TransactionType.Income => incomes,
-            _ => expenses.Concat(incomes)
+            TransactionType.Transfer => transfers,
+            _ => expenses.Concat(incomes).Concat(transfers)
         };
     }
 
@@ -119,5 +145,7 @@ public class TransactionRepository : ITransactionRepository
         public DateOnly Date { get; init; }
         public DateTime CreatedAt { get; init; }
         public int ItemCount { get; init; }
+        public Guid? ToAccountId { get; init; }
+        public string? ToAccountName { get; init; }
     }
 }

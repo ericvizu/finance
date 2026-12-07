@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Finance.Features.Transactions;
 
-// Expenses and incomes in one list (read only; create and edit through api/expense and api/income)
+// Expenses, incomes and transfers in one list (read only; create and edit through api/expense, api/income and api/transfer)
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]

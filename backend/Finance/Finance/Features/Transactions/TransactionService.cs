@@ -2,7 +2,7 @@ using Finance.Shared;
 
 namespace Finance.Features.Transactions;
 
-// Unified list of expenses and incomes (read only: creating and editing stay in the expense and income endpoints)
+// Unified list of expenses, incomes and transfers (read only: creating and editing stay in their own endpoints)
 public class TransactionService : ITransactionService
 {
     private readonly ITransactionRepository _repository;

@@ -2,8 +2,8 @@ using Finance.Enums;
 
 namespace Finance.Features.Transactions;
 
-// One line of the unified list: an expense or an income, with the account and category names
-// so the client can show the list without looking them up
+// One line of the unified list: an expense, an income or a transfer, with the account and category names
+// so the client can show the list without looking them up. A transfer leaves AccountId and arrives in ToAccountId
 public record TransactionResponse(
     Guid Id,
     TransactionType Type,
@@ -15,5 +15,7 @@ public record TransactionResponse(
     string Description,
     DateOnly Date,
     DateTime CreatedAt,
-    int ItemCount // items of a mixed purchase (0 for regular expenses and incomes); the categories are in the items
+    int ItemCount, // items of a mixed purchase (0 for regular expenses and incomes); the categories are in the items
+    Guid? ToAccountId = null, // only transfers: the account the money arrived in
+    string? ToAccountName = null
 );
