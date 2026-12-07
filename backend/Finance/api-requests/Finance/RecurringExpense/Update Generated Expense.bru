@@ -1,0 +1,43 @@
+meta {
+  name: Update Generated Expense
+  type: http
+  seq: 12
+  tags: [
+    RecurringExpense
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Expense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpenseFirstExpense}}
+}
+
+body:json {
+  {
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "amount": 25.00,
+    "date": "{{recurringExpenseFirstDate}}",
+    "description": "Spotify (reajuste)"
+  }
+}
+
+docs {
+  The month's expense is adjusted like any other expense.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("adjusted", function () {
+    expect(res.body.amount).to.equal(25);
+    expect(res.body.description).to.equal("Spotify (reajuste)");
+  });
+}

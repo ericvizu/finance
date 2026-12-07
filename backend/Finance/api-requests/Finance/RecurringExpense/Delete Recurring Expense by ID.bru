@@ -1,0 +1,36 @@
+meta {
+  name: Delete Recurring Expense by ID
+  type: http
+  seq: 15
+  tags: [
+    RecurringExpense
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/RecurringExpense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpenseEnded}}
+}
+
+docs {
+  The expenses already generated are kept (they are history).
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+  
+  test("the generated expenses stay", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const expense = await axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idRecurringExpenseEndedExpense"), headers);
+    expect(expense.data.amount).to.equal(900);
+  });
+}

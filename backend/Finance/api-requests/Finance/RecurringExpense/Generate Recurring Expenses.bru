@@ -1,0 +1,56 @@
+meta {
+  name: Generate Recurring Expenses
+  type: http
+  seq: 9
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Generates the months still missing up to the current one: last month and this month for "Spotify",
+  two months ago and last month for "Faculdade" (it stops at its end month).
+}
+
+script:post-response {
+  // Saves the generated expense ids: {{idRecurringExpenseExpenses}} (comma separated) and the first of each
+  if (res.status === 200 && res.body) {
+    const mine = res.body.items.filter(i => [bru.getGlobalEnvVar("idRecurringExpense"), bru.getGlobalEnvVar("idRecurringExpenseEnded")].includes(i.recurringExpenseId));
+    bru.setGlobalEnvVar("idRecurringExpenseExpenses", mine.map(i => i.expenseId).join(","));
+    const spotify = mine.filter(i => i.recurringExpenseId === bru.getGlobalEnvVar("idRecurringExpense"));
+    const faculdade = mine.filter(i => i.recurringExpenseId === bru.getGlobalEnvVar("idRecurringExpenseEnded"));
+    bru.setGlobalEnvVar("idRecurringExpenseFirstExpense", spotify.length ? spotify[0].expenseId : "");
+    bru.setGlobalEnvVar("idRecurringExpenseSecondExpense", spotify.length > 1 ? spotify[1].expenseId : "");
+    bru.setGlobalEnvVar("idRecurringExpenseEndedExpense", faculdade.length ? faculdade[0].expenseId : "");
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("one expense per month, with the default amount", function () {
+    const spotify = res.body.items.filter(i => i.recurringExpenseId === bru.getGlobalEnvVar("idRecurringExpense"));
+    expect(spotify.length).to.equal(2);
+    spotify.forEach(i => {
+      expect(i.amount).to.equal(21.9);
+      expect(i.description).to.equal("Spotify");
+      expect(i.expenseId).to.be.a("string");
+    });
+    const last = bru.getGlobalEnvVar("recurringExpenseLastMonthFirst");
+    expect(spotify[0].year * 100 + spotify[0].month).to.equal(Number(last.slice(0, 4)) * 100 + Number(last.slice(5, 7)));
+  });
+  
+  test("stops at the end month", function () {
+    const faculdade = res.body.items.filter(i => i.recurringExpenseId === bru.getGlobalEnvVar("idRecurringExpenseEnded"));
+    expect(faculdade.length).to.equal(2);
+    expect(res.body.expensesCreated).to.be.at.least(4);
+  });
+}

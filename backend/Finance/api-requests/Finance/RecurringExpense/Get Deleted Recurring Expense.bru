@@ -1,0 +1,24 @@
+meta {
+  name: Get Deleted Recurring Expense
+  type: http
+  seq: 16
+  tags: [
+    RecurringExpense
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringExpense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpenseEnded}}
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

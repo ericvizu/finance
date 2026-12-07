@@ -1,0 +1,36 @@
+meta {
+  name: Create Recurring Expense with End Before Start
+  type: http
+  seq: 3
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Ao contrario",
+    "amount": 21.90,
+    "dayOfMonth": 31,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseThisMonth}}",
+    "endMonth": "{{recurringExpenseTwoMonthsAgo}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains the months", function () {
+    expect(JSON.stringify(res.body)).to.contain("End month cannot be earlier than start month.");
+  });
+}

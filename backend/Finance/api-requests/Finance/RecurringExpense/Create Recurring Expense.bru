@@ -1,0 +1,71 @@
+meta {
+  name: Create Recurring Expense
+  type: http
+  seq: 1
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Spotify",
+    "amount": 21.90,
+    "dayOfMonth": 31,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Recurring Expense Test Data"): a bank
+  account, an expense category and an income category. Starts last month, on the 31st (the last day in shorter
+  months); the month is sent as any day of it and kept as the first day.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta fixas " + suffix, type: "Bank", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idRecurringExpenseAccount", account.data.id);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Assinaturas " + suffix, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("idRecurringExpenseCategory", category.data.id);
+  const incomeCategory = await axios.post(baseUrl + "/api/Category", { name: "Receita fixas " + suffix, type: "Income" }, headers);
+  bru.setGlobalEnvVar("idRecurringExpenseIncomeCategory", incomeCategory.data.id);
+  // Months in Brasília time (UTC-3): two months ago, last month (sent as its 15th) and this month
+  const today = new Date(Date.now() - 3 * 3600 * 1000);
+  const month = (offset, day) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offset, day)).toISOString().slice(0, 10);
+  bru.setGlobalEnvVar("recurringExpenseTwoMonthsAgo", month(-2, 1));
+  bru.setGlobalEnvVar("recurringExpenseLastMonth", month(-1, 15));
+  bru.setGlobalEnvVar("recurringExpenseLastMonthFirst", month(-1, 1));
+  bru.setGlobalEnvVar("recurringExpenseThisMonth", month(0, 1));
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idRecurringExpense", res.body.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("kept as the first day of the month, nothing generated yet", function () {
+    expect(res.body.description).to.equal("Spotify");
+    expect(res.body.amount).to.equal(21.9);
+    expect(res.body.dayOfMonth).to.equal(31);
+    expect(res.body.startMonth).to.equal(bru.getGlobalEnvVar("recurringExpenseLastMonthFirst"));
+    expect(res.body.endMonth).to.equal(null);
+    expect(res.body.lastGeneratedMonth).to.equal(null);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

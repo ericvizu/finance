@@ -1,0 +1,35 @@
+meta {
+  name: Create Recurring Expense with Invalid Day
+  type: http
+  seq: 6
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Dia 32",
+    "amount": 21.90,
+    "dayOfMonth": 32,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("the day is between 1 and 31", function () {
+    expect(JSON.stringify(res.body)).to.contain("Day of month must be between 1 and 31.");
+  });
+}

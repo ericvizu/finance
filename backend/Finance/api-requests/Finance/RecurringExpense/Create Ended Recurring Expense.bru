@@ -1,0 +1,45 @@
+meta {
+  name: Create Ended Recurring Expense
+  type: http
+  seq: 2
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Faculdade",
+    "amount": 900.00,
+    "dayOfMonth": 5,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseTwoMonthsAgo}}",
+    "endMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+docs {
+  From two months ago to last month: it has already ended, so it is no longer active.
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idRecurringExpenseEnded", res.body.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("ended last month", function () {
+    expect(res.body.endMonth).to.equal(bru.getGlobalEnvVar("recurringExpenseLastMonthFirst"));
+    expect(res.body.isActive).to.equal(false);
+  });
+}

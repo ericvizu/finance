@@ -1,0 +1,34 @@
+meta {
+  name: Create Recurring Expense without Amount
+  type: http
+  seq: 5
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Sem valor",
+    "dayOfMonth": 31,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("the amount is mandatory", function () {
+    expect(JSON.stringify(res.body)).to.contain("Amount is mandatory.");
+  });
+}

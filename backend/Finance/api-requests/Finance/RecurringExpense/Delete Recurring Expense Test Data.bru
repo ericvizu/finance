@@ -1,0 +1,47 @@
+meta {
+  name: Delete Recurring Expense Test Data
+  type: http
+  seq: 17
+  tags: [
+    RecurringExpense
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpenseAccount}}
+}
+
+docs {
+  Removes what this folder created: the generated expenses and the remaining recurring expense before the
+  account, then the categories.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  for (const id of (bru.getGlobalEnvVar("idRecurringExpenseExpenses") || "").split(",").filter(Boolean)) {
+    await axios.delete(baseUrl + "/api/Expense/" + id, headers);
+  }
+  await axios.delete(baseUrl + "/api/RecurringExpense/" + bru.getGlobalEnvVar("idRecurringExpense"), headers);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idRecurringExpenseCategory"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idRecurringExpenseIncomeCategory"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

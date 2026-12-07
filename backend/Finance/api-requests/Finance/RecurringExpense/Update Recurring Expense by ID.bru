@@ -1,0 +1,57 @@
+meta {
+  name: Update Recurring Expense by ID
+  type: http
+  seq: 13
+  tags: [
+    RecurringExpense
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/RecurringExpense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpense}}
+}
+
+body:json {
+  {
+    "description": "Spotify Familia",
+    "amount": 34.90,
+    "dayOfMonth": 10,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+docs {
+  The change applies to the months not generated yet: the expenses already generated stay as they are.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("new values, the months generated are kept", function () {
+    expect(res.body.description).to.equal("Spotify Familia");
+    expect(res.body.amount).to.equal(34.9);
+    expect(res.body.dayOfMonth).to.equal(10);
+    expect(res.body.lastGeneratedMonth).to.equal(bru.getGlobalEnvVar("recurringExpenseThisMonth"));
+  });
+  
+  test("the generated expenses keep their values", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const adjusted = await axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idRecurringExpenseFirstExpense"), headers);
+    expect(adjusted.data.amount).to.equal(25);
+    const current = await axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idRecurringExpenseSecondExpense"), headers);
+    expect(current.data.amount).to.equal(21.9);
+    expect(current.data.description).to.equal("Spotify");
+  });
+}

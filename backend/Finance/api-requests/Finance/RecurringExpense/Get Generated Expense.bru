@@ -1,0 +1,46 @@
+meta {
+  name: Get Generated Expense
+  type: http
+  seq: 11
+  tags: [
+    RecurringExpense
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Expense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpenseFirstExpense}}
+}
+
+docs {
+  A regular expense of the account, on the last day of last month (day 31 or the month's last day).
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("recurringExpenseFirstDate", res.body.date);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("copies the recurring expense", function () {
+    expect(res.body.amount).to.equal(21.9);
+    expect(res.body.description).to.equal("Spotify");
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idRecurringExpenseAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idRecurringExpenseCategory"));
+    expect(res.body.installmentId).to.equal(null);
+  });
+  
+  test("on the last day of last month", function () {
+    const first = new Date(bru.getGlobalEnvVar("recurringExpenseLastMonthFirst") + "T00:00:00Z");
+    const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    expect(res.body.date).to.equal(lastDay);
+  });
+}

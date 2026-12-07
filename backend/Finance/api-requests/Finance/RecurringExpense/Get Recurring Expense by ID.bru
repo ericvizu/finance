@@ -1,0 +1,30 @@
+meta {
+  name: Get Recurring Expense by ID
+  type: http
+  seq: 7
+  tags: [
+    RecurringExpense
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringExpense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringExpense}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("returns the recurring expense", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idRecurringExpense"));
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idRecurringExpenseAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idRecurringExpenseCategory"));
+  });
+}

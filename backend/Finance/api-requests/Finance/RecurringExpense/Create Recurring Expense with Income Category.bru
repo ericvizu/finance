@@ -1,0 +1,35 @@
+meta {
+  name: Create Recurring Expense with Income Category
+  type: http
+  seq: 4
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Categoria errada",
+    "amount": 21.90,
+    "dayOfMonth": 31,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseIncomeCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("the category must be of type Expense", function () {
+    expect(JSON.stringify(res.body)).to.contain("Category must be of type Expense.");
+  });
+}

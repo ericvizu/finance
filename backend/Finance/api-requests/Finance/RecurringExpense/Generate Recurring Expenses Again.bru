@@ -1,0 +1,29 @@
+meta {
+  name: Generate Recurring Expenses Again
+  type: http
+  seq: 10
+  tags: [
+    RecurringExpense
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringExpense/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Every month is generated once: calling it again creates nothing.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("nothing new for this folder", function () {
+    const mine = res.body.items.filter(i => [bru.getGlobalEnvVar("idRecurringExpense"), bru.getGlobalEnvVar("idRecurringExpenseEnded")].includes(i.recurringExpenseId));
+    expect(mine.length).to.equal(0);
+  });
+}

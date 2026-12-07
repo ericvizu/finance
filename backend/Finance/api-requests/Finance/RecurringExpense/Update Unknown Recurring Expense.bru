@@ -1,0 +1,35 @@
+meta {
+  name: Update Unknown Recurring Expense
+  type: http
+  seq: 14
+  tags: [
+    RecurringExpense
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/RecurringExpense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 00000000-0000-0000-0000-000000000001
+}
+
+body:json {
+  {
+    "description": "Nada",
+    "amount": 21.90,
+    "dayOfMonth": 31,
+    "accountId": "{{idRecurringExpenseAccount}}",
+    "categoryId": "{{idRecurringExpenseCategory}}",
+    "startMonth": "{{recurringExpenseLastMonth}}"
+  }
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

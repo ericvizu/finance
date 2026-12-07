@@ -1,0 +1,31 @@
+meta {
+  name: Get All Recurring Expense
+  type: http
+  seq: 8
+  tags: [
+    RecurringExpense
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringExpense
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("has both recurring expenses, ordered by day of the month", function () {
+    const ids = res.body.map(r => r.id);
+    const spotify = ids.indexOf(bru.getGlobalEnvVar("idRecurringExpense"));
+    const faculdade = ids.indexOf(bru.getGlobalEnvVar("idRecurringExpenseEnded"));
+    expect(spotify).to.be.at.least(0);
+    expect(faculdade).to.be.at.least(0);
+    expect(faculdade < spotify).to.equal(true); // day 5 before day 31
+    const days = res.body.map(r => r.dayOfMonth);
+    expect(days).to.eql([...days].sort((a, b) => a - b));
+  });
+}
