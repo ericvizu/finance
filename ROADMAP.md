@@ -370,6 +370,18 @@ Reorganizar o backend por funcionalidade (`Features/Expense/...`) antes de cresc
 
 ### 21. `feat/transfer`
 Mover dinheiro entre contas sem contar como receita/despesa (ex.: guardar no cofrinho, pagar a fatura com a conta corrente). Entra no saldo das contas, mas não nos totais do resumo mensal.
+- [x] `feat: transfer entity created and added to appdbcontext`
+- [x] `feat: transfer dtos created`
+- [x] `feat: migration transfer`
+- [x] `feat: transfer repository created`
+- [x] `feat: transfer service implemented`
+- [x] `feat: account balance includes transfers`
+- [x] `feat: transfer controller implemented`
+- [x] `feat: transfers listed with transactions`
+- [x] `feat: bruno files for transfer implemented`
+- [x] `feat: transfers created and listed in the transactions page`
+
+> Feito: `Transfer` (migration `AddTransferEntity`) com conta de origem, conta de destino, valor, data e descrição; as duas contas precisam ser do usuário e diferentes (também uma check constraint no banco) e nenhuma pode ser do tipo Pessoa (pagar uma pessoa é acerto, fica para o 30). CRUD em `api/Transfer` (lista com `from`, `to` e `accountId`, que pega os dois lados). O saldo da conta agora é `inicial + receitas − despesas + transferências recebidas − enviadas` (`totalTransferIn` e `totalTransferOut` na resposta); os resumos mensal, anual e de pessoas não mudaram, então transferência não conta como receita nem despesa. Conta com transferência não exclui (409) e não vira Pessoa (409). A lista unificada ganhou o tipo `Transfer` (`toAccountId`/`toAccountName`; filtrar por conta traz os dois lados; filtrar por categoria deixa de fora). Na tela Lançamentos: botão Transferir abre o painel (De, Para, valor, data e descrição; contas de pessoa ficam fora da lista), a linha mostra "Nubank → Cofrinho" com o valor sem sinal nem cor e não muda o saldo do dia; clicar abre o painel da transferência para editar, duplicar ou excluir; filtro de tipo "Transferências"; em lote, transferência só muda a data. Testado: 181 testes unitários, Bruno completo na dev API (115 requests, 239 testes) e no navegador (criar, editar, saldos das duas contas, totais do mês sem a transferência, excluir); as imagens Docker da API e do front compilam.
 
 ### 22. `feat/credit-card`
 Conta do tipo cartão de crédito (Nubank, Picpay): limite e **dia de vencimento** (fixo até o usuário mudar; mudança vale a partir de uma fatura). O fechamento **não é fixo** (o banco varia, ex.: Picpay vence dia 5 e fechou em 29/12): guardar só uma **estimativa** em "dias antes do vencimento" (ex.: 7), usada para prever.
