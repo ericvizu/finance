@@ -14,10 +14,15 @@ import { errorMessage } from "../../lib/api/errors";
 import { addDays, formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
+import { usePayslips } from "./payslipApi";
+import { PayslipDetail } from "./PayslipDetail";
+import { PayslipsPanel } from "./PayslipsPanel";
 import { currentSalary, useDeleteSalary, useSalaries, useSaveSalary, type Salary } from "./salaryApi";
 import styles from "./SalaryPage.module.css";
 
 const NEW = "new";
+// Seleção de holerite no painel lateral: "payslip:<id>"
+const PAYSLIP = "payslip:";
 
 const period = (s: Salary) => `${formatDate(s.startDate)} – ${s.endDate ? formatDate(s.endDate) : "atual"}`;
 
@@ -37,6 +42,10 @@ export default function SalaryPage() {
   // Aviso que precisa sobreviver à troca do painel (criação → edição do que foi criado)
   const [warning, setWarning] = useState<string>();
   const editing = list.find((s) => s.id === selected);
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const payslips = usePayslips(year);
+  const payslipId = selected?.startsWith(PAYSLIP) ? selected.slice(PAYSLIP.length) : null;
+  const payslip = payslips.data?.find((p) => p.id === payslipId);
 
   function select(id: string | null) {
     setSelected(id);
@@ -56,6 +65,8 @@ export default function SalaryPage() {
         }}
       />
     );
+  } else if (payslip) {
+    panel = <PayslipDetail key={payslip.id} payslip={payslip} onClose={() => select(null)} />;
   } else if (editing) {
     panel = (
       <SalaryPanel
@@ -71,7 +82,9 @@ export default function SalaryPage() {
   } else {
     panel = (
       <SidePanel title="Salário" idle>
-        <PanelNote>Clique num período para editar. Teve reajuste? Use Novo salário.</PanelNote>
+        <PanelNote>
+          Clique num holerite para ver as linhas, ou num período para editar o salário. Teve reajuste? Use Novo salário.
+        </PanelNote>
       </SidePanel>
     );
   }
@@ -118,10 +131,13 @@ export default function SalaryPage() {
               ) : (
                 <p className={styles.none}>Nenhum salário valendo hoje. Cadastre em Novo salário.</p>
               )}
-              <p className={styles.soon}>
-                Detalhar os descontos (INSS, VT, VR) e os adiantamentos de férias: holerite mensal, Fase 3.
-              </p>
             </Panel>
+            <PayslipsPanel
+              year={year}
+              onYearChange={setYear}
+              selectedId={payslipId}
+              onSelect={(id) => select(PAYSLIP + id)}
+            />
             <Panel title="Histórico" subtitle="cada reajuste é um novo registro">
               <DataTable
                 aria-label="Histórico de salários"
@@ -338,8 +354,7 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
         </PanelActions>
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
         <PanelNote>
-          O salário é a referência do contrato. A receita de cada mês continua sendo um lançamento (receitas fixas
-          automáticas: Fase 2).
+          O salário é a referência do contrato. A receita de cada mês vem do holerite: o líquido dele vira o lançamento.
         </PanelNote>
       </form>
     </SidePanel>

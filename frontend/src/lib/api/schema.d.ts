@@ -743,6 +743,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Payslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    year?: number;
+                    salaryId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayslipResponse"][];
+                        "application/json": components["schemas"]["PayslipResponse"][];
+                        "text/json": components["schemas"]["PayslipResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePayslipRequest"];
+                    "text/json": components["schemas"]["CreatePayslipRequest"];
+                    "application/*+json": components["schemas"]["CreatePayslipRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayslipResponse"];
+                        "application/json": components["schemas"]["PayslipResponse"];
+                        "text/json": components["schemas"]["PayslipResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Payslip/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    SalaryId: string;
+                    Year?: number;
+                    Month?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayslipDraftResponse"];
+                        "application/json": components["schemas"]["PayslipDraftResponse"];
+                        "text/json": components["schemas"]["PayslipDraftResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Payslip/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayslipResponse"];
+                        "application/json": components["schemas"]["PayslipResponse"];
+                        "text/json": components["schemas"]["PayslipResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePayslipRequest"];
+                    "text/json": components["schemas"]["UpdatePayslipRequest"];
+                    "application/*+json": components["schemas"]["UpdatePayslipRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayslipResponse"];
+                        "application/json": components["schemas"]["PayslipResponse"];
+                        "text/json": components["schemas"]["PayslipResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Salary": {
         parameters: {
             query?: never;
@@ -1508,6 +1703,23 @@ export interface components {
             /** Format: uuid */
             categoryId?: string | null;
         };
+        CreatePayslipRequest: {
+            /** Format: uuid */
+            salaryId?: string | null;
+            /** Format: int32 */
+            year?: number | null;
+            /** Format: int32 */
+            month?: number | null;
+            /** Format: date */
+            payDate?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: double */
+            grossAmount?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            items?: components["schemas"]["PayslipItemRequest"][] | null;
+        };
         CreateSalaryRequest: {
             name?: string | null;
             /** Format: double */
@@ -1630,6 +1842,95 @@ export interface components {
             expenseCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
             incomeCategories?: components["schemas"]["CategorySummaryResponse"][] | null;
         };
+        PayslipDraftItemResponse: {
+            type?: components["schemas"]["PayslipItemType"];
+            description?: string | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: int32 */
+            installmentCount?: number | null;
+            /** Format: uuid */
+            advanceId?: string | null;
+        };
+        PayslipDraftResponse: {
+            /** Format: uuid */
+            salaryId?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: date */
+            payDate?: string;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            grossAmount?: number;
+            /** Format: double */
+            netAmount?: number;
+            items?: components["schemas"]["PayslipDraftItemResponse"][] | null;
+        };
+        PayslipItemRequest: {
+            type?: components["schemas"]["PayslipItemType"];
+            description?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: int32 */
+            installmentCount?: number | null;
+            /** Format: uuid */
+            advanceId?: string | null;
+            /** Format: uuid */
+            id?: string | null;
+        };
+        PayslipItemResponse: {
+            /** Format: uuid */
+            id?: string;
+            type?: components["schemas"]["PayslipItemType"];
+            description?: string | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: int32 */
+            installmentCount?: number | null;
+            /** Format: uuid */
+            advanceId?: string | null;
+            /** Format: double */
+            repaid?: number | null;
+            /** Format: double */
+            remaining?: number | null;
+        };
+        /** @enum {string} */
+        PayslipItemType: "Earning" | "Deduction" | "Advance" | "AdvanceRepayment";
+        PayslipResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            salaryId?: string;
+            salaryName?: string | null;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: date */
+            payDate?: string;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            grossAmount?: number;
+            /** Format: double */
+            totalEarnings?: number;
+            /** Format: double */
+            totalDeductions?: number;
+            /** Format: double */
+            netAmount?: number;
+            /** Format: uuid */
+            incomeId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            items?: components["schemas"]["PayslipItemResponse"][] | null;
+        };
         PeopleBalanceResponse: {
             /** Format: int32 */
             year?: number;
@@ -1735,6 +2036,21 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+        };
+        UpdatePayslipRequest: {
+            /** Format: int32 */
+            year?: number | null;
+            /** Format: int32 */
+            month?: number | null;
+            /** Format: date */
+            payDate?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: double */
+            grossAmount?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            items?: components["schemas"]["PayslipItemRequest"][] | null;
         };
         UpdateSalaryRequest: {
             name?: string | null;
