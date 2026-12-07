@@ -377,6 +377,18 @@ Despesas fixas e assinaturas (Spotify, Vivo, Faculdade, Remédio, Psicóloga, Ac
 
 ### 26. `feat/recurring-income`
 Receitas fixas (ex.: salário líquido todo mês) geradas automaticamente, como as despesas recorrentes.
+- [x] `feat: recurring income entity created and added to appdbcontext`
+- [x] `feat: recurring income dtos created`
+- [x] `feat: migration recurring income`
+- [x] `feat: recurring income repository created`
+- [x] `feat: recurring income service implemented`
+- [x] `feat: monthly generation of incomes and payslips from recurring incomes`
+- [x] `feat: recurring income controller implemented`
+- [x] `feat: bruno files for recurring income implemented`
+- [x] `feat: recurring incomes page with monthly total`
+- [x] `feat: recurring incomes generated when the app opens`
+
+> Feito: `RecurringIncome` (migrations `AddRecurringIncomeEntity` e `AddRecurringIncomeGenerationIndex`) com descrição, dia do mês (31 cai no último dia de meses curtos), conta, categoria, mês de início e de fim opcional. Comum: tem valor e gera uma `Income` no dia, ligada por `Income.RecurringIncomeId` (SetNull: excluir a receita fixa mantém o que ela lançou). De salário: sem valor (a estimativa é o líquido do salário), uma por salário (409), não cai em conta de pessoa; gera o **holerite** do mês pela sugestão de `/api/Payslip/draft` (o líquido dele vira a receita), pago no dia escolhido com a mesma distância de mês do holerite anterior; o primeiro, sem anterior, leva a diferença bruto − líquido do salário numa linha "Descontos". Pula meses fora do período do salário ou que já têm holerite. `POST /api/RecurringIncome/generate` gera tudo o que falta até o mês atual (horário de Brasília, não UTC) e guarda `LastGeneratedMonth`: chamar de novo não cria nada e lançamento excluído não volta. Roda numa transação com trava por usuário (`pg_advisory_xact_lock`) e índice único em `Income(RecurringIncomeId, Date)`: três chamadas ao mesmo tempo geraram uma vez só. O mês atual entra inteiro já no dia 1 (data futura até o dia chegar). Tela Cadastros › Receitas fixas: total esperado no mês, lista pelo dia e editor no painel lateral (Valor fixo | Salário). O app chama o `generate` ao abrir e depois de salvar uma receita fixa, e atualiza lançamentos, resumos, saldos e holerites. Testado: 168 testes unitários, Bruno completo na dev API (99 requests, 210 testes) e no navegador.
 
 ### 27. `feat/category-hierarchy`
 Totais agregados pela categoria pai (ex.: Saúde = Remédio + Unimed + Psicóloga). Os grupos de um nível em si entraram antes, na F4b.
@@ -433,7 +445,7 @@ Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não com
 | Total da fatura Nubank / Picpay (por ciclo de fechamento) | 22, 23 |
 | Tabela "Parcelado" | 24 |
 | Tabela "Assinatura" e "Casa" | 25 |
-| Salário entrando todo mês | 26 |
+| Salário entrando todo mês | ✅ Receitas fixas (26) |
 | Estornos e reembolsos (valores negativos) | 28 |
 | INSS, Vale (VT + VR), adiantamento de férias | ✅ Holerite (29) |
 | "Mãe: +remédio −pão", Unimed | Pessoas mínima (F11, F15); registrar o pix em 21/30 |
