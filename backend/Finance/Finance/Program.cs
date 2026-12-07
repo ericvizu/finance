@@ -6,6 +6,7 @@ using Finance.Features.Categories;
 using Finance.Features.CreditCards;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
+using Finance.Features.Installments;
 using Finance.Features.Invoices;
 using Finance.Features.Payslips;
 using Finance.Features.RecurringIncomes;
@@ -159,6 +160,7 @@ public class Program
 
         builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+        builder.Services.AddScoped<IInstallmentRepository, InstallmentRepository>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
