@@ -15,6 +15,9 @@ public class Transfer
     public Guid ToAccountId { get; set; } // FK from Account: where the money arrived
     public Account ToAccount { get; set; } = null!;
 
+    public Guid? InvoiceId { get; set; } // Optional FK from Invoice: the transfer pays (part of) this invoice
+    public Invoice? Invoice { get; set; }
+
     public decimal Amount { get; set; }
     public DateOnly Date { get; set; }
     public string Description { get; set; } = string.Empty;

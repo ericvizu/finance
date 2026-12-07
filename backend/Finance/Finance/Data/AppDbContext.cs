@@ -25,6 +25,7 @@ public class AppDbContext : DbContext
     public DbSet<RecurringIncome> RecurringIncomes { get; set; }
     public DbSet<Transfer> Transfers { get; set; }
     public DbSet<CreditCard> CreditCards { get; set; }
+    public DbSet<Invoice> Invoices { get; set; }
 
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -539,6 +540,12 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(t => t.ToAccountId)
                 .OnDelete(DeleteBehavior.NoAction);
+
+            // Payment of an invoice; the transfer stays if the invoice goes away (with its card)
+            entity.HasOne(t => t.Invoice)
+                .WithMany()
+                .HasForeignKey(t => t.InvoiceId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<CreditCard>(entity =>
         {
@@ -564,6 +571,35 @@ public class AppDbContext : DbContext
             entity.HasOne(c => c.Account)
                 .WithOne(a => a.CreditCard)
                 .HasForeignKey<CreditCard>(c => c.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Invoice>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(i => i.Id);
+            entity.Property(i => i.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(i => i.ClosingDate)
+                .IsRequired();
+            entity.Property(i => i.DueDate)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(i => i.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_Invoices_DueAfterClosing", "\"DueDate\" > \"ClosingDate\""));
+
+            // One invoice per due date of a card: a second generation running at the same time fails here
+            entity.HasIndex(i => new { i.AccountId, i.DueDate })
+                .IsUnique();
+
+            // The invoices go away with the card account
+            entity.HasOne(i => i.Account)
+                .WithMany()
+                .HasForeignKey(i => i.AccountId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
