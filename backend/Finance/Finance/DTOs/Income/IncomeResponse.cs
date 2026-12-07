@@ -7,5 +7,6 @@ public record IncomeResponse(
     decimal Amount,
     string Description,
     DateOnly Date,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    Guid? RecurringIncomeId = null // the recurring income that generated it, if any
 );

@@ -159,7 +159,8 @@ public class IncomeService : IIncomeService
             income.Amount,
             income.Description,
             income.Date,
-            income.CreatedAt
+            income.CreatedAt,
+            income.RecurringIncomeId
         );
     }
 }
