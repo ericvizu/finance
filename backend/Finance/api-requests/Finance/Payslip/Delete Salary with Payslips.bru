@@ -1,0 +1,24 @@
+meta {
+  name: Delete Salary with Payslips
+  type: http
+  seq: 13
+  tags: [
+    Payslip
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Salary/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslipSalary}}
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

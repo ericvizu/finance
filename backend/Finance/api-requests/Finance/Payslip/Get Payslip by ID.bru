@@ -1,0 +1,30 @@
+meta {
+  name: Get Payslip by ID
+  type: http
+  seq: 7
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Payslip/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslip}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("advance shows what was paid back", function () {
+    const advance = res.body.items.find(i => i.type === "Advance");
+    expect(advance.repaid).to.equal(1000);
+    expect(advance.remaining).to.equal(1000);
+  });
+}

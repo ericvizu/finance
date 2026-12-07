@@ -1,0 +1,35 @@
+meta {
+  name: Delete Payslip by ID
+  type: http
+  seq: 14
+  tags: [
+    Payslip
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Payslip/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslip}}
+}
+
+docs {
+  Deletes February first (it pays back the January advance), then January here.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Payslip/" + bru.getGlobalEnvVar("idPayslipFebruary"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

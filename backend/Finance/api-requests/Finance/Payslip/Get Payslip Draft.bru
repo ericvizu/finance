@@ -1,0 +1,50 @@
+meta {
+  name: Get Payslip Draft
+  type: http
+  seq: 1
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Payslip/draft?salaryId={{idPayslipSalary}}&year=2031&month=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  salaryId: {{idPayslipSalary}}
+  year: 2031
+  month: 1
+}
+
+docs {
+  Creates the salary used by the Payslip requests (removed at the end by "Delete Payslip Test Data").
+  Without a previous payslip the draft brings only the gross of the salary and the last day of the month.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const salary = await axios.post(baseUrl + "/api/Salary", {
+    name: "Salario holerite", grossAmount: 5000, netAmount: 4000, startDate: "2031-01-01", endDate: null
+  }, headers);
+  bru.setGlobalEnvVar("idPayslipSalary", salary.data.id);
+  req.setUrl(baseUrl + "/api/Payslip/draft?salaryId=" + salary.data.id + "&year=2031&month=1");
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("draft without a previous payslip", function () {
+    expect(res.body.grossAmount).to.equal(5000);
+    expect(res.body.netAmount).to.equal(5000);
+    expect(res.body.payDate).to.equal("2031-01-31");
+    expect(res.body.accountId).to.equal(null);
+    expect(res.body.items.length).to.equal(0);
+  });
+}

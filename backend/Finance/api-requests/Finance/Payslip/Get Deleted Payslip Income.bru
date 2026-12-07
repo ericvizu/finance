@@ -1,0 +1,24 @@
+meta {
+  name: Get Deleted Payslip Income
+  type: http
+  seq: 15
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslipIncome}}
+}
+
+tests {
+  test("income deleted with the payslip", function () {
+    expect(res.status).to.equal(404);
+  });
+}

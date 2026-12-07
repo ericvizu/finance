@@ -1,0 +1,32 @@
+meta {
+  name: Get Payslip Income
+  type: http
+  seq: 11
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Income/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslipIncome}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("income follows the payslip", function () {
+    expect(res.body.amount).to.equal(6400);
+    expect(res.body.date).to.equal("2031-02-06");
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(res.body.description).to.equal("Salario holerite 01/2031");
+  });
+}

@@ -1,0 +1,48 @@
+meta {
+  name: Create Payslip from Draft
+  type: http
+  seq: 6
+  tags: [
+    Payslip
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Payslip
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+docs {
+  Sends back the February draft as it came (the body is filled by the pre-request script).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const draft = await axios.get(baseUrl + "/api/Payslip/draft?salaryId=" + bru.getGlobalEnvVar("idPayslipSalary")
+    + "&year=2031&month=2", headers);
+  req.setBody(draft.data);
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idPayslipFebruary", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("repayment discounted from the net", function () {
+    expect(res.body.netAmount).to.equal(3200);
+    expect(res.body.totalDeductions).to.equal(1800);
+  });
+}

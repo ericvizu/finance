@@ -1,0 +1,62 @@
+meta {
+  name: Create Payslip
+  type: http
+  seq: 2
+  tags: [
+    Payslip
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Payslip
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "salaryId": "{{idPayslipSalary}}",
+    "year": 2031,
+    "month": 1,
+    "payDate": "2031-02-05",
+    "accountId": "{{idAccount}}",
+    "categoryId": "{{idIncomeCategory}}",
+    "grossAmount": 5000.00,
+    "items": [
+      { "type": "Earning", "description": "Hora extra", "amount": 300.00 },
+      { "type": "Deduction", "description": "INSS", "amount": 550.00 },
+      { "type": "Deduction", "description": "VT + VR", "amount": 250.00 },
+      { "type": "Advance", "description": "Adiantamento de ferias", "amount": 2000.00, "installmentCount": 2 }
+    ]
+  }
+}
+
+script:post-response {
+  // Saves the ids used by the next requests: {{idPayslip}}, {{idPayslipIncome}} and {{idPayslipAdvance}}
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setGlobalEnvVar("idPayslip", res.body.id);
+    bru.setGlobalEnvVar("idPayslipIncome", res.body.incomeId);
+    bru.setGlobalEnvVar("idPayslipAdvance", res.body.items.find(i => i.type === "Advance").id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("net = gross + earnings + advance - deductions", function () {
+    expect(res.body.totalEarnings).to.equal(2300);
+    expect(res.body.totalDeductions).to.equal(800);
+    expect(res.body.netAmount).to.equal(6500);
+    expect(res.body.salaryName).to.equal("Salario holerite");
+    expect(res.body).to.have.property("incomeId");
+  });
+
+  test("lines keep the order they were sent", function () {
+    expect(res.body.items.map(i => i.description)).to.eql(["Hora extra", "INSS", "VT + VR", "Adiantamento de ferias"]);
+    const advance = res.body.items[3];
+    expect(advance.repaid).to.equal(0);
+    expect(advance.remaining).to.equal(2000);
+  });
+}

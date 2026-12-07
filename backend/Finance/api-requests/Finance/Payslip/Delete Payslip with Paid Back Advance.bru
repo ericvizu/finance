@@ -1,0 +1,24 @@
+meta {
+  name: Delete Payslip with Paid Back Advance
+  type: http
+  seq: 12
+  tags: [
+    Payslip
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Payslip/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslip}}
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

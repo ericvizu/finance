@@ -1,0 +1,29 @@
+meta {
+  name: Get All Payslip
+  type: http
+  seq: 8
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Payslip?year=2031&salaryId={{idPayslipSalary}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2031
+  salaryId: {{idPayslipSalary}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("most recent month first", function () {
+    expect(res.body.map(p => p.month)).to.eql([2, 1]);
+  });
+}

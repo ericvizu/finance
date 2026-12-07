@@ -1,0 +1,45 @@
+meta {
+  name: Get Payslip Draft with Advance
+  type: http
+  seq: 5
+  tags: [
+    Payslip
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Payslip/draft?salaryId={{idPayslipSalary}}&year=2031&month=2
+  body: none
+  auth: inherit
+}
+
+params:query {
+  salaryId: {{idPayslipSalary}}
+  year: 2031
+  month: 2
+}
+
+docs {
+  The draft of February copies the deductions, account, category and pay day of January
+  and suggests the first installment of the vacation advance (2000 in 2 months).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("copies the previous payslip", function () {
+    expect(res.body.payDate).to.equal("2031-03-05");
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idAccount"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idIncomeCategory"));
+    expect(res.body.items.filter(i => i.type === "Deduction").map(i => i.description)).to.eql(["INSS", "VT + VR"]);
+  });
+
+  test("suggests the advance installment", function () {
+    const repayment = res.body.items.find(i => i.type === "AdvanceRepayment");
+    expect(repayment.advanceId).to.equal(bru.getGlobalEnvVar("idPayslipAdvance"));
+    expect(repayment.amount).to.equal(1000);
+    expect(res.body.netAmount).to.equal(3200);
+  });
+}

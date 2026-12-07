@@ -1,0 +1,57 @@
+meta {
+  name: Update Payslip by ID
+  type: http
+  seq: 10
+  tags: [
+    Payslip
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Payslip/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslip}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  New gross (5200), "Hora extra" removed and the other lines kept by id (the advance keeps its repayment).
+  The body is built by the pre-request script from the current payslip.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const current = (await axios.get(baseUrl + "/api/Payslip/" + bru.getGlobalEnvVar("idPayslip"), headers)).data;
+  req.setBody({
+    year: 2031,
+    month: 1,
+    payDate: "2031-02-06",
+    accountId: current.accountId,
+    categoryId: current.categoryId,
+    grossAmount: 5200,
+    items: current.items
+      .filter(i => i.description !== "Hora extra")
+      .map(i => ({ id: i.id, type: i.type, description: i.description, amount: i.amount, installmentCount: i.installmentCount }))
+  });
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("net recomputed", function () {
+    expect(res.body.netAmount).to.equal(6400);
+    expect(res.body.items.length).to.equal(3);
+    expect(res.body.items.find(i => i.type === "Advance").id).to.equal(bru.getGlobalEnvVar("idPayslipAdvance"));
+  });
+}

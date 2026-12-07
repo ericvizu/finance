@@ -1,0 +1,28 @@
+meta {
+  name: Delete Payslip Test Data
+  type: http
+  seq: 16
+  tags: [
+    Payslip
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Salary/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idPayslipSalary}}
+}
+
+docs {
+  Removes the salary created by "Get Payslip Draft" (its payslips were already deleted).
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
