@@ -9,6 +9,7 @@ using Finance.Features.Incomes;
 using Finance.Features.Installments;
 using Finance.Features.Invoices;
 using Finance.Features.Payslips;
+using Finance.Features.RecurringExpenses;
 using Finance.Features.RecurringIncomes;
 using Finance.Features.Salaries;
 using Finance.Features.Summary;
@@ -162,6 +163,8 @@ public class Program
         builder.Services.AddScoped<IInvoiceService, InvoiceService>();
         builder.Services.AddScoped<IInstallmentRepository, InstallmentRepository>();
         builder.Services.AddScoped<IInstallmentService, InstallmentService>();
+        builder.Services.AddScoped<IRecurringExpenseRepository, RecurringExpenseRepository>();
+        builder.Services.AddScoped<IRecurringExpenseService, RecurringExpenseService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
                 
