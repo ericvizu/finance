@@ -290,14 +290,17 @@ export function useDeleteTransactions() {
     // Um por vez; os que falharem voltam no resultado
     mutationFn: async (lines: { type: TransactionType; id: string; key: string }[]) => {
       const failed: string[] = [];
+      // O primeiro erro explica o motivo (ex.: receita gerada por um holerite)
+      let firstError: unknown;
       for (const line of lines) {
         try {
           await deleteTransaction(line.type, line.id);
-        } catch {
+        } catch (error) {
           failed.push(line.key);
+          firstError ??= error;
         }
       }
-      return { deleted: lines.length - failed.length, failed };
+      return { deleted: lines.length - failed.length, failed, firstError };
     },
     onSettled: invalidate,
   });

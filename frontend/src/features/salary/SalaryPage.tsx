@@ -14,8 +14,8 @@ import { errorMessage } from "../../lib/api/errors";
 import { addDays, formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
-import { usePayslips } from "./payslipApi";
-import { PayslipDetail } from "./PayslipDetail";
+import { usePayslips, type Payslip } from "./payslipApi";
+import { PayslipPanel } from "./PayslipPanel";
 import { PayslipsPanel } from "./PayslipsPanel";
 import { currentSalary, useDeleteSalary, useSalaries, useSaveSalary, type Salary } from "./salaryApi";
 import styles from "./SalaryPage.module.css";
@@ -23,8 +23,17 @@ import styles from "./SalaryPage.module.css";
 const NEW = "new";
 // Seleção de holerite no painel lateral: "payslip:<id>"
 const PAYSLIP = "payslip:";
+const PAYSLIP_NEW = "payslip-new";
 
 const period = (s: Salary) => `${formatDate(s.startDate)} – ${s.endDate ? formatDate(s.endDate) : "atual"}`;
+
+// Mês do próximo holerite: o seguinte ao último do ano (a lista vem do mais recente), ou o mês atual
+function nextPayslipMonth(payslips: Payslip[], salaryId: string | undefined, year: number) {
+  const latest = payslips.find((p) => p.salaryId === salaryId);
+  if (latest) return latest.month < 12 ? latest.month + 1 : undefined;
+  const today = new Date();
+  return year === today.getFullYear() ? today.getMonth() + 1 : undefined;
+}
 
 // Variação do líquido em relação ao registro anterior: "+5,2%", "-3,1%"
 function variation(net: number, previousNet: number) {
@@ -65,8 +74,34 @@ export default function SalaryPage() {
         }}
       />
     );
+  } else if (selected === PAYSLIP_NEW) {
+    const defaultSalaryId = current?.id ?? list[0]?.id;
+    panel = (
+      <PayslipPanel
+        key={PAYSLIP_NEW}
+        salaries={list}
+        defaultSalaryId={defaultSalaryId}
+        defaultYear={year}
+        defaultMonth={nextPayslipMonth(payslips.data ?? [], defaultSalaryId, year)}
+        onClose={() => select(null)}
+        onSaved={(saved) => {
+          setYear(saved.year);
+          select(PAYSLIP + saved.id);
+        }}
+      />
+    );
   } else if (payslip) {
-    panel = <PayslipDetail key={payslip.id} payslip={payslip} onClose={() => select(null)} />;
+    panel = (
+      <PayslipPanel
+        key={payslip.id}
+        payslip={payslip}
+        salaries={list}
+        defaultYear={year}
+        onClose={() => select(null)}
+        onSaved={() => undefined}
+        onDeleted={() => select(null)}
+      />
+    );
   } else if (editing) {
     panel = (
       <SalaryPanel
@@ -83,7 +118,8 @@ export default function SalaryPage() {
     panel = (
       <SidePanel title="Salário" idle>
         <PanelNote>
-          Clique num holerite para ver as linhas, ou num período para editar o salário. Teve reajuste? Use Novo salário.
+          Clique num holerite ou num período para editar. Todo mês, use Novo holerite: ele já vem com os descontos do
+          mês anterior. Teve reajuste? Use Novo salário.
         </PanelNote>
       </SidePanel>
     );
@@ -137,6 +173,12 @@ export default function SalaryPage() {
               onYearChange={setYear}
               selectedId={payslipId}
               onSelect={(id) => select(PAYSLIP + id)}
+              actions={
+                <Button size="sm" onPress={() => select(PAYSLIP_NEW)} isDisabled={list.length === 0}>
+                  <Plus size={14} aria-hidden />
+                  Novo holerite
+                </Button>
+              }
             />
             <Panel title="Histórico" subtitle="cada reajuste é um novo registro">
               <DataTable

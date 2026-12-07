@@ -284,7 +284,7 @@ function EditForm({
         )}
       </PanelActions>
       {remove.data && remove.data.failed.length > 0 && (
-        <InlineError>Não foi possível excluir. Tente de novo.</InlineError>
+        <InlineError>{errorMessage(remove.data.firstError)}</InlineError>
       )}
       {multiSelectNote && <PanelNote>Seleção múltipla só na visualização em tabela.</PanelNote>}
       <div className={styles.meta}>Criado em {formatDateTime(detail.createdAt)}</div>

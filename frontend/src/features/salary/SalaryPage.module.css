@@ -32,40 +32,6 @@
   font-weight: 500;
 }
 
-/* Holerite linha a linha no painel lateral */
-.lines {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.lines > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-
-.lines dt small {
-  display: block;
-  color: var(--faint);
-  font-size: 11px;
-}
-
-.lines dd {
-  margin: 0;
-  white-space: nowrap;
-}
-
-.lines > .netLine {
-  border-bottom: 0;
-  font-weight: 600;
-  font-size: 15px;
-}
-
 .period {
   font-weight: 500;
 }

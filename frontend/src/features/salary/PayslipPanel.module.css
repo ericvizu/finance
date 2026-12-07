@@ -1,0 +1,102 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Linhas do holerite: tipo, descrição, valor e o botão de tirar */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.linesTitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 28px;
+  align-items: start;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Descrição numa linha inteira; embaixo, tipo, valor e o botão de tirar */
+.description {
+  grid-column: 1 / -1;
+}
+
+.fixedType {
+  align-self: center;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.lineExtra {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.lineExtra small {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.addLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Conta do líquido: bruto + proventos − descontos */
+.totals {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+.totals dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.totals > .net {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
