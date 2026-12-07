@@ -458,6 +458,14 @@ Receitas fixas (ex.: salário líquido todo mês) geradas automaticamente, como 
 
 ### 27. `feat/category-hierarchy`
 Totais agregados pela categoria pai (ex.: Saúde = Remédio + Unimed + Psicóloga). Os grupos de um nível em si entraram antes, na F4b.
+- [x] `feat: group totals added to the monthly summary`
+- [x] `feat: group totals by month in the yearly summary`
+- [x] `fix: bruno summary requests updated`
+- [x] `feat: month page uses the group totals from the api`
+- [x] `feat: year page with spending by category group`
+- [x] `misc: roadmap updated`
+
+> Feito: sem migration (os grupos são a `ParentId` da F4b). `GET /api/Summary/monthly` passou a trazer `expenseGroups` e `incomeGroups`: cada grupo com o gasto direto nele mais o das subcategorias (Saúde = Remédio + Unimed + Psicóloga), a quantidade, a cor do grupo e as linhas que somam o total (o próprio grupo, quando houve gasto direto nele, e cada subcategoria), o maior primeiro; categoria sem subcategorias é um grupo dela mesma e "sem categoria" é um grupo à parte. Somam o mesmo que `expenseCategories` (compra mista pelos itens, antes do desconto de pessoas), que continua na resposta. `GET /api/Summary/yearly` ganhou `expenseGroups` com o total e os 12 meses de cada grupo e de cada linha dele. Tela do Mês: "Para onde foi" usa os grupos da API em vez de somar no navegador (mesma aparência). Tela do Ano: nova tabela Por categoria, um grupo por linha com os 12 meses, total e média (pelos meses que já passaram), o mês em andamento destacado, clicar no grupo abre as subcategorias e "direto no grupo", e o nome fica parado ao rolar para o lado. Testado: 271 testes unitários, Bruno completo na dev API (173 requests, 358 testes) e no navegador (Saúde com Remédio, Psicóloga e gasto direto: 295,00 em dezembro no Mês e 260,00 / 295,00 em novembro e dezembro no Ano, total 555,00 e média 46,25); as imagens Docker da API e do front compilam.
 
 ---
 
