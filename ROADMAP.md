@@ -524,6 +524,15 @@ Pessoas com quem você divide gastos (ex.: Mãe, Vó, amigos): despesas pagas po
 
 ### 31. `feat/savings-goals`
 Cofrinhos com meta (ex.: Porta, Presentes): alimentados por transferências, com progresso até a meta. Depende de 21.
+- [x] `feat: savings goal entity and appdbcontext`
+- [x] `feat: savings goal dtos created`
+- [x] `feat: migration savings goal`
+- [x] `feat: savings goal endpoint implemented`
+- [x] `feat: bruno files for savings goal implemented`
+- [x] `feat: savings goals page`
+- [x] `misc: roadmap updated`
+
+> Feito: o cofrinho é a meta de uma conta do tipo Conta ou Dinheiro, guardada à parte como as configurações do cartão (`SavingsGoal`, chave = a conta, migration `AddSavingsGoalEntity`, meta > 0 também no banco; sai junto com a conta). O dinheiro é o saldo da conta, alimentado por transferências. `api/SavingsGoal`: `GET` (todas, por nome), `GET/PUT/DELETE {accountId}` (PUT cria ou troca a meta e o prazo opcional; tirar a meta mantém a conta e o dinheiro). A resposta traz saldo, quanto falta, progresso em % (passa de 100), se chegou, quanto foi guardado no mês (transferências que entraram − saíram) e, com prazo, os meses que faltam (contando este) e quanto guardar por mês. Regras: só conta do tipo Conta ou Dinheiro (400), prazo novo não pode ser num mês que já passou (um prazo antigo fica), conta com meta não vira cartão nem pessoa (409). Tela Cofrinhos (menu, depois de Parcelados): tabela com progresso, guardado, meta e quanto por mês; painel com o resumo, Guardar (transferência de uma conta sua, já com o valor do mês), mudar a meta e o prazo, e tirar a meta; Novo cofrinho cria a conta (com o que já está guardado) ou usa uma conta que já existe. Testado: 308 testes unitários, Bruno completo na dev API (209 requests, 419 testes) e no navegador (Porta: 500,00 de 4.000,00 até fevereiro → 12,5% e 1.166,67 por mês; guardar 1.166,67 → 41,7% e 777,78 por mês; meta de 1.500,00 → chegou, 111,1%; tirar a meta); as imagens Docker da API e do front compilam.
 
 ### 32. `feat/projection`
 Projeção dos próximos meses (as abas futuras / "Molde"): salário + recorrências + parcelas futuras → sobra prevista por mês. Só projeção: não substitui uma aba "Molde" (o ano novo já funciona sozinho).
