@@ -57,9 +57,15 @@ function load(): QuickState {
 let state = load();
 const listeners = new Set<() => void>();
 
+// Rascunho que ficou vazio (texto e campos apagados): o que tinha sido mexido à mão nesses campos deixa de valer,
+// para o texto voltar a preenchê-los
+const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "description", "items"];
+
 export function setQuick(update: Partial<QuickState> | ((current: QuickState) => Partial<QuickState>)) {
   const changes = typeof update === "function" ? update(state) : update;
   state = { ...state, ...changes };
+  if (!quickHasContent(state) && state.touched.some((field) => CONTENT_FIELDS.includes(field)))
+    state = { ...state, touched: state.touched.filter((field) => !CONTENT_FIELDS.includes(field)) };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   listeners.forEach((listener) => listener());
 }
@@ -80,10 +86,10 @@ export function resetQuick(lastAccountId?: string) {
   setQuick((current) => ({ ...initial(), open: current.open }));
 }
 
-// Tem algo digitado ou escolhido que se perderia?
+// Tem algo digitado que se perderia? Conta, data e tipo sozinhos não contam (já vêm preenchidos)
 export function quickHasContent(s: QuickState): boolean {
   const d = s.draft;
-  return Boolean(s.text.trim() || d.amount || d.categoryId || d.description.trim() || s.touched.length);
+  return Boolean(s.text.trim() || d.amount || d.categoryId || d.description.trim() || d.items?.length);
 }
 
 // Voltando do cadastro: a conta ou categoria criada já entra escolhida
