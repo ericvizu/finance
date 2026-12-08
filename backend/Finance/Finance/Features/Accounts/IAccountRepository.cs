@@ -14,6 +14,7 @@ public interface IAccountRepository
     Task<decimal> GetTotalExpenseAsync(Guid accountId);
     Task<bool> HasTransfersAsync(Guid accountId);
     Task<bool> HasCreditCardAsync(Guid accountId);
+    Task<bool> HasSavingsGoalAsync(Guid accountId);
     Task<decimal> GetTotalTransferInAsync(Guid accountId);
     Task<decimal> GetTotalTransferOutAsync(Guid accountId);
     // Every person account of the user, with what was pending before the month and the pix of the month

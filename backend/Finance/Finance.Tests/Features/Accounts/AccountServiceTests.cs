@@ -324,4 +324,19 @@ public class AccountServiceTests
         Assert.Equal(expected, result!.PixKey);
         Assert.Equal(expected, account.PixKey);
     }
+
+    [Theory]
+    [InlineData(AccountType.CreditCard)]
+    [InlineData(AccountType.Person)]
+    public async Task UpdateByIdAsync_ThrowsConflict_WhenACofrinhoBecomesCardOrPerson(AccountType type)
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Porta", Type = AccountType.Bank };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.HasSavingsGoalAsync(account.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Porta", Type: type), _userId));
+
+        Assert.Equal(AccountType.Bank, account.Type);
+    }
 }

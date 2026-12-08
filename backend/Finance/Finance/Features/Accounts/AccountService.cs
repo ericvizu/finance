@@ -83,6 +83,11 @@ public class AccountService : IAccountService
         {
             throw new ConflictException("Account has credit card settings; remove them before changing the type.");
         }
+        // A savings goal only fits a Bank or Cash account
+        if (request.Type is AccountType.CreditCard or AccountType.Person && await _repository.HasSavingsGoalAsync(id))
+        {
+            throw new ConflictException("Account has a savings goal; remove it before changing the type.");
+        }
         if (request.Type.HasValue)
         {
             account.Type = request.Type.Value;

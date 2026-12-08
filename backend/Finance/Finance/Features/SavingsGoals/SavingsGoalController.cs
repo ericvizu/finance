@@ -1,0 +1,58 @@
+using Finance.Shared;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Finance.Features.SavingsGoals;
+
+// Cofrinhos: the goal of an account, by the id of the account (like the credit card settings)
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class SavingsGoalController : BaseApiController
+{
+    private readonly ISavingsGoalService _service;
+
+    public SavingsGoalController(ISavingsGoalService service)
+    {
+        _service = service;
+    }
+
+    // Every goal with its progress, by account name
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<SavingsGoalResponse>>> GetAll()
+    {
+        return Ok(await _service.GetAllAsync(GetUserId()));
+    }
+
+    // 404 when the account isn't the user's or has no goal
+    [HttpGet("{accountId:guid}")]
+    public async Task<ActionResult<SavingsGoalResponse>> GetByAccountId(Guid accountId)
+    {
+        var result = await _service.GetByAccountIdAsync(accountId, GetUserId());
+        if (result is null)
+        {
+            return NotFound();
+        }
+        return Ok(result);
+    }
+
+    // Creates or replaces the goal. Unknown account -> 404; not a Bank or Cash account, invalid amount or a target
+    // date in a past month -> 400
+    [HttpPut("{accountId:guid}")]
+    public async Task<ActionResult<SavingsGoalResponse>> Save(Guid accountId, [FromBody] SaveSavingsGoalRequest request)
+    {
+        return Ok(await _service.SaveAsync(accountId, request, GetUserId()));
+    }
+
+    // Removes only the goal: the account and its money stay
+    [HttpDelete("{accountId:guid}")]
+    public async Task<ActionResult> Delete(Guid accountId)
+    {
+        var success = await _service.DeleteAsync(accountId, GetUserId());
+        if (!success)
+        {
+            return NotFound();
+        }
+        return NoContent();
+    }
+}

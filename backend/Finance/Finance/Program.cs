@@ -4,6 +4,7 @@ using Finance.Data;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.CreditCards;
+using Finance.Features.SavingsGoals;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
 using Finance.Features.Installments;
@@ -159,6 +160,8 @@ public class Program
 
         builder.Services.AddScoped<ICreditCardRepository, CreditCardRepository>();
         builder.Services.AddScoped<ICreditCardService, CreditCardService>();
+        builder.Services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
+        builder.Services.AddScoped<ISavingsGoalService, SavingsGoalService>();
 
         builder.Services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         builder.Services.AddScoped<IInvoiceService, InvoiceService>();

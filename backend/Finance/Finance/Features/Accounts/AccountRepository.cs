@@ -76,6 +76,12 @@ public class AccountRepository : IAccountRepository
             .SumAsync(e => e.Amount);
     }
 
+    // The account is a cofrinho (has a savings goal)
+    public async Task<bool> HasSavingsGoalAsync(Guid accountId)
+    {
+        return await _context.SavingsGoals.AnyAsync(g => g.AccountId == accountId);
+    }
+
     // The account has limit, due day and closing estimate saved
     public async Task<bool> HasCreditCardAsync(Guid accountId)
     {
