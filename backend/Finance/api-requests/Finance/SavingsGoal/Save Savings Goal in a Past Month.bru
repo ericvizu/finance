@@ -1,0 +1,35 @@
+meta {
+  name: Save Savings Goal in a Past Month
+  type: http
+  seq: 2
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "targetAmount": 4000,
+    "targetDate": "{{goalLastMonth}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains the date", function () {
+    expect(JSON.stringify(res.body)).to.contain("past month");
+  });
+}

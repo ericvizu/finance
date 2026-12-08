@@ -1,0 +1,38 @@
+meta {
+  name: Create Transfer to the Cofrinho
+  type: http
+  seq: 6
+  tags: [
+    SavingsGoal
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idGoalChecking}}",
+    "toAccountId": "{{idGoalAccount}}",
+    "amount": 1500,
+    "date": "{{goalToday}}",
+    "description": "Guardar para a porta"
+  }
+}
+
+docs {
+  Guardar: a transfer from the checking account feeds the cofrinho.
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idGoalTransfer", res.body.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

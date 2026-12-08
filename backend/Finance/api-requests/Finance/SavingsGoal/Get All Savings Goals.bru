@@ -1,0 +1,26 @@
+meta {
+  name: Get All Savings Goals
+  type: http
+  seq: 8
+  tags: [
+    SavingsGoal
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/SavingsGoal
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("lists the cofrinho", function () {
+    const goal = res.body.find((g) => g.accountId === bru.getGlobalEnvVar("idGoalAccount"));
+    expect(goal.accountName).to.contain("Cofrinho Porta");
+    expect(goal.balance).to.equal(2000);
+  });
+}

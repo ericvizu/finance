@@ -1,0 +1,37 @@
+meta {
+  name: Delete Savings Goal
+  type: http
+  seq: 11
+  tags: [
+    SavingsGoal
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+docs {
+  Removes only the goal: the account and its money stay.
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+  
+  test("the goal is gone, the account stays", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const status = (url) => axios.get(url, headers).then((r) => r.status, (e) => e.response.status);
+    expect(await status(baseUrl + "/api/SavingsGoal/" + bru.getGlobalEnvVar("idGoalAccount"))).to.equal(404);
+    expect(await status(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idGoalAccount"))).to.equal(200);
+  });
+}

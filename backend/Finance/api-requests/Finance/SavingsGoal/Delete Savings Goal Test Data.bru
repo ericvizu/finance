@@ -1,0 +1,43 @@
+meta {
+  name: Delete Savings Goal Test Data
+  type: http
+  seq: 12
+  tags: [
+    SavingsGoal
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idGoalAccount}}
+}
+
+docs {
+  Removes the transfer before the accounts.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Transfer/" + bru.getGlobalEnvVar("idGoalTransfer"), headers);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idGoalChecking"), headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idGoalCard"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

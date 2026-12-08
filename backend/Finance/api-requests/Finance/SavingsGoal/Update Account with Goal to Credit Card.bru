@@ -1,0 +1,35 @@
+meta {
+  name: Update Account with Goal to Credit Card
+  type: http
+  seq: 9
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Account/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "name": "Cofrinho Porta",
+    "type": "CreditCard"
+  }
+}
+
+docs {
+  A goal only fits a Bank or Cash account: remove it before changing the type.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

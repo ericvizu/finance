@@ -1,0 +1,30 @@
+meta {
+  name: Save Savings Goal of Unknown Account
+  type: http
+  seq: 5
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: 00000000-0000-0000-0000-000000000000
+}
+
+body:json {
+  {
+    "targetAmount": 100
+  }
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

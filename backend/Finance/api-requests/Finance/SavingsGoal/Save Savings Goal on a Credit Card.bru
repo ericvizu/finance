@@ -1,0 +1,34 @@
+meta {
+  name: Save Savings Goal on a Credit Card
+  type: http
+  seq: 4
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalCard}}
+}
+
+body:json {
+  {
+    "targetAmount": 100
+  }
+}
+
+docs {
+  A cofrinho is a Bank or Cash account.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

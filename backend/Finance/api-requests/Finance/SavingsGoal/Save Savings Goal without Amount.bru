@@ -1,0 +1,30 @@
+meta {
+  name: Save Savings Goal without Amount
+  type: http
+  seq: 3
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "targetDate": "{{goalInThreeMonths}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

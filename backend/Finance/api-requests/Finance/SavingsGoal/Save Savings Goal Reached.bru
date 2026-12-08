@@ -1,0 +1,43 @@
+meta {
+  name: Save Savings Goal Reached
+  type: http
+  seq: 10
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "targetAmount": 1500
+  }
+}
+
+docs {
+  Without a date there is no amount per month; the balance (2000.00) already passes the new goal.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("goal reached", function () {
+    expect(res.body.reached).to.equal(true);
+    expect(res.body.remaining).to.equal(0);
+    expect(res.body.progress).to.equal(133.3);
+    expect(res.body.targetDate).to.equal(null);
+    expect(res.body.monthsLeft).to.equal(null);
+    expect(res.body.monthlyNeeded).to.equal(null);
+  });
+}

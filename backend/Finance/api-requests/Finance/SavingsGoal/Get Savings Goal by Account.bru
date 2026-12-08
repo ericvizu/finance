@@ -1,0 +1,32 @@
+meta {
+  name: Get Savings Goal by Account
+  type: http
+  seq: 7
+  tags: [
+    SavingsGoal
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the transfer counts in the balance and in the month", function () {
+    expect(res.body.balance).to.equal(2000);
+    expect(res.body.savedThisMonth).to.equal(1500);
+    expect(res.body.remaining).to.equal(2000);
+    expect(res.body.progress).to.equal(50);
+    expect(res.body.monthlyNeeded).to.equal(666.67);
+  });
+}
