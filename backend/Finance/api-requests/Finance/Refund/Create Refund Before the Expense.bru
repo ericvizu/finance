@@ -1,0 +1,28 @@
+meta {
+  name: Create Refund Before the Expense
+  type: http
+  seq: 3
+  tags: [
+    Refund
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Refund
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "expenseId": "{{idRefundExpense}}",
+    "amount": 10,
+    "date": "2000-01-01"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Create Refund More Than Left
+  type: http
+  seq: 2
+  tags: [
+    Refund
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Refund
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "expenseId": "{{idRefundExpense}}",
+    "amount": 70.01
+  }
+}
+
+docs {
+  Only 70.00 of the purchase is left to refund.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("says how much is left", function () {
+    expect(JSON.stringify(res.body)).to.contain("70.00");
+  });
+}

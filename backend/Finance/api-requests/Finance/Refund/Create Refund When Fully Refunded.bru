@@ -1,0 +1,26 @@
+meta {
+  name: Create Refund When Fully Refunded
+  type: http
+  seq: 13
+  tags: [
+    Refund
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Refund
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "expenseId": "{{idRefundExpense}}"
+  }
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

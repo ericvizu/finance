@@ -1,0 +1,39 @@
+meta {
+  name: Get Transactions Shows the Refund
+  type: http
+  seq: 9
+  tags: [
+    Refund
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction?from={{refundToday}}&to={{refundToday}}&pageSize=100
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: {{refundToday}}
+  to: {{refundToday}}
+  pageSize: 100
+}
+
+docs {
+  The refund is an income linked to the purchase; the purchase says how much of it came back.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("refund linked to the purchase", function () {
+    const refund = res.body.items.find((t) => t.id === bru.getGlobalEnvVar("idRefund"));
+    expect(refund.type).to.equal("Income");
+    expect(refund.refundOfExpenseId).to.equal(bru.getGlobalEnvVar("idRefundExpense"));
+    const expense = res.body.items.find((t) => t.id === bru.getGlobalEnvVar("idRefundExpense"));
+    expect(expense.refundedAmount).to.equal(30);
+    expect(expense.refundOfExpenseId).to.equal(null);
+  });
+}

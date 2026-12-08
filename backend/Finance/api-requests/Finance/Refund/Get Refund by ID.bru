@@ -1,0 +1,30 @@
+meta {
+  name: Get Refund by ID
+  type: http
+  seq: 5
+  tags: [
+    Refund
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Refund/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRefund}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the refund created before", function () {
+    expect(res.body.id).to.equal(bru.getGlobalEnvVar("idRefund"));
+    expect(res.body.amount).to.equal(30);
+    expect(res.body.remaining).to.equal(70);
+  });
+}

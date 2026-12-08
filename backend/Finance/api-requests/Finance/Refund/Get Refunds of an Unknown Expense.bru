@@ -1,0 +1,24 @@
+meta {
+  name: Get Refunds of an Unknown Expense
+  type: http
+  seq: 7
+  tags: [
+    Refund
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Refund?expenseId=00000000-0000-0000-0000-000000000000
+  body: none
+  auth: inherit
+}
+
+params:query {
+  expenseId: 00000000-0000-0000-0000-000000000000
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

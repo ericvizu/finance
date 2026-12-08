@@ -1,0 +1,34 @@
+meta {
+  name: Update Expense Below the Refunded Amount
+  type: http
+  seq: 14
+  tags: [
+    Refund
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Expense/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRefundExpense}}
+}
+
+body:json {
+  {
+    "accountId": "{{idRefundAccount}}",
+    "categoryId": "{{idRefundCategory}}",
+    "amount": 50,
+    "date": "{{refundToday}}",
+    "description": "Consulta"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

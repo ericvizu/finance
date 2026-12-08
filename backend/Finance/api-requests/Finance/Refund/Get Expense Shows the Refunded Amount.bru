@@ -1,0 +1,29 @@
+meta {
+  name: Get Expense Shows the Refunded Amount
+  type: http
+  seq: 8
+  tags: [
+    Refund
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Expense/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRefundExpense}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("says how much came back", function () {
+    expect(res.body.amount).to.equal(100);
+    expect(res.body.refundedAmount).to.equal(30);
+  });
+}

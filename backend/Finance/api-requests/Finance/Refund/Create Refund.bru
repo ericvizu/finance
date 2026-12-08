@@ -1,0 +1,73 @@
+meta {
+  name: Create Refund
+  type: http
+  seq: 1
+  tags: [
+    Refund
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Refund
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "expenseId": "{{idRefundExpense}}",
+    "amount": 30,
+    "date": "{{refundToday}}",
+    "accountId": "{{idRefundOtherAccount}}",
+    "description": "Reembolso Unimed"
+  }
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Refund Test Data"): two bank accounts,
+  an expense category and a purchase of 100.00 today in the first account. Gives 30.00 of it back in the other
+  account; what is left to refund comes in the answer.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta estorno " + suffix, type: "Bank", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idRefundAccount", account.data.id);
+  const other = await axios.post(baseUrl + "/api/Account", { name: "Conta reembolso " + suffix, type: "Bank", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idRefundOtherAccount", other.data.id);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Saúde " + suffix, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("idRefundCategory", category.data.id);
+  // Today in Brasília time (UTC-3)
+  const today = new Date(Date.now() - 3 * 3600 * 1000);
+  bru.setGlobalEnvVar("refundToday", today.toISOString().slice(0, 10));
+  bru.setGlobalEnvVar("refundYear", today.getUTCFullYear());
+  bru.setGlobalEnvVar("refundMonth", today.getUTCMonth() + 1);
+  const expense = await axios.post(baseUrl + "/api/Expense", {
+    accountId: account.data.id, categoryId: category.data.id, amount: 100,
+    date: today.toISOString().slice(0, 10), description: "Consulta"
+  }, headers);
+  bru.setGlobalEnvVar("idRefundExpense", expense.data.id);
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idRefund", res.body.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("gives back part of the purchase in the other account", function () {
+    expect(res.body.expenseId).to.equal(bru.getGlobalEnvVar("idRefundExpense"));
+    expect(res.body.expenseDescription).to.equal("Consulta");
+    expect(res.body.expenseAmount).to.equal(100);
+    expect(res.body.amount).to.equal(30);
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idRefundOtherAccount"));
+    expect(res.body.description).to.equal("Reembolso Unimed");
+    expect(res.body.remaining).to.equal(70);
+  });
+}

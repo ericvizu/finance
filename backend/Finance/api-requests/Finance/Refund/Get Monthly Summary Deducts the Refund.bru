@@ -1,0 +1,40 @@
+meta {
+  name: Get Monthly Summary Deducts the Refund
+  type: http
+  seq: 10
+  tags: [
+    Refund
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/monthly?year={{refundYear}}&month={{refundMonth}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: {{refundYear}}
+  month: {{refundMonth}}
+}
+
+docs {
+  A refund is not income: it deducts from the category of the purchase (100.00 - 30.00).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("category of the purchase counts 70.00", function () {
+    const category = res.body.expenseCategories.find((c) => c.categoryId === bru.getGlobalEnvVar("idRefundCategory"));
+    expect(category.total).to.equal(70);
+    expect(category.count).to.equal(1);
+  });
+  
+  test("the account that got the money back isn't income", function () {
+    const account = res.body.accounts.find((a) => a.accountId === bru.getGlobalEnvVar("idRefundOtherAccount"));
+    expect(account.income).to.equal(0);
+  });
+}

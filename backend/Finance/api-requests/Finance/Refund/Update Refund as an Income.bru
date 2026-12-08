@@ -1,0 +1,37 @@
+meta {
+  name: Update Refund as an Income
+  type: http
+  seq: 11
+  tags: [
+    Refund
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Income/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRefund}}
+}
+
+body:json {
+  {
+    "accountId": "{{idRefundOtherAccount}}",
+    "amount": 50,
+    "date": "{{refundToday}}",
+    "description": "Estorno"
+  }
+}
+
+docs {
+  A refund changes through api/Refund, which keeps the rules of the purchase.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Update Refund
+  type: http
+  seq: 12
+  tags: [
+    Refund
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Refund/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRefund}}
+}
+
+body:json {
+  {
+    "amount": 100,
+    "date": "{{refundToday}}",
+    "accountId": "{{idRefundAccount}}"
+  }
+}
+
+docs {
+  Without a description it becomes "Estorno: <purchase>".
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the whole purchase came back", function () {
+    expect(res.body.amount).to.equal(100);
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idRefundAccount"));
+    expect(res.body.description).to.equal("Estorno: Consulta");
+    expect(res.body.remaining).to.equal(0);
+  });
+}
