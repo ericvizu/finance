@@ -96,6 +96,23 @@ public class AccountRepository : IAccountRepository
             .SumAsync(t => t.Amount);
     }
 
+    // One query: the sums are subqueries per person account (empty sets return 0)
+    public async Task<IReadOnlyList<PersonLedgerRow>> GetPeopleLedgerAsync(Guid userId, DateOnly from, DateOnly to)
+    {
+        return await _context.Accounts
+            .Where(a => a.UserId == userId && a.Type == AccountType.Person)
+            .Select(a => new PersonLedgerRow(
+                a.Id,
+                -a.InitialBalance
+                    + _context.Expenses.Where(e => e.AccountId == a.Id && e.Date < from).Sum(e => e.Amount)
+                    - _context.Incomes.Where(i => i.AccountId == a.Id && i.Date < from).Sum(i => i.Amount)
+                    - _context.Transfers.Where(t => t.ToAccountId == a.Id && t.Date < from).Sum(t => t.Amount)
+                    + _context.Transfers.Where(t => t.FromAccountId == a.Id && t.Date < from).Sum(t => t.Amount),
+                _context.Transfers.Where(t => t.ToAccountId == a.Id && t.Date >= from && t.Date <= to).Sum(t => t.Amount),
+                _context.Transfers.Where(t => t.FromAccountId == a.Id && t.Date >= from && t.Date <= to).Sum(t => t.Amount)))
+            .ToListAsync();
+    }
+
     public void Remove(Account account)
     {
         _context.Accounts.Remove(account);

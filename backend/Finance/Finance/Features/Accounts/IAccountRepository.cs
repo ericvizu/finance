@@ -16,6 +16,8 @@ public interface IAccountRepository
     Task<bool> HasCreditCardAsync(Guid accountId);
     Task<decimal> GetTotalTransferInAsync(Guid accountId);
     Task<decimal> GetTotalTransferOutAsync(Guid accountId);
+    // Every person account of the user, with what was pending before the month and the pix of the month
+    Task<IReadOnlyList<PersonLedgerRow>> GetPeopleLedgerAsync(Guid userId, DateOnly from, DateOnly to);
     void Remove(Account account);
     
     Task<bool> SaveChangesAsync();

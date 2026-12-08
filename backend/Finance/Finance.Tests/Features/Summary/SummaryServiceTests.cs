@@ -41,6 +41,7 @@ public class SummaryServiceTests
         _expenseRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(expenses);
         _incomeRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(incomes);
         _incomeRepository.GetRefundsAsync(_userId, default, default).ReturnsForAnyArgs([]);
+        _accountRepository.GetPeopleLedgerAsync(_userId, default, default).ReturnsForAnyArgs([]);
     }
 
     private void Refunds(IReadOnlyList<RefundRow> refunds) =>
@@ -241,6 +242,33 @@ public class SummaryServiceTests
         Assert.Equal(10m, result.Total);
         Assert.Equal(2026, result.Year);
         Assert.Equal(12, result.Month);
+    }
+
+    [Fact]
+    public async Task GetPeopleBalanceAsync_PendingAddsPreviousMonthsAndTakesOutThePixOfTheMonth()
+    {
+        var tia = new Account { Id = Guid.NewGuid(), Name = "Tia", Type = AccountType.Person, PixKey = "tia@email.com" };
+        _accountRepository.GetAllByUserIdAsync(_userId, AccountType.Person).Returns([_mae, tia]);
+        Totals([new(_mae.Id, _mercado.Id, 50m, 2)], [new(tia.Id, _salario.Id, 30m, 1)]);
+        // Mãe: you owed her 20 from before and sent her a pix of 60 this month; Tia: settled before, sent you 10
+        _accountRepository.GetPeopleLedgerAsync(_userId, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31))
+            .Returns([new(_mae.Id, 20m, 60m, 0m), new(tia.Id, 0m, 0m, 10m)]);
+
+        var result = await _service.GetPeopleBalanceAsync(_userId, 2026, 12);
+
+        var tiaLine = result.People[0]; // the biggest pending first
+        Assert.Equal("Tia", tiaLine.Name);
+        Assert.Equal(-30m, tiaLine.Balance);
+        Assert.Equal(-10m, tiaLine.Settled);
+        Assert.Equal(-20m, tiaLine.Pending); // she still owes you 20
+        Assert.Equal("tia@email.com", tiaLine.PixKey);
+        var mae = result.People[1];
+        Assert.Equal(50m, mae.Balance);
+        Assert.Equal(20m, mae.CarriedOver);
+        Assert.Equal(60m, mae.Settled);
+        Assert.Equal(10m, mae.Pending); // you still owe her 10
+        Assert.Equal(20m, result.Total);
+        Assert.Equal(-10m, result.TotalPending);
     }
 
     [Fact]

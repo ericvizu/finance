@@ -65,6 +65,7 @@ public class SummaryService : ISummaryService
         var people = await _accountRepository.GetAllByUserIdAsync(userId, AccountType.Person);
         var expenses = await ExpensesAsync(userId, from, to);
         var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+        var ledger = (await _accountRepository.GetPeopleLedgerAsync(userId, from, to)).ToDictionary(r => r.AccountId);
 
         var balances = people
             .Select(person =>
@@ -73,15 +74,20 @@ public class SummaryService : ISummaryService
                 var received = incomes.Where(r => r.AccountId == person.Id).ToList();
                 var paidForYou = paid.Sum(r => r.Total);
                 var youPaid = received.Sum(r => r.Total);
+                var balance = paidForYou - youPaid;
+                var row = ledger.GetValueOrDefault(person.Id);
+                var settled = (row?.Sent ?? 0) - (row?.Received ?? 0);
+                var carriedOver = row?.OwedBefore ?? 0;
                 return new PersonBalanceResponse(
                     person.Id, person.Name, paidForYou, paid.Sum(r => r.Count),
-                    youPaid, received.Sum(r => r.Count), paidForYou - youPaid);
+                    youPaid, received.Sum(r => r.Count), balance,
+                    settled, carriedOver, carriedOver + balance - settled, person.PixKey);
             })
-            .OrderByDescending(p => Math.Abs(p.Balance))
+            .OrderByDescending(p => Math.Abs(p.Pending))
             .ThenBy(p => p.Name)
             .ToList();
 
-        return new PeopleBalanceResponse(year, month, balances.Sum(p => p.Balance), balances);
+        return new PeopleBalanceResponse(year, month, balances.Sum(p => p.Balance), balances, balances.Sum(p => p.Pending));
     }
 
     // Each month with the same rules as the monthly summary; the account columns are the accounts that spent
