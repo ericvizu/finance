@@ -1,0 +1,39 @@
+meta {
+  name: Update Person Removing the Pix Key
+  type: http
+  seq: 8
+  tags: [
+    Contacts
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Account/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idContactPerson}}
+}
+
+body:json {
+  {
+    "name": "Mãe contatos {{contactSuffix}}",
+    "pixKey": ""
+  }
+}
+
+docs {
+  Without pixKey the key is kept; empty removes it.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("pix key removed", function () {
+    expect(res.body.pixKey).to.equal(null);
+  });
+}

@@ -1,0 +1,66 @@
+meta {
+  name: Create Person with Pix Key
+  type: http
+  seq: 1
+  tags: [
+    Contacts
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Account
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Mãe contatos {{contactSuffix}}",
+    "type": "Person",
+    "pixKey": " mae@email.com "
+  }
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Contacts Test Data"): a bank account and
+  an expense category. Uses April and May 2032 so nothing else of the user gets in the way.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  bru.setGlobalEnvVar("contactSuffix", suffix);
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta contatos " + suffix, type: "Bank", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idContactBank", account.data.id);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Família " + suffix, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("idContactCategory", category.data.id);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const id = res.body.id;
+  bru.setGlobalEnvVar("idContactPerson", id);
+  // April: she paid 80 for you. May: she paid 50, you paid 20 for her (balance of May: 30)
+  const expense = (amount, date, description) => axios.post(baseUrl + "/api/Expense", {
+    accountId: id, categoryId: bru.getGlobalEnvVar("idContactCategory"), amount, date, description }, headers);
+  const april = await expense(80, "2032-04-20", "Remédio");
+  const may = await expense(50, "2032-05-05", "Farmácia");
+  const income = await axios.post(baseUrl + "/api/Income", { accountId: id, amount: 20, date: "2032-05-08", description: "Pão" }, headers);
+  bru.setGlobalEnvVar("idContactExpenses", [april.data.id, may.data.id].join(","));
+  bru.setGlobalEnvVar("idContactIncome", income.data.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  
+  test("keeps the pix key trimmed", function () {
+    expect(res.body.type).to.equal("Person");
+    expect(res.body.pixKey).to.equal("mae@email.com");
+  });
+}

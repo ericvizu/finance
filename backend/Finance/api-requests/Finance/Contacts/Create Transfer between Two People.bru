@@ -1,0 +1,49 @@
+meta {
+  name: Create Transfer between Two People
+  type: http
+  seq: 7
+  tags: [
+    Contacts
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idContactPerson}}",
+    "toAccountId": "{{idContactOtherPerson}}",
+    "amount": 10,
+    "date": "2032-05-10",
+    "description": ""
+  }
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const other = await axios.post(baseUrl + "/api/Account", { name: "Vó contatos " + bru.getGlobalEnvVar("contactSuffix"), type: "Person" }, headers);
+  bru.setGlobalEnvVar("idContactOtherPerson", other.data.id);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idContactOtherPerson"), headers);
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  
+  test("explains it can't be between two people", function () {
+    expect(JSON.stringify(res.body)).to.contain("two person accounts");
+  });
+}

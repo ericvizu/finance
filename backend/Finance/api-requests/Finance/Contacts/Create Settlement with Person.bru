@@ -1,0 +1,39 @@
+meta {
+  name: Create Settlement with Person
+  type: http
+  seq: 3
+  tags: [
+    Contacts
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromAccountId": "{{idContactBank}}",
+    "toAccountId": "{{idContactPerson}}",
+    "amount": 100,
+    "date": "2032-05-10",
+    "description": "Pix para a Mãe"
+  }
+}
+
+docs {
+  The pix to a person is a transfer from your account to hers: it zeroes what is pending with her and is
+  neither income nor expense.
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("idContactSettlement", res.body.id);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

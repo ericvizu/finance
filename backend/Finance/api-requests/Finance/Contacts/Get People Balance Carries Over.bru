@@ -1,0 +1,38 @@
+meta {
+  name: Get People Balance Carries Over
+  type: http
+  seq: 2
+  tags: [
+    Contacts
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/people?year=2032&month=5
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2032
+  month: 5
+}
+
+docs {
+  What was not settled in April (80) is still pending in May, on top of the balance of May (30).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("pending = carried over + balance of the month", function () {
+    const mae = res.body.people.find((p) => p.accountId === bru.getGlobalEnvVar("idContactPerson"));
+    expect(mae.balance).to.equal(30);
+      expect(mae.carriedOver).to.equal(80);
+      expect(mae.settled).to.equal(0);
+      expect(mae.pending).to.equal(110);
+      expect(mae.pixKey).to.equal("mae@email.com");
+  });
+}

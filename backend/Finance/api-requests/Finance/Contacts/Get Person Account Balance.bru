@@ -1,0 +1,33 @@
+meta {
+  name: Get Person Account Balance
+  type: http
+  seq: 6
+  tags: [
+    Contacts
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Account/:id/balance
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idContactPerson}}
+}
+
+docs {
+  The balance of a person account is the opposite of what is pending with her: -10 = you still owe her 10.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("balance is minus what is pending", function () {
+    expect(res.body.totalTransferIn).to.equal(100);
+    expect(res.body.balance).to.equal(-10);
+  });
+}

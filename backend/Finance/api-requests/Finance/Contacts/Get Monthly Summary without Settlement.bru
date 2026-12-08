@@ -1,0 +1,36 @@
+meta {
+  name: Get Monthly Summary without Settlement
+  type: http
+  seq: 5
+  tags: [
+    Contacts
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/monthly?year=2032&month=5
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2032
+  month: 5
+}
+
+docs {
+  The pix is not an expense: the month only has what the person paid (50) minus what you paid for her (20).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("settlement is neither income nor expense", function () {
+    const bank = res.body.accounts.find((a) => a.accountId === bru.getGlobalEnvVar("idContactBank"));
+    expect(bank).to.equal(undefined);
+    const category = res.body.expenseCategories.find((c) => c.categoryId === bru.getGlobalEnvVar("idContactCategory"));
+    expect(category.total).to.equal(50);
+  });
+}
