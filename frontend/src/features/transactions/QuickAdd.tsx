@@ -49,6 +49,8 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
   const save = useSaveTransaction();
 
   const category = categories.get(draft.categoryId);
+  // Receita não tem itens: eles ficam guardados no rascunho e voltam ao trocar de novo para Despesa
+  const items = draft.type === "Expense" ? draft.items : null;
   const accountExists = !draft.accountId || accounts.some((a) => a.id === draft.accountId);
 
   function changeText(next: string) {
@@ -87,9 +89,8 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       setLastSaved(null);
       setQuick((current) => {
         const next = { ...current.draft, [field]: value };
-        // Trocar o tipo tira a categoria do outro tipo; receita não tem itens
+        // Trocar o tipo tira a categoria do outro tipo (os itens ficam guardados para a volta a Despesa)
         if (field === "type" && category && category.type !== value) next.categoryId = null;
-        if (field === "type" && value === "Income") next.items = null;
         return {
           draft: next,
           touched: current.touched.includes(field) ? current.touched : [...current.touched, field],
@@ -111,7 +112,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
     account: draft.accountId && accountExists ? undefined : "Escolha a conta.",
     date: datePending ? "Data inválida." : draft.date ? undefined : "Informe a data.",
     category: category && category.type !== draft.type ? "Essa categoria é do outro tipo." : undefined,
-    items: draft.items ? itemsError(draft.items, draft.amount) : undefined,
+    items: items ? itemsError(items, draft.amount) : undefined,
   };
   const hasErrors = Object.values(errors).some(Boolean);
 
@@ -122,11 +123,11 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
     const input = {
       type: draft.type,
       accountId: draft.accountId!,
-      categoryId: draft.items ? null : draft.categoryId,
+      categoryId: items ? null : draft.categoryId,
       amount: draft.amount!,
       description: draft.description,
       date: draft.date!,
-      items: draft.items ? toItemInputs(draft.items) : undefined,
+      items: items ? toItemInputs(items) : undefined,
     };
     save.mutate(
       { input },
@@ -188,7 +189,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                 description="Digite só números: 1537 vira 15,37"
                 errorMessage={submitted ? errors.amount : undefined}
               />
-              {draft.items ? (
+              {items ? (
                 <>
                   <span className={styles.label}>Categoria</span>
                   <span className="muted">definida nos itens abaixo</span>
@@ -224,9 +225,9 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
               />
               <TextField label="Descrição" value={draft.description} onChange={edit("description")} />
             </FormGrid>
-            {draft.items ? (
+            {items ? (
               <ItemsEditor
-                items={draft.items}
+                items={items}
                 total={draft.amount}
                 categoryOptions={categories.options("Expense")}
                 onChange={edit("items")}
