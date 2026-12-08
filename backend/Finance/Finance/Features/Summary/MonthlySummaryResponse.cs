@@ -1,6 +1,7 @@
 namespace Finance.Features.Summary;
 
 // Summary of one month: the "Restante" column of the spreadsheet and the main screen of the frontend.
+// Refunds (estornos) are not income: they deduct from the expenses, in the category of what they refund.
 // Incomes in Person accounts don't count as income: they deduct from the expenses (PeopleDeduction), so
 // TotalExpense = expenses of every account - PeopleDeduction, and Remaining = TotalIncome - TotalExpense.
 // ExpenseCategories add up to TotalExpense + PeopleDeduction (mixed purchases count by their items);

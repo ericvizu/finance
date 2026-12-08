@@ -79,9 +79,26 @@ public class IncomeRepository : IIncomeRepository
     {
         return await _context.Incomes
             .AsNoTracking()
-            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to)
+            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to && i.RefundOfExpenseId == null)
             .GroupBy(i => new { i.AccountId, i.CategoryId })
             .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(i => i.Amount), g.Count()))
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, DateOnly from, DateOnly to)
+    {
+        return await _context.Incomes
+            .AsNoTracking()
+            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to && i.RefundOfExpenseId != null)
+            .Select(i => new RefundRow(
+                i.AccountId,
+                i.Amount,
+                i.RefundOfExpense!.Amount,
+                i.RefundOfExpense.CategoryId,
+                i.RefundOfExpense.Items
+                    .OrderBy(item => item.Id)
+                    .Select(item => new RefundItemRow(item.CategoryId, item.Amount))
+                    .ToList()))
             .ToListAsync();
     }
 

@@ -40,6 +40,61 @@ public class SummaryServiceTests
     {
         _expenseRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(expenses);
         _incomeRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(incomes);
+        _incomeRepository.GetRefundsAsync(_userId, default, default).ReturnsForAnyArgs([]);
+    }
+
+    private void Refunds(IReadOnlyList<RefundRow> refunds) =>
+        _incomeRepository.GetRefundsAsync(_userId, default, default).ReturnsForAnyArgs(refunds);
+
+    [Fact]
+    public async Task GetMonthlyAsync_RefundsDeductFromTheExpenses_NotIncome()
+    {
+        Totals(
+            [new(_nubank.Id, _mercado.Id, 100m, 2), new(_nubank.Id, _transporte.Id, 50m, 1)],
+            [new(_picpay.Id, _salario.Id, 3000m, 1)]);
+        Refunds([new RefundRow(_nubank.Id, 30m, 60m, _mercado.Id, [])]);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(3000m, result.TotalIncome);
+        Assert.Equal(120m, result.TotalExpense); // 150 - 30
+        Assert.Equal(2880m, result.Remaining);
+        Assert.Equal(120m, result.Accounts.Single(a => a.AccountId == _nubank.Id).Expense);
+        var mercado = result.ExpenseCategories.Single(c => c.CategoryId == _mercado.Id);
+        Assert.Equal((70m, 2), (mercado.Total, mercado.Count));
+        Assert.Equal(70m, result.ExpenseGroups.Single(g => g.CategoryId == _comida.Id).Total);
+        Assert.Single(result.IncomeCategories);
+    }
+
+    [Fact]
+    public async Task GetMonthlyAsync_RefundOfAMixedPurchase_DeductsFromEachItemInProportion()
+    {
+        Totals([new(_nubank.Id, _mercado.Id, 60m, 1), new(_nubank.Id, _transporte.Id, 40m, 1)], []);
+        // 10.00 of a 30.00 purchase split 20 (Mercado) + 10 (Transporte): 6.67 + 3.33
+        Refunds([new RefundRow(_nubank.Id, 10m, 30m, null, [new(_mercado.Id, 20m), new(_transporte.Id, 10m)])]);
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        Assert.Equal(90m, result.TotalExpense);
+        Assert.Equal(53.33m, result.ExpenseCategories.Single(c => c.CategoryId == _mercado.Id).Total);
+        Assert.Equal(36.67m, result.ExpenseCategories.Single(c => c.CategoryId == _transporte.Id).Total);
+    }
+
+    [Fact]
+    public async Task GetYearlyAsync_RefundsDeductInTheMonthTheyCameBack()
+    {
+        Totals([], []);
+        MonthTotals(2026, 3, [new(_nubank.Id, _mercado.Id, 100m, 1)], []);
+        _incomeRepository.GetRefundsAsync(_userId, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30))
+            .Returns([new RefundRow(_nubank.Id, 25m, 100m, _mercado.Id, [])]);
+
+        var result = await _service.GetYearlyAsync(_userId, 2026);
+
+        Assert.Equal(100m, result.Months[2].Expense);
+        Assert.Equal(-25m, result.Months[3].Expense);
+        Assert.Equal(75m, result.TotalExpense);
+        var comida = Assert.Single(result.ExpenseGroups);
+        Assert.Equal((100m, -25m, 75m), (comida.Months[2], comida.Months[3], comida.Total));
     }
 
     [Theory]

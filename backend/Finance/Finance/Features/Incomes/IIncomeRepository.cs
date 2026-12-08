@@ -14,8 +14,10 @@ public interface IIncomeRepository
     Task<bool> IsGeneratedByPayslipAsync(Guid incomeId);
     void Add(Income income);
     void Remove(Income income);
-    // Totals by account and category in the period
+    // Totals by account and category in the period (refunds left out: they are not income)
     Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to);
+    // Refunds dated in the period, with what they refund
+    Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, DateOnly from, DateOnly to);
 
     Task<bool> SaveChangesAsync();
 }

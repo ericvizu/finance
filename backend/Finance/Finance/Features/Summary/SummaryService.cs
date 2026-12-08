@@ -32,7 +32,7 @@ public class SummaryService : ISummaryService
     {
         var (from, to) = MonthBounds(year, month);
 
-        var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+        var expenses = await ExpensesAsync(userId, from, to);
         var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
         var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
         var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToDictionary(c => c.Id);
@@ -63,7 +63,7 @@ public class SummaryService : ISummaryService
         var (from, to) = MonthBounds(year, month);
 
         var people = await _accountRepository.GetAllByUserIdAsync(userId, AccountType.Person);
-        var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+        var expenses = await ExpensesAsync(userId, from, to);
         var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
 
         var balances = people
@@ -99,7 +99,7 @@ public class SummaryService : ISummaryService
         for (var month = 1; month <= 12; month++)
         {
             var (from, to) = MonthBounds(year, month);
-            var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+            var expenses = await ExpensesAsync(userId, from, to);
             var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
             var (income, expense, deduction) = Totals(expenses, incomes, accounts);
 
@@ -130,6 +130,37 @@ public class SummaryService : ISummaryService
         return new YearlySummaryResponse(
             year, totalIncome, totalExpense, months.Sum(m => m.PeopleDeduction), totalIncome - totalExpense, columns, months,
             ByGroupInYear(categoryLines, categories));
+    }
+
+    // The expenses of the period with the refunds already deducted: each refund becomes a negative row in the
+    // category of what it refunds (Count 0: it is not one more expense)
+    private async Task<IReadOnlyList<SummaryRow>> ExpensesAsync(Guid userId, DateOnly from, DateOnly to)
+    {
+        var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
+        var refunds = await _incomeRepository.GetRefundsAsync(userId, from, to);
+        return refunds.Count == 0 ? expenses : [.. expenses, .. refunds.SelectMany(RefundRows)];
+    }
+
+    // A refund deducts from the expense's category; of a mixed purchase, from each item in proportion (the
+    // cents left by the rounding go to the last item, so the parts add up to the refund)
+    private static IEnumerable<SummaryRow> RefundRows(RefundRow refund)
+    {
+        if (refund.Items.Count == 0 || refund.ExpenseAmount <= 0)
+        {
+            yield return new SummaryRow(refund.AccountId, refund.CategoryId, -refund.Amount, 0);
+            yield break;
+        }
+
+        var left = refund.Amount;
+        for (var i = 0; i < refund.Items.Count; i++)
+        {
+            var item = refund.Items[i];
+            var share = i == refund.Items.Count - 1
+                ? left
+                : Math.Round(refund.Amount * item.Amount / refund.ExpenseAmount, 2, MidpointRounding.AwayFromZero);
+            left -= share;
+            yield return new SummaryRow(refund.AccountId, item.CategoryId, -share, 0);
+        }
     }
 
     // Income in a Person account = you paid for that person: it doesn't count as income, it deducts from the
