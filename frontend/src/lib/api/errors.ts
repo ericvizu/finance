@@ -181,6 +181,14 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
     /^The amount can't be lower than what was already refunded \(([\d.,]+)\)\.$/,
     (refunded) => `O valor não pode ficar abaixo do que já foi estornado (${reais(refunded)}).`,
   ],
+  [/^A savings goal needs an account of type Bank or Cash.$/, "Cofrinho é uma conta do tipo Conta ou Dinheiro."],
+  [/^The target date can't be in a past month.$/, "O prazo não pode ser num mês que já passou."],
+  [/^Target amount must be greater than zero.$/, "Informe uma meta maior que zero."],
+  [/^Target amount is mandatory.$/, "Informe a meta."],
+  [
+    /^Account has a savings goal; remove it before changing the type.$/,
+    "Essa conta é um cofrinho: tire a meta antes de mudar o tipo.",
+  ],
   [/^Item description/, "Cada linha precisa de uma descrição (até 100 caracteres)."],
   [/^A payslip can have at most (\d+) items\.$/, (max) => `Um holerite pode ter no máximo ${max} linhas.`],
   [

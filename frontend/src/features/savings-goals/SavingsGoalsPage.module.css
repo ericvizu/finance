@@ -1,0 +1,101 @@
+.name {
+  display: block;
+  font-weight: 500;
+}
+
+.sub {
+  display: block;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.fill[data-reached] {
+  background: var(--pos);
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  margin: 12px 16px 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sectitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.summary dt {
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  text-align: right;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--faint);
+}

@@ -1,0 +1,474 @@
+import { useState, type FormEvent } from "react";
+import { Info, PiggyBank, Plus } from "lucide-react";
+import { PageHeader } from "../../components/PageHeader/PageHeader";
+import { Button } from "../../components/ui/Button";
+import { ComboBox } from "../../components/ui/ComboBox";
+import { DateField } from "../../components/ui/DateField";
+import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
+import { MoneyField } from "../../components/ui/MoneyField";
+import { Panel } from "../../components/ui/Panel";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { PanelActions, PanelNote, SidePanel, SidePanelLayout } from "../../components/ui/SidePanel";
+import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../components/ui/Table";
+import { FormGrid, TextField } from "../../components/ui/TextField";
+import { errorMessage } from "../../lib/api/errors";
+import { formatDate, monthName, todayIso } from "../../lib/date";
+import { formatCents } from "../../lib/money";
+import { nameError } from "../../lib/validation";
+import { useAccounts, useSaveAccount, type Account } from "../accounts/accountsApi";
+import { useSaveTransfer } from "../transactions/transfersApi";
+import { useDeleteSavingsGoal, useSaveSavingsGoal, useSavingsGoals, type SavingsGoal } from "./savingsGoalsApi";
+import styles from "./SavingsGoalsPage.module.css";
+
+const NEW = "new";
+
+// "2027-03-10" → "Março de 2027" (o prazo vale pelo mês)
+const monthOf = (iso: string) => `${monthName(Number(iso.slice(5, 7)))} de ${iso.slice(0, 4)}`;
+
+// Cofrinhos (Porta, Presentes): a meta de uma conta, o quanto já tem e quanto guardar por mês até o prazo
+export default function SavingsGoalsPage() {
+  const goals = useSavingsGoals();
+  const accounts = useAccounts();
+  const [selected, setSelected] = useState<string | null>(null);
+  const list = goals.data ?? [];
+  const goal = list.find((g) => g.accountId === selected);
+  // Conta ou Dinheiro: de onde sai o que é guardado, e onde pode ficar um cofrinho
+  const ownAccounts = (accounts.data ?? []).filter((a) => a.type === "Bank" || a.type === "Cash");
+
+  let panel;
+  if (selected === NEW) {
+    panel = (
+      <NewGoalPanel
+        accounts={ownAccounts.filter((a) => !list.some((g) => g.accountId === a.id))}
+        onClose={() => setSelected(null)}
+        onSaved={setSelected}
+      />
+    );
+  } else if (goal) {
+    panel = (
+      <GoalPanel
+        key={goal.accountId}
+        goal={goal}
+        accounts={ownAccounts.filter((a) => a.id !== goal.accountId)}
+        onClose={() => setSelected(null)}
+      />
+    );
+  } else {
+    panel = (
+      <SidePanel title="Cofrinho" idle>
+        <PanelNote>Clique num cofrinho para guardar dinheiro ou mudar a meta, ou crie um em Novo cofrinho.</PanelNote>
+      </SidePanel>
+    );
+  }
+
+  const totalSaved = list.reduce((sum, g) => sum + g.balance, 0);
+
+  return (
+    <>
+      <PageHeader
+        section="Planejamento"
+        title="Cofrinhos"
+        actions={
+          <Button variant="primary" onPress={() => setSelected(NEW)}>
+            <Plus size={16} aria-hidden />
+            Novo cofrinho
+          </Button>
+        }
+      />
+      <SidePanelLayout panel={panel}>
+        <Panel
+          title="Metas"
+          subtitle={goals.data && (list.length === 0 ? "nenhuma ainda" : `${formatCents(totalSaved)} guardados`)}
+        >
+          {goals.isPending ? (
+            <LoadingState />
+          ) : goals.isError ? (
+            <ErrorState message={errorMessage(goals.error)} onRetry={() => goals.refetch()} />
+          ) : (
+            <DataTable
+              aria-label="Cofrinhos"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={goal ? [goal.accountId] : []}
+              onSelectionChange={(keys) => {
+                const [id] = keys === "all" ? [] : [...keys];
+                if (id !== undefined) setSelected(String(id));
+              }}
+            >
+              <TableHeader>
+                <Column isRowHeader>Cofrinho</Column>
+                <Column>Progresso</Column>
+                <Column align="end">Guardado</Column>
+                <Column align="end">Meta</Column>
+                <Column align="end">Por mês</Column>
+              </TableHeader>
+              <TableBody
+                items={list}
+                renderEmptyState={() => "Nenhum cofrinho ainda. Crie o primeiro em Novo cofrinho."}
+              >
+                {(g) => (
+                  <Row id={g.accountId}>
+                    <Cell>
+                      <span className={styles.name}>{g.accountName}</span>
+                      {g.targetDate && <span className={styles.sub}>até {monthOf(g.targetDate).toLowerCase()}</span>}
+                    </Cell>
+                    <Cell>
+                      <ProgressBar goal={g} />
+                    </Cell>
+                    <Cell numeric align="end">
+                      {formatCents(g.balance)}
+                    </Cell>
+                    <Cell numeric align="end">
+                      {formatCents(g.targetAmount)}
+                    </Cell>
+                    <Cell numeric align="end">
+                      {g.reached ? (
+                        <span className="pos">chegou</span>
+                      ) : g.monthlyNeeded != null ? (
+                        formatCents(g.monthlyNeeded)
+                      ) : (
+                        <span className="muted">sem prazo</span>
+                      )}
+                    </Cell>
+                  </Row>
+                )}
+              </TableBody>
+            </DataTable>
+          )}
+          <p className={styles.note}>
+            <Info size={14} aria-hidden />
+            <span>
+              Um cofrinho é uma conta com meta: o que tem nele é o saldo da conta. Guardar é uma transferência da sua
+              conta para ele (não conta como despesa); com prazo, o app diz quanto guardar por mês.
+            </span>
+          </p>
+        </Panel>
+      </SidePanelLayout>
+    </>
+  );
+}
+
+function ProgressBar({ goal }: { goal: SavingsGoal }) {
+  const width = Math.max(0, Math.min(100, goal.progress));
+  return (
+    <span className={styles.progress}>
+      <span className={styles.bar} aria-hidden>
+        <span className={styles.fill} data-reached={goal.reached || undefined} style={{ width: `${width}%` }} />
+      </span>
+      <span className="num">{goal.progress.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span>
+    </span>
+  );
+}
+
+// Meta e prazo, os mesmos campos ao criar e ao editar
+function GoalFields(props: {
+  amount: number | null;
+  onAmount: (value: number | null) => void;
+  date: string | null;
+  onDate: (value: string | null) => void;
+  onDatePending: (pending: boolean) => void;
+  errors: { amount?: string; date?: string };
+}) {
+  return (
+    <>
+      <MoneyField
+        label="Meta"
+        value={props.amount}
+        onChange={props.onAmount}
+        isRequired
+        errorMessage={props.errors.amount}
+      />
+      <DateField
+        label="Prazo"
+        description="Opcional: vale o mês"
+        value={props.date}
+        onChange={props.onDate}
+        onPendingChange={props.onDatePending}
+        errorMessage={props.errors.date}
+      />
+    </>
+  );
+}
+
+type Mode = "new" | "existing";
+const MODES = [
+  { value: "new", label: "Conta nova" },
+  { value: "existing", label: "Conta que já existe" },
+] as const;
+
+// Novo cofrinho: cria a conta (com o que já está guardado) ou põe a meta numa conta que já existe
+function NewGoalPanel({
+  accounts,
+  onClose,
+  onSaved,
+}: {
+  accounts: Account[];
+  onClose: () => void;
+  onSaved: (accountId: string) => void;
+}) {
+  const [mode, setMode] = useState<Mode>("new");
+  const [name, setName] = useState("");
+  const [initial, setInitial] = useState<number | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [amount, setAmount] = useState<number | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [datePending, setDatePending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const saveAccount = useSaveAccount();
+  const saveGoal = useSaveSavingsGoal();
+
+  const errors = {
+    name: mode === "new" ? nameError(name, 3) : undefined,
+    account: mode === "existing" && !accountId ? "Escolha a conta." : undefined,
+    amount: amount ? undefined : "Informe a meta.",
+    date: datePending ? "Data inválida." : undefined,
+  };
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    if (Object.values(errors).some(Boolean)) return;
+    try {
+      const id =
+        mode === "new"
+          ? (await saveAccount.mutateAsync({ input: { name, type: "Bank", initialBalance: initial ?? 0 } })).id
+          : accountId!;
+      await saveGoal.mutateAsync({ accountId: id, input: { targetAmount: amount!, targetDate: date } });
+      onSaved(id);
+    } catch {
+      // o erro aparece pelo error de cada mutation
+    }
+  }
+
+  const error = saveAccount.error ?? saveGoal.error;
+  return (
+    <SidePanel title="Novo cofrinho" badge="criando" onClose={onClose}>
+      <form onSubmit={submit} noValidate className={styles.form}>
+        <SegmentedControl aria-label="Conta do cofrinho" options={MODES} value={mode} onChange={setMode} />
+        <FormGrid>
+          {mode === "new" ? (
+            <>
+              <TextField
+                label="Nome"
+                value={name}
+                onChange={setName}
+                isRequired
+                autoFocus
+                maxLength={100}
+                placeholder="Ex.: Porta, Presentes"
+                errorMessage={submitted ? errors.name : undefined}
+              />
+              <MoneyField label="Já guardado" value={initial} onChange={setInitial} />
+            </>
+          ) : (
+            <ComboBox
+              label="Conta"
+              options={accounts.map((a) => ({ id: a.id, name: a.name }))}
+              value={accountId}
+              onChange={setAccountId}
+              placeholder="Buscar conta…"
+              isRequired
+              errorMessage={submitted ? errors.account : undefined}
+            />
+          )}
+          <GoalFields
+            amount={amount}
+            onAmount={setAmount}
+            date={date}
+            onDate={setDate}
+            onDatePending={setDatePending}
+            errors={submitted ? errors : {}}
+          />
+        </FormGrid>
+        {error && <InlineError>{errorMessage(error)}</InlineError>}
+        <PanelActions>
+          <Button type="submit" size="sm" variant="primary" isPending={saveAccount.isPending || saveGoal.isPending}>
+            <PiggyBank size={14} aria-hidden />
+            Criar cofrinho
+          </Button>
+        </PanelActions>
+        {mode === "new" && (
+          <PanelNote>O cofrinho vira uma conta (tipo Conta) e aparece também em Contas e nos lançamentos.</PanelNote>
+        )}
+      </form>
+    </SidePanel>
+  );
+}
+
+// Um cofrinho: guardar (transferência para ele), mudar a meta ou tirar a meta
+function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: Account[]; onClose: () => void }) {
+  const [amount, setAmount] = useState<number | null>(goal.targetAmount);
+  const [date, setDate] = useState<string | null>(goal.targetDate);
+  const [datePending, setDatePending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const save = useSaveSavingsGoal();
+  const remove = useDeleteSavingsGoal();
+
+  const errors = { amount: amount ? undefined : "Informe a meta.", date: datePending ? "Data inválida." : undefined };
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    remove.reset();
+    if (Object.values(errors).some(Boolean)) return;
+    save.mutate(
+      { accountId: goal.accountId, input: { targetAmount: amount!, targetDate: date } },
+      { onSuccess: () => setSaved(true) },
+    );
+  }
+
+  return (
+    <SidePanel title={goal.accountName} badge="Cofrinho" onClose={onClose}>
+      <dl className={styles.summary}>
+        <dt>Guardado</dt>
+        <dd className="num">{formatCents(goal.balance)}</dd>
+        <dt>Falta</dt>
+        <dd className="num">
+          {goal.reached ? <span className="pos">chegou na meta</span> : formatCents(goal.remaining)}
+        </dd>
+        <dt>Guardado este mês</dt>
+        <dd className="num">{formatCents(goal.savedThisMonth)}</dd>
+        {goal.monthlyNeeded != null && goal.targetDate && (
+          <>
+            <dt>Por mês até {monthOf(goal.targetDate).toLowerCase()}</dt>
+            <dd className="num">
+              {formatCents(goal.monthlyNeeded)}
+              <span className={styles.sub}>
+                {goal.monthsLeft} {goal.monthsLeft === 1 ? "mês" : "meses"}, contando este
+              </span>
+            </dd>
+          </>
+        )}
+      </dl>
+      <ProgressBar goal={goal} />
+
+      <StashSection goal={goal} accounts={accounts} />
+
+      <form onSubmit={submit} noValidate className={`${styles.form} ${styles.section}`}>
+        <h3 className={styles.sectitle}>Meta</h3>
+        <FormGrid>
+          <GoalFields
+            amount={amount}
+            onAmount={(v) => {
+              setAmount(v);
+              setSaved(false);
+            }}
+            date={date}
+            onDate={(v) => {
+              setDate(v);
+              setSaved(false);
+            }}
+            onDatePending={setDatePending}
+            errors={submitted ? errors : {}}
+          />
+        </FormGrid>
+        {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
+        <PanelActions>
+          <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
+            Salvar meta
+          </Button>
+          <ConfirmDelete
+            label="Tirar a meta"
+            question="Tirar a meta? A conta e o dinheiro ficam."
+            isPending={remove.isPending}
+            onConfirm={() => {
+              save.reset();
+              remove.mutate(goal.accountId, { onSuccess: onClose });
+            }}
+          />
+          {saved && !save.isPending && (
+            <span className={styles.saved} role="status">
+              Salvo.
+            </span>
+          )}
+        </PanelActions>
+        {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
+        {goal.targetDate && <div className={styles.meta}>Prazo salvo: {formatDate(goal.targetDate)}</div>}
+      </form>
+    </SidePanel>
+  );
+}
+
+// Guardar: transferência de uma conta sua para o cofrinho; começa com o valor do mês (ou o que falta)
+function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account[] }) {
+  const suggested = goal.monthlyNeeded ?? (goal.remaining || null);
+  const [amount, setAmount] = useState<number | null>(suggested);
+  const [fromId, setFromId] = useState<string | null>(accounts[0]?.id ?? null);
+  const [date, setDate] = useState<string | null>(todayIso());
+  const [datePending, setDatePending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const save = useSaveTransfer();
+
+  const errors = {
+    amount: amount ? undefined : "Informe o valor.",
+    from: fromId ? undefined : "Escolha a conta.",
+    date: datePending ? "Data inválida." : date ? undefined : "Informe a data.",
+  };
+
+  function stash() {
+    setSubmitted(true);
+    if (Object.values(errors).some(Boolean)) return;
+    save.mutate(
+      {
+        input: {
+          fromAccountId: fromId!,
+          toAccountId: goal.accountId,
+          amount: amount!,
+          date: date!,
+          description: `Guardar: ${goal.accountName}`,
+        },
+      },
+      {
+        onSuccess: () => {
+          setSubmitted(false);
+          setAmount(null);
+        },
+      },
+    );
+  }
+
+  return (
+    <section className={`${styles.form} ${styles.section}`} aria-label="Guardar">
+      <h3 className={styles.sectitle}>Guardar</h3>
+      <FormGrid>
+        <MoneyField
+          label="Valor"
+          value={amount}
+          onChange={setAmount}
+          isRequired
+          errorMessage={submitted ? errors.amount : undefined}
+        />
+        <ComboBox
+          label="Sai de"
+          options={accounts.map((a) => ({ id: a.id, name: a.name }))}
+          value={fromId}
+          onChange={setFromId}
+          placeholder="Buscar conta…"
+          isRequired
+          errorMessage={submitted ? errors.from : undefined}
+        />
+        <DateField
+          label="Data"
+          value={date}
+          onChange={setDate}
+          onPendingChange={setDatePending}
+          isRequired
+          errorMessage={submitted ? errors.date : undefined}
+        />
+      </FormGrid>
+      {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
+      <PanelActions>
+        <Button size="sm" onPress={stash} isPending={save.isPending}>
+          <PiggyBank size={14} aria-hidden />
+          Guardar
+        </Button>
+        {save.isSuccess && (
+          <span className={styles.saved} role="status">
+            Guardado.
+          </span>
+        )}
+      </PanelActions>
+    </section>
+  );
+}

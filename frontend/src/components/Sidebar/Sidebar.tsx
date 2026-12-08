@@ -6,6 +6,7 @@ import {
   House,
   Layers,
   List,
+  PiggyBank,
   LogOut,
   Monitor,
   Moon,
@@ -33,6 +34,7 @@ const main: NavItem[] = [
   { to: "/year", label: "Ano", icon: CalendarDays },
   { to: "/invoices", label: "Faturas", icon: CreditCard },
   { to: "/installments", label: "Parcelados", icon: Layers },
+  { to: "/goals", label: "Cofrinhos", icon: PiggyBank },
 ];
 const registers: NavItem[] = [
   { to: "/accounts", label: "Contas", icon: Wallet },

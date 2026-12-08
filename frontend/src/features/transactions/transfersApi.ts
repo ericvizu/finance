@@ -69,6 +69,8 @@ export function useSaveTransfer() {
         queryClient.invalidateQueries({ queryKey: ["transactions"] }),
         queryClient.invalidateQueries({ queryKey: ["accounts"] }),
         queryClient.invalidateQueries({ queryKey: ["summary"] }),
+        // O que tem num cofrinho é o saldo da conta dele
+        queryClient.invalidateQueries({ queryKey: ["savingsGoals"] }),
       ]),
   });
 }

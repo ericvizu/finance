@@ -2119,6 +2119,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/SavingsGoal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SavingsGoalResponse"][];
+                        "application/json": components["schemas"]["SavingsGoalResponse"][];
+                        "text/json": components["schemas"]["SavingsGoalResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/SavingsGoal/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SavingsGoalResponse"];
+                        "application/json": components["schemas"]["SavingsGoalResponse"];
+                        "text/json": components["schemas"]["SavingsGoalResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveSavingsGoalRequest"];
+                    "text/json": components["schemas"]["SaveSavingsGoalRequest"];
+                    "application/*+json": components["schemas"]["SaveSavingsGoalRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SavingsGoalResponse"];
+                        "application/json": components["schemas"]["SavingsGoalResponse"];
+                        "text/json": components["schemas"]["SavingsGoalResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Summary/monthly": {
         parameters: {
             query?: never;
@@ -3437,6 +3561,36 @@ export interface components {
             categoryId?: string | null;
             /** Format: date */
             endMonth?: string | null;
+        };
+        SaveSavingsGoalRequest: {
+            /** Format: double */
+            targetAmount?: number | null;
+            /** Format: date */
+            targetDate?: string | null;
+        };
+        SavingsGoalResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            accountName?: string | null;
+            /** Format: double */
+            targetAmount?: number;
+            /** Format: date */
+            targetDate?: string | null;
+            /** Format: double */
+            balance?: number;
+            /** Format: double */
+            remaining?: number;
+            /** Format: double */
+            progress?: number;
+            reached?: boolean;
+            /** Format: double */
+            savedThisMonth?: number;
+            /** Format: int32 */
+            monthsLeft?: number | null;
+            /** Format: double */
+            monthlyNeeded?: number | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         TransactionResponse: {
             /** Format: uuid */

@@ -291,6 +291,7 @@ export function useInvalidateTransactions() {
       // Saldos das contas e resumos do mês mudam junto
       queryClient.invalidateQueries({ queryKey: ["accounts"] }),
       queryClient.invalidateQueries({ queryKey: ["summary"] }),
+      queryClient.invalidateQueries({ queryKey: ["savingsGoals"] }),
     ]);
 }
 
