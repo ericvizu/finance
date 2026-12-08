@@ -1,0 +1,45 @@
+meta {
+  name: Delete Projection Test Data
+  type: http
+  seq: 5
+  tags: [
+    Projection
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idProjectionAccount}}
+}
+
+docs {
+  Removes the fixed entries before their account; the projection is back to the first answer.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/RecurringExpense/" + bru.getGlobalEnvVar("idProjectionExpense"), headers);
+  await axios.delete(baseUrl + "/api/RecurringIncome/" + bru.getGlobalEnvVar("idProjectionIncome"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+  
+  test("the projection is back to the first answer", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const now = await axios.get(baseUrl + "/api/Summary/projection?months=3", headers);
+    const before = JSON.parse(bru.getGlobalEnvVar("projectionBefore"));
+    expect(now.data.totalRemaining).to.be.closeTo(before.totalRemaining, 0.001);
+  });
+}

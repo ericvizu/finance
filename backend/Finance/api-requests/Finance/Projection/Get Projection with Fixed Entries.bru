@@ -1,0 +1,67 @@
+meta {
+  name: Get Projection with Fixed Entries
+  type: http
+  seq: 2
+  tags: [
+    Projection
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/projection?months=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  months: 3
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Projection Test Data"): a fixed expense of
+  1000.00 from next month to the month after it, and a fixed income of 2500.00 from the month after next on. Nothing is
+  generated ahead, so they show up as recurring in the projection: -1000, +1500, +2500 against the first answer.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta projeção " + suffix, type: "Bank" }, headers);
+  bru.setGlobalEnvVar("idProjectionAccount", account.data.id);
+  // Months in Brasília time (UTC-3)
+  const today = new Date(Date.now() - 3 * 3600 * 1000);
+  const month = (offset) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offset, 1)).toISOString().slice(0, 10);
+  const expense = await axios.post(baseUrl + "/api/RecurringExpense", {
+    description: "Aluguel projeção", amount: 1000, dayOfMonth: 10, accountId: account.data.id,
+    startMonth: month(1), endMonth: month(2) }, headers);
+  bru.setGlobalEnvVar("idProjectionExpense", expense.data.id);
+  const income = await axios.post(baseUrl + "/api/RecurringIncome", {
+    description: "Freela projeção", amount: 2500, dayOfMonth: 5, accountId: account.data.id, startMonth: month(2) }, headers);
+  bru.setGlobalEnvVar("idProjectionIncome", income.data.id);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the fixed entries are in their months", function () {
+    const before = JSON.parse(bru.getGlobalEnvVar("projectionBefore")).months;
+    const [first, second, third] = res.body.months;
+    expect(first.recurringExpense - before[0].recurringExpense).to.be.closeTo(1000, 0.001);
+    expect(first.recurringIncome - before[0].recurringIncome).to.be.closeTo(0, 0.001);
+    expect(second.recurringExpense - before[1].recurringExpense).to.be.closeTo(1000, 0.001);
+    expect(second.recurringIncome - before[1].recurringIncome).to.be.closeTo(2500, 0.001);
+    expect(third.recurringExpense - before[2].recurringExpense).to.be.closeTo(0, 0.001);
+    expect(third.recurringIncome - before[2].recurringIncome).to.be.closeTo(2500, 0.001);
+  });
+  
+  test("the remaining expected", function () {
+    const before = JSON.parse(bru.getGlobalEnvVar("projectionBefore"));
+    expect(res.body.months.map((m, i) => Math.round((m.remaining - before.months[i].remaining) * 100) / 100))
+      .to.deep.equal([-1000, 1500, 2500]);
+    expect(res.body.totalRemaining - before.totalRemaining).to.be.closeTo(3000, 0.001);
+  });
+}

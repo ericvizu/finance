@@ -1,0 +1,53 @@
+meta {
+  name: Get Projection
+  type: http
+  seq: 1
+  tags: [
+    Projection
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/projection?months=3
+  body: none
+  auth: inherit
+}
+
+params:query {
+  months: 3
+}
+
+docs {
+  The next three months after the current one (Brasília), before this folder creates anything. Each month is what
+  is already registered in it plus the fixed incomes, fixed expenses and salaries still to come; Accumulated adds up the
+  remainings. The next requests compare with this answer, so other data of the user doesn't change the result.
+}
+
+script:post-response {
+  bru.setGlobalEnvVar("projectionBefore", JSON.stringify(res.body));
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the three months after the current one", function () {
+    const today = new Date(Date.now() - 3 * 3600 * 1000);
+    const months = res.body.months.map((m) => m.year * 12 + m.month - 1);
+    const next = today.getUTCFullYear() * 12 + today.getUTCMonth() + 1;
+    expect(months).to.deep.equal([next, next + 1, next + 2]);
+  });
+  
+  test("each month adds up", function () {
+    let accumulated = 0;
+    for (const m of res.body.months) {
+      expect(m.income).to.be.closeTo(m.registeredIncome + m.recurringIncome + m.salary, 0.001);
+      expect(m.expense).to.be.closeTo(m.registeredExpense + m.recurringExpense, 0.001);
+      expect(m.remaining).to.be.closeTo(m.income - m.expense, 0.001);
+      accumulated += m.remaining;
+      expect(m.accumulated).to.be.closeTo(accumulated, 0.001);
+    }
+    expect(res.body.totalRemaining).to.be.closeTo(accumulated, 0.001);
+  });
+}

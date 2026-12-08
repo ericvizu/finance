@@ -1,0 +1,28 @@
+meta {
+  name: Get Projection of Default Months
+  type: http
+  seq: 3
+  tags: [
+    Projection
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/projection
+  body: none
+  auth: inherit
+}
+
+docs {
+  Without months the projection is of the next six.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("six months", function () {
+    expect(res.body.months.length).to.equal(6);
+  });
+}
