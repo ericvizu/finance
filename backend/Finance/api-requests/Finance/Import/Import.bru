@@ -1,0 +1,44 @@
+meta {
+  name: Import
+  type: http
+  seq: 6
+  tags: [
+    Import
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Import
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "rows": [
+      { "line": 2, "type": "Expense", "date": "2026-11-07", "description": "Feira", "amount": 80, "accountId": "{{idImportAccount}}", "categoryId": "{{idImportCategory}}" },
+      { "line": 4, "type": "Income", "date": "2026-11-05", "description": "Freela", "amount": 1500, "accountId": "{{idImportAccount}}", "categoryId": "{{idImportIncomeCategory}}" },
+      { "line": 5, "type": "Expense", "date": "2026-11-06", "description": "Pastel", "amount": 12.5, "accountId": "{{idImportAccount}}" }
+    ]
+  }
+}
+
+docs {
+  The rows of the preview with the names picked on screen (line 5 without category). Saved all at once.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("what was saved", async function () {
+    expect(res.body).to.deep.equal({ expenseCount: 2, incomeCount: 1, totalExpense: 92.5, totalIncome: 1500 });
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const count = async (kind) => (await axios.get(baseUrl + "/api/" + kind + "?accountId=" + bru.getGlobalEnvVar("idImportAccount"), headers)).data.totalCount;
+    expect(await count("Expense")).to.equal(2);
+    expect(await count("Income")).to.equal(1);
+  });
+}

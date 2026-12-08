@@ -1,0 +1,28 @@
+meta {
+  name: Get Import Template with Invalid Format
+  type: http
+  seq: 3
+  tags: [
+    Import
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Import/template?format=pdf
+  body: none
+  auth: inherit
+}
+
+params:query {
+  format: pdf
+}
+
+docs {
+  Only csv or xlsx.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

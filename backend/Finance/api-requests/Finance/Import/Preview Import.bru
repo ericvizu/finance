@@ -1,0 +1,68 @@
+meta {
+  name: Preview Import
+  type: http
+  seq: 4
+  tags: [
+    Import
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Import/preview
+  body: text
+  auth: inherit
+}
+
+body:text {
+  built in the pre-request
+}
+
+docs {
+  Sends a CSV (multipart, field "file"). Nothing is saved; each row comes back as it will be imported:
+  - line 2: the names as they are; line 3: the account in capitals and the category by its alias; line 4: an income;
+  - line 5: "<account> roxo" and "<category>inho" are unknown, with the account and the category as suggestions;
+  - line 6: 31/02 isn't a date.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const boundary = "----financeimport" + Date.now();
+  const csv = [
+    "Data;Tipo;Descrição;Valor;Conta;Categoria",
+    "07/11/2026;;Feira;80,00;" + bru.getGlobalEnvVar("importAccountName") + ";" + bru.getGlobalEnvVar("importCategoryName"),
+    "08/11/2026;Despesa;Feira 2;60;" + bru.getGlobalEnvVar("importAccountName").toUpperCase() + ";" + bru.getGlobalEnvVar("importCategoryAlias"),
+    "05/11/2026;Receita;Freela;1.500,00;" + bru.getGlobalEnvVar("importAccountName") + ";" + bru.getGlobalEnvVar("importIncomeName"),
+    "06/11/2026;;Pastel;12,5;" + bru.getGlobalEnvVar("importAccountName") + " roxo;" + bru.getGlobalEnvVar("importCategoryName") + "inho",
+    "31/02/2026;;Erro;10;" + bru.getGlobalEnvVar("importAccountName") + ";",
+  ].join("\r\n");
+  req.setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
+  req.setBody("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"lancamentos.csv\"\r\nContent-Type: text/csv\r\n\r\n" + csv + "\r\n--" + boundary + "--\r\n");
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the rows as they will come in", function () {
+    const rows = res.body.rows;
+    expect(rows.map((r) => r.line)).to.deep.equal([2, 3, 4, 5, 6]);
+    expect(res.body.readyCount).to.equal(3);
+    expect(res.body.errorCount).to.equal(1);
+    expect(rows[0]).to.include({ date: "2026-11-07", type: "Expense", amount: 80, accountId: bru.getGlobalEnvVar("idImportAccount"), categoryId: bru.getGlobalEnvVar("idImportCategory") });
+    expect(rows[1].categoryId).to.equal(bru.getGlobalEnvVar("idImportCategory"));
+    expect(rows[2]).to.include({ type: "Income", amount: 1500, categoryId: bru.getGlobalEnvVar("idImportIncomeCategory") });
+    expect(rows[4].errors).to.deep.equal(["InvalidDate"]);
+  });
+  
+  test("the unknown names with suggestions", function () {
+    expect(res.body.rows[3].accountId).to.equal(null);
+    expect(res.body.rows[3].categoryId).to.equal(null);
+    const account = res.body.unknownAccounts[0];
+    expect(account).to.include({ lines: 1, suggestionId: bru.getGlobalEnvVar("idImportAccount") });
+    const category = res.body.unknownCategories[0];
+    expect(category).to.include({ type: "Expense", lines: 1, suggestionId: bru.getGlobalEnvVar("idImportCategory") });
+  });
+}

@@ -1,0 +1,52 @@
+meta {
+  name: Get Import Template
+  type: http
+  seq: 1
+  tags: [
+    Import
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Import/template?format=xlsx
+  body: none
+  auth: inherit
+}
+
+params:query {
+  format: xlsx
+}
+
+docs {
+  Creates the data this folder uses (removed at the end by "Delete Import Test Data"): an account, an expense
+  category with an alias and an income category. The .xlsx has the sheets Lançamentos (the header, with lists of Tipo,
+  Conta and Categoria), Como preencher and Nomes (the user's accounts and categories).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const suffix = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta importação " + suffix, type: "Bank" }, headers);
+  bru.setGlobalEnvVar("idImportAccount", account.data.id);
+  bru.setGlobalEnvVar("importAccountName", account.data.name);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Feira importação " + suffix, type: "Expense", aliases: ["fimp" + suffix] }, headers);
+  bru.setGlobalEnvVar("idImportCategory", category.data.id);
+  bru.setGlobalEnvVar("importCategoryName", category.data.name);
+  bru.setGlobalEnvVar("importCategoryAlias", "fimp" + suffix);
+  const income = await axios.post(baseUrl + "/api/Category", { name: "Freela importação " + suffix, type: "Income" }, headers);
+  bru.setGlobalEnvVar("idImportIncomeCategory", income.data.id);
+  bru.setGlobalEnvVar("importIncomeName", income.data.name);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("an xlsx to download", function () {
+    expect(res.headers["content-type"]).to.equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(res.headers["content-disposition"]).to.contain("modelo-importacao.xlsx");
+  });
+}

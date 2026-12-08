@@ -1,0 +1,38 @@
+meta {
+  name: Preview Import with Missing Columns
+  type: http
+  seq: 5
+  tags: [
+    Import
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Import/preview
+  body: text
+  auth: inherit
+}
+
+body:text {
+  built in the pre-request
+}
+
+docs {
+  Data, Valor and Conta are mandatory columns.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const boundary = "----financeimport" + Date.now();
+  const csv = "Data;Descrição\r\n07/11/2026;Feira";
+  req.setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
+  req.setBody("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"lancamentos.csv\"\r\nContent-Type: text/csv\r\n\r\n" + csv + "\r\n--" + boundary + "--\r\n");
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

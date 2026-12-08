@@ -1,0 +1,47 @@
+meta {
+  name: Delete Import Test Data
+  type: http
+  seq: 8
+  tags: [
+    Import
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Account/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idImportAccount}}
+}
+
+docs {
+  Removes what was imported and the categories before the account.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const account = bru.getGlobalEnvVar("idImportAccount");
+  for (const kind of ["Expense", "Income"]) {
+    const list = await axios.get(baseUrl + "/api/" + kind + "?pageSize=100&accountId=" + account, headers);
+    for (const item of list.data.items) await axios.delete(baseUrl + "/api/" + kind + "/" + item.id, headers);
+  }
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idImportCategory"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idImportIncomeCategory"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}
