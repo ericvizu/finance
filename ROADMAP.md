@@ -340,7 +340,6 @@ Front funcional **antes** da Fase 2. Ordem vai-e-vem: cada branch de backend ent
 
 Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida).
 
-- **Registrar acerto com pessoa:** o pix para a Mãe como transferência que zera o saldo do mês, com histórico de acertos (depende de 21; detalha 30).
 - **Foto de cupom / extrato:** ler a imagem e sugerir os lançamentos (e os itens) na caixa de entrada.
 - **Histórico de preços:** a partir dos itens (ex.: pão de queijo a 1,75 por unidade ao longo do tempo).
 - **Canais de entrada (Fase 4):** caixa de entrada de pendentes, tokens pessoais de API, bot de Telegram/Discord, leitor de notificações (Android), lembretes.
@@ -512,6 +511,16 @@ Holerite mensal: salário bruto, descontos (INSS, Vale VT + VR, outros) e adiant
 
 ### 30. `feat/contacts`
 Pessoas com quem você divide gastos (ex.: Mãe, Vó, amigos): despesas pagas por você para outra pessoa (a receber) ou por outra pessoa para você (a pagar), saldo por pessoa e quitação. Atende os comentários do tipo "Mãe: +remédio −pão" e os reembolsos (Unimed).
+- [x] `feat: pix key added to account and appdbcontext`
+- [x] `feat: migration pix key`
+- [x] `feat: pix key in the account endpoints`
+- [x] `feat: transfers to and from people allowed as settlements`
+- [x] `feat: settlements and pending balance added to the people summary`
+- [x] `feat: bruno files for contacts implemented`
+- [x] `feat: register pix from the people page`
+- [x] `misc: roadmap updated`
+
+> Feito: a pessoa continua sendo uma conta do tipo Pessoa (F11): despesa na conta dela = ela pagou por você, receita = você pagou por ela, e o reembolso (Unimed) já é o estorno do 28. A quitação é uma transferência entre a sua conta e a dela (o pix): a transferência passou a aceitar uma conta de pessoa de um lado (entre duas pessoas não), não conta como receita nem despesa e zera o pendente; o saldo da conta da pessoa é o contrário do que está pendente com ela. Chave pix na conta (migration `AddAccountPixKey`, `pixKey` em `api/Account`; vazio tira). `GET /api/Summary/people` ganhou por pessoa `settled` (pix do mês: enviados − recebidos), `carriedOver` (o que ficou pendente de meses anteriores), `pending` (= de antes + do mês − pix) e `pixKey`, e `totalPending`; a lista vem pelo maior pendente. Tela Pessoas: colunas Pix no mês e Pendente (com "de antes"), chave pix no cadastro, no painel o pendente, copiar a chave e Registrar pix (você enviou / ela enviou, valor do pendente, conta e data); o extrato do mês fecha com do mês, de meses anteriores, pix e o pendente, também no Copiar resumo. Tela do Mês: Acertos com pessoas e Por conta usam o pendente. Transferir passou a listar as pessoas. Testado: 296 testes unitários, Bruno completo na dev API (197 requests, 401 testes) e no navegador (80,00 de novembro + 50,00 de dezembro = 130,00; pix de 100,00 → pendente 30,00 nas Pessoas e no Mês, Saiu continua 50,00); as imagens Docker da API e do front compilam.
 
 ### 31. `feat/savings-goals`
 Cofrinhos com meta (ex.: Porta, Presentes): alimentados por transferências, com progresso até a meta. Depende de 21.
