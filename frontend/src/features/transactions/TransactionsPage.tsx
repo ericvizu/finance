@@ -16,6 +16,7 @@ import { TransactionFiltersBar } from "./TransactionFiltersBar";
 import { QuickAdd } from "./QuickAdd";
 import { TransactionDays } from "./TransactionDays";
 import { BulkPanel, EditPanel, IdlePanel } from "./TransactionPanel";
+import { RefundEditPanel } from "./RefundPanel";
 import { TransactionTable } from "./TransactionTable";
 import {
   useExpenseItems,
@@ -141,6 +142,16 @@ export default function TransactionsPage() {
         id={single.installmentId}
         number={single.installmentNumber ?? undefined}
         {...installmentShared}
+      />
+    );
+  } else if (single?.refundOfExpenseId) {
+    panel = (
+      <RefundEditPanel
+        key={single.key}
+        id={single.id}
+        accountOptions={accountOptions}
+        multiSelectNote={shared.multiSelectNote}
+        onClose={clearSelection}
       />
     );
   } else if (single?.type === "Transfer") {

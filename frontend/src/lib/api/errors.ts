@@ -157,6 +157,26 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
     /^This payslip has an advance already paid back in a later payslip, so its month can't change\.$/,
     "Esse holerite tem um adiantamento já descontado nos meses seguintes, então o mês não pode mudar.",
   ],
+  [
+    /^An installment can't be refunded; change the purchase instead\.$/,
+    "Parcela não tem estorno: altere a compra parcelada.",
+  ],
+  [/^This expense was already fully refunded\.$/, "Essa despesa já foi estornada por inteiro."],
+  [
+    /^The refund can't be more than what is left to refund \(([\d.,]+)\)\.$/,
+    (left) => `O estorno não pode passar do que falta estornar (${reais(left)}).`,
+  ],
+  [/^A refund can't be dated before the expense\.$/, "O estorno não pode ter data anterior à despesa."],
+  [/^Refund not found\.$/, "Estorno não encontrado."],
+  [/^Expense not found\.$/, "Despesa não encontrada."],
+  [
+    /^This income is a refund of an expense; change it in the refund\.$/,
+    "Essa receita é um estorno de despesa: altere pelo painel do estorno.",
+  ],
+  [
+    /^The amount can't be lower than what was already refunded \(([\d.,]+)\)\.$/,
+    (refunded) => `O valor não pode ficar abaixo do que já foi estornado (${reais(refunded)}).`,
+  ],
   [/^Item description/, "Cada linha precisa de uma descrição (até 100 caracteres)."],
   [/^A payslip can have at most (\d+) items\.$/, (max) => `Um holerite pode ter no máximo ${max} linhas.`],
   [

@@ -3,6 +3,7 @@ import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
 import { fromCents, toCents } from "../../lib/money";
+import { deleteRefund } from "./refundsApi";
 import { fetchTransfer, updateTransfer } from "./transfersApi";
 
 export type TransactionType = components["schemas"]["TransactionType"];
@@ -33,6 +34,10 @@ export interface TransactionLine {
   installmentId: string | null;
   installmentNumber: number | null;
   installmentCount: number | null;
+  /** Só estorno: a despesa de onde o dinheiro voltou (na lista é uma receita, mas abate a despesa) */
+  refundOfExpenseId: string | null;
+  /** Só despesa: quanto dela já voltou em estornos, em centavos */
+  refundedAmount: number;
 }
 
 export interface TransactionFilters {
@@ -88,6 +93,8 @@ const toLine = (r: TransactionResponse): TransactionLine => ({
   installmentId: r.installmentId ?? null,
   installmentNumber: r.installmentNumber ?? null,
   installmentCount: r.installmentCount ?? null,
+  refundOfExpenseId: r.refundOfExpenseId ?? null,
+  refundedAmount: toCents(r.refundedAmount ?? 0),
 });
 
 export const transactionKeys = {
@@ -168,6 +175,8 @@ export interface TransactionDetail {
   createdAt: string;
   /** Só despesas têm itens */
   items: ExpenseItem[];
+  /** Só despesa: quanto já voltou em estornos, em centavos */
+  refundedAmount: number;
 }
 
 export interface ItemInput {
@@ -201,6 +210,7 @@ const toDetail = (type: EntryType, r: ExpenseResponse | IncomeResponse): Transac
   date: r.date ?? "",
   createdAt: r.createdAt ?? "",
   items: type === "Expense" ? toItems(r as ExpenseResponse) : [],
+  refundedAmount: type === "Expense" ? toCents((r as ExpenseResponse).refundedAmount ?? 0) : 0,
 });
 
 export async function fetchDetail(type: EntryType, id: string): Promise<TransactionDetail> {
@@ -254,9 +264,11 @@ async function updateTransaction(id: string, input: TransactionInput): Promise<T
   );
 }
 
-async function deleteTransaction(type: TransactionType, id: string) {
+// Estorno tem endpoint próprio (como receita comum a API recusa)
+async function deleteTransaction(type: TransactionType, id: string, refundOfExpenseId?: string | null) {
   const params = { params: { path: { id } } };
-  if (type === "Expense") await unwrap(api.DELETE("/api/Expense/{id}", params));
+  if (refundOfExpenseId) await deleteRefund(id);
+  else if (type === "Expense") await unwrap(api.DELETE("/api/Expense/{id}", params));
   else if (type === "Income") await unwrap(api.DELETE("/api/Income/{id}", params));
   else await unwrap(api.DELETE("/api/Transfer/{id}", params));
 }
@@ -271,7 +283,7 @@ export class OldNotDeletedError extends Error {
   }
 }
 
-function useInvalidateTransactions() {
+export function useInvalidateTransactions() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
@@ -310,13 +322,15 @@ export function useDeleteTransactions() {
   const invalidate = useInvalidateTransactions();
   return useMutation({
     // Um por vez; os que falharem voltam no resultado
-    mutationFn: async (lines: { type: TransactionType; id: string; key: string }[]) => {
+    mutationFn: async (
+      lines: { type: TransactionType; id: string; key: string; refundOfExpenseId?: string | null }[],
+    ) => {
       const failed: string[] = [];
       // O primeiro erro explica o motivo (ex.: receita gerada por um holerite)
       let firstError: unknown;
       for (const line of lines) {
         try {
-          await deleteTransaction(line.type, line.id);
+          await deleteTransaction(line.type, line.id, line.refundOfExpenseId);
         } catch (error) {
           failed.push(line.key);
           firstError ??= error;
@@ -343,6 +357,8 @@ export interface BulkResult {
   skippedTransfers: number;
   /** Parcelas: só mudam pela compra parcelada */
   skippedInstallments: number;
+  /** Estornos: mudam no painel deles (a categoria é a da despesa) */
+  skippedRefunds: number;
   failed: number;
 }
 
@@ -355,11 +371,16 @@ export function useBulkUpdate() {
         skippedWithItems: 0,
         skippedTransfers: 0,
         skippedInstallments: 0,
+        skippedRefunds: 0,
         failed: 0,
       };
       for (const line of lines) {
         if (line.installmentId) {
           result.skippedInstallments++;
+          continue;
+        }
+        if (line.refundOfExpenseId) {
+          result.skippedRefunds++;
           continue;
         }
         if (line.type === "Transfer") {

@@ -1778,6 +1778,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    expenseId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefundResponse"][];
+                        "application/json": components["schemas"]["RefundResponse"][];
+                        "text/json": components["schemas"]["RefundResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateRefundRequest"];
+                    "text/json": components["schemas"]["CreateRefundRequest"];
+                    "application/*+json": components["schemas"]["CreateRefundRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefundResponse"];
+                        "application/json": components["schemas"]["RefundResponse"];
+                        "text/json": components["schemas"]["RefundResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Refund/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefundResponse"];
+                        "application/json": components["schemas"]["RefundResponse"];
+                        "text/json": components["schemas"]["RefundResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdateRefundRequest"];
+                    "text/json": components["schemas"]["UpdateRefundRequest"];
+                    "application/*+json": components["schemas"]["UpdateRefundRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefundResponse"];
+                        "application/json": components["schemas"]["RefundResponse"];
+                        "text/json": components["schemas"]["RefundResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Salary": {
         parameters: {
             query?: never;
@@ -2749,6 +2902,17 @@ export interface components {
             /** Format: date */
             endMonth?: string | null;
         };
+        CreateRefundRequest: {
+            /** Format: uuid */
+            expenseId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            description?: string | null;
+        };
         CreateSalaryRequest: {
             name?: string | null;
             /** Format: double */
@@ -2828,6 +2992,8 @@ export interface components {
             installmentNumber?: number | null;
             /** Format: int32 */
             installmentCount?: number | null;
+            /** Format: double */
+            refundedAmount?: number;
         };
         ExpenseResponsePagedResponse: {
             items?: components["schemas"]["ExpenseResponse"][] | null;
@@ -2903,6 +3069,8 @@ export interface components {
             createdAt?: string;
             /** Format: uuid */
             recurringIncomeId?: string | null;
+            /** Format: uuid */
+            refundOfExpenseId?: string | null;
         };
         IncomeResponsePagedResponse: {
             items?: components["schemas"]["IncomeResponse"][] | null;
@@ -3190,6 +3358,26 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        RefundResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            expenseId?: string;
+            expenseDescription?: string | null;
+            /** Format: double */
+            expenseAmount?: number;
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: double */
+            amount?: number;
+            /** Format: date */
+            date?: string;
+            description?: string | null;
+            /** Format: double */
+            remaining?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
         SalaryResponse: {
             /** Format: uuid */
             id?: string;
@@ -3267,6 +3455,10 @@ export interface components {
             installmentNumber?: number | null;
             /** Format: int32 */
             installmentCount?: number | null;
+            /** Format: uuid */
+            refundOfExpenseId?: string | null;
+            /** Format: double */
+            refundedAmount?: number;
         };
         TransactionResponsePagedResponse: {
             items?: components["schemas"]["TransactionResponse"][] | null;
@@ -3382,6 +3574,15 @@ export interface components {
             salaryId?: string | null;
             /** Format: date */
             endMonth?: string | null;
+        };
+        UpdateRefundRequest: {
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            description?: string | null;
         };
         UpdateSalaryRequest: {
             name?: string | null;

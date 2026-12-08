@@ -14,6 +14,7 @@ import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
 import { itemsError, newItem, toItemInputs, type ItemDraft } from "./itemsDraft";
 import { ItemsEditor, SplitLink } from "./ItemsEditor";
+import { RefundSection } from "./RefundPanel";
 import {
   OldNotDeletedError,
   lineKey,
@@ -256,6 +257,12 @@ function EditForm({
       {detail.items.length > 0 && type === "Income" && (
         <PanelNote>Receita não tem itens: ao salvar, os itens desta despesa saem.</PanelNote>
       )}
+      {detail.refundedAmount > 0 && type === "Income" && (
+        <PanelNote>Ao virar receita, os estornos desta despesa são excluídos.</PanelNote>
+      )}
+      {detail.type === "Expense" && type === "Expense" && (
+        <RefundSection expense={detail} accountOptions={accountOptions} />
+      )}
 
       {saveError && <InlineError>{saveError}</InlineError>}
       <PanelActions>
@@ -390,6 +397,8 @@ export function BulkPanel({ lines, accountOptions, categories, onClose }: Shared
             ` ${result.skippedTransfers} ${result.skippedTransfers === 1 ? "transferência ficou" : "transferências ficaram"} sem a conta ou categoria nova (em lote, transferência só muda a data).`}
           {result.skippedInstallments > 0 &&
             ` ${result.skippedInstallments} ${result.skippedInstallments === 1 ? "parcela ficou" : "parcelas ficaram"} como ${result.skippedInstallments === 1 ? "estava" : "estavam"} (parcela só muda pela compra parcelada).`}
+          {result.skippedRefunds > 0 &&
+            ` ${result.skippedRefunds} ${result.skippedRefunds === 1 ? "estorno ficou como estava" : "estornos ficaram como estavam"} (estorno muda no painel dele).`}
           {result.failed > 0 && ` ${result.failed} não puderam ser salvos.`}
         </div>
       )}

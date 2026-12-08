@@ -11,6 +11,7 @@ import { SignedAmount } from "./SignedAmount";
 import type { ExpenseItem, TransactionLine } from "./transactionsApi";
 import styles from "./TransactionsPage.module.css";
 import { InstallmentTag } from "./InstallmentTag";
+import { RefundTag } from "./RefundTag";
 
 // Linha da tabela: o lançamento ou, logo abaixo dele quando aberto, um dos seus itens
 type TableRow =
@@ -103,6 +104,7 @@ export function TransactionTable({
                     {row.line.description || <span className="muted">Sem descrição</span>}
                   </span>
                   <InstallmentTag line={row.line} />
+                  <RefundTag line={row.line} />
                   {row.line.itemCount > 0 && (
                     <AriaButton
                       className={styles.itemTag}
