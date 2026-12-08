@@ -14,4 +14,5 @@ public class Account
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public CreditCard? CreditCard { get; set; } // only for accounts of type CreditCard
+    public SavingsGoal? SavingsGoal { get; set; } // only for accounts of type Bank or Cash (cofrinhos)
 }

@@ -25,6 +25,7 @@ public class AppDbContext : DbContext
     public DbSet<RecurringIncome> RecurringIncomes { get; set; }
     public DbSet<Transfer> Transfers { get; set; }
     public DbSet<CreditCard> CreditCards { get; set; }
+    public DbSet<SavingsGoal> SavingsGoals { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
     public DbSet<Installment> Installments { get; set; }
     public DbSet<RecurringExpense> RecurringExpenses { get; set; }
@@ -604,6 +605,28 @@ public class AppDbContext : DbContext
             entity.HasOne(c => c.Account)
                 .WithOne(a => a.CreditCard)
                 .HasForeignKey<CreditCard>(c => c.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SavingsGoal>(entity =>
+        {
+            // One per account: the account id is also the key
+            entity.HasKey(g => g.AccountId);
+
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            entity.Property(g => g.TargetAmount)
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            // CreatedAt configurations, auto set to now
+            entity.Property(g => g.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.ToTable(t => t.HasCheckConstraint("CK_SavingsGoals_TargetAmount", "\"TargetAmount\" > 0"));
+
+            // The goal goes away with the account (the money is the account's)
+            entity.HasOne(g => g.Account)
+                .WithOne(a => a.SavingsGoal)
+                .HasForeignKey<SavingsGoal>(g => g.AccountId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Invoice>(entity =>
