@@ -536,6 +536,14 @@ Cofrinhos com meta (ex.: Porta, Presentes): alimentados por transferências, com
 
 ### 32. `feat/projection`
 Projeção dos próximos meses (as abas futuras / "Molde"): salário + recorrências + parcelas futuras → sobra prevista por mês. Só projeção: não substitui uma aba "Molde" (o ano novo já funciona sozinho).
+- [x] `feat: projection dtos created`
+- [x] `feat: projection service implemented`
+- [x] `feat: projection endpoint added to summary controller`
+- [x] `feat: bruno files for projection implemented`
+- [x] `feat: projection on the year page`
+- [x] `misc: roadmap updated`
+
+> Feito: sem migration, nada é gravado. `GET /api/Summary/projection?months=6` (1 a 24, padrão 6) → os meses depois do atual (horário de Brasília), cada um com o que **já está lançado** nele (parcelas, contas com data futura; mesmas regras do resumo mensal, com estornos e pessoas) mais o que ainda vai entrar: **despesas fixas** e **receitas fixas** ainda não geradas para o mês, dentro do período de cada uma (receita fixa em conta de pessoa abate as despesas, como no resumo) e o **salário**: líquido previsto = bruto do salário − os descontos do último holerite (proventos como hora extra e 1/3 de férias não se repetem; antes do primeiro holerite vale o líquido do salário), menos a parcela do mês de cada adiantamento em aberto (as parcelas vão sendo simuladas mês a mês, com o mesmo arredondamento da sugestão de holerite). Mês que já tem holerite não soma o salário de novo (a receita dele já está lançada); salário encerrado para de entrar. Cada mês traz entrou, saiu, sobra, o **acumulado** (as sobras somadas desde o primeiro mês) e as partes (`registeredIncome/Expense`, `recurringIncome/Expense`, `salary`); `totalRemaining` = a sobra prevista no período. Tela do Ano (só no ano atual): painel Próximos meses, 6 ou 12 meses, com salário, outras entradas, já lançado, fixas, sobra e acumulado por mês (o mês de outro ano leva o ano no nome), total no rodapé, e clicar abre a tela do Mês. Testado: 314 testes unitários, Bruno completo na dev API (214 requests, 431 testes) e no navegador (aluguel fixo de 1.500,00 a partir de janeiro, freela de 4.200,00 de janeiro a abril e uma passagem de 800,00 em fevereiro → +2.700,00, +1.900,00, +2.700,00, +2.700,00, −1.500,00, −1.500,00, total +7.000,00; em 12 meses −2.000,00; outro ano sem o painel); as imagens Docker da API e do front compilam.
 
 ### 33. `feat/import`
 Importação por planilha modelo: uma página com o template para baixar; a pessoa preenche e envia, e o app mostra a tabela de como cada linha vai entrar antes de importar. Conta ou categoria escrita de um jeito que o app não conhece vira sugestão de alias (criando o alias, o resto do mapeamento das categorias sai sozinho). Não é para trazer o histórico 2024–2026: serve para lançar em lote.
