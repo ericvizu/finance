@@ -75,11 +75,23 @@ public class TransferServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CreateAsync_Throws_WhenAnAccountIsAPerson(bool personIsSource)
+    public async Task CreateAsync_AddsASettlement_WhenOneAccountIsAPerson(bool personIsSource)
     {
         var request = personIsSource
-            ? new CreateTransferRequest(_person.Id, _checking.Id, 50m, _date, "")
-            : new CreateTransferRequest(_checking.Id, _person.Id, 50m, _date, "");
+            ? new CreateTransferRequest(_person.Id, _checking.Id, 50m, _date, "Pix da Mãe")
+            : new CreateTransferRequest(_checking.Id, _person.Id, 50m, _date, "Pix para a Mãe");
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Equal(50m, result.Amount);
+        _transferRepository.Received(1).Add(Arg.Any<Transfer>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenBothAccountsArePeople()
+    {
+        var other = AddAccount("Vó", AccountType.Person);
+        var request = new CreateTransferRequest(_person.Id, other.Id, 50m, _date, "");
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
 

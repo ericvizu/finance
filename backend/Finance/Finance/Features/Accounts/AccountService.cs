@@ -71,7 +71,7 @@ public class AccountService : IAccountService
         {
             account.PixKey = NormalizePixKey(request.PixKey);
         }
-        // Transfers don't use person accounts, so an account with transfers can't become one
+        // Its transfers would turn into settlements with a person (or one between two people): not allowed
         if (request.Type == AccountType.Person && account.Type != AccountType.Person
             && await _repository.HasTransfersAsync(id))
         {

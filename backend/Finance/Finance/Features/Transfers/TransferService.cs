@@ -97,8 +97,9 @@ public class TransferService : ITransferService
         return await _transferRepository.SaveChangesAsync();
     }
 
-    // Both accounts must be the user's and different. A person account is left out for now: paying a
-    // person back is a settlement, which works differently from moving your own money (item 30)
+    // Both accounts must be the user's and different. With a person account on one side it is a settlement (the pix
+    // to or from her): it zeroes what is pending with her and, like any transfer, is neither income nor expense.
+    // Between two people it would not be your money moving, so it is not allowed
     private async Task EnsureValidAccountsAsync(Guid fromAccountId, Guid toAccountId, Guid userId)
     {
         if (fromAccountId == toAccountId)
@@ -106,6 +107,7 @@ public class TransferService : ITransferService
             throw new ArgumentException("Source and destination accounts must be different.");
         }
 
+        var people = 0;
         foreach (var accountId in new[] { fromAccountId, toAccountId })
         {
             var account = await _accountRepository.GetByIdAsync(accountId, userId)
@@ -113,8 +115,13 @@ public class TransferService : ITransferService
 
             if (account.Type == AccountType.Person)
             {
-                throw new ArgumentException("Transfers can't use a person account.");
+                people++;
             }
+        }
+
+        if (people == 2)
+        {
+            throw new ArgumentException("A transfer can't be between two person accounts.");
         }
     }
 
