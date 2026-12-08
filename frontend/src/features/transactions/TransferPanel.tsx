@@ -16,7 +16,7 @@ import styles from "./TransactionPanel.module.css";
 const MAX_DESCRIPTION = 255;
 
 interface TransferPanelProps {
-  /** Contas que podem entrar numa transferência (conta de pessoa fica de fora: acerto é outra coisa) */
+  /** Contas que podem entrar numa transferência (com uma pessoa de um lado, é o acerto com ela) */
   accountOptions: ComboOption[];
   /** Fora da tabela não dá para escolher vários: o painel avisa */
   multiSelectNote: boolean;

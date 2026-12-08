@@ -2777,6 +2777,7 @@ export interface components {
             initialBalance?: number;
             /** Format: date-time */
             createdAt?: string;
+            pixKey?: string | null;
         };
         AccountSummaryResponse: {
             /** Format: uuid */
@@ -2836,6 +2837,7 @@ export interface components {
             /** Format: double */
             initialBalance?: number | null;
             type?: components["schemas"]["AccountType"];
+            pixKey?: string | null;
         };
         CreateCategoryRequest: {
             name?: string | null;
@@ -3293,6 +3295,8 @@ export interface components {
             /** Format: double */
             total?: number;
             people?: components["schemas"]["PersonBalanceResponse"][] | null;
+            /** Format: double */
+            totalPending?: number;
         };
         PersonBalanceResponse: {
             /** Format: uuid */
@@ -3308,6 +3312,13 @@ export interface components {
             youPaidCount?: number;
             /** Format: double */
             balance?: number;
+            /** Format: double */
+            settled?: number;
+            /** Format: double */
+            carriedOver?: number;
+            /** Format: double */
+            pending?: number;
+            pixKey?: string | null;
         };
         RecurringExpenseResponse: {
             /** Format: uuid */
@@ -3506,6 +3517,7 @@ export interface components {
             /** Format: double */
             initialBalance?: number | null;
             type?: components["schemas"]["AccountType"];
+            pixKey?: string | null;
         };
         UpdateCategoryRequest: {
             name?: string | null;

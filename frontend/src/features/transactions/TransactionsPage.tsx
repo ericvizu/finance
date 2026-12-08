@@ -85,10 +85,8 @@ export default function TransactionsPage() {
     name: a.name,
     group: accountTypeLabel(a.type),
   }));
-  // Transferência não entra em conta de pessoa (pagar uma pessoa é acerto, outra coisa)
-  const transferAccountOptions = accountOptions.filter((o) =>
-    accounts.data?.some((a) => a.id === o.id && a.type !== "Person"),
-  );
+  // Transferência com a conta de uma pessoa é o acerto (o pix para ela ou dela)
+  const transferAccountOptions = accountOptions;
   // Transferência não tem categoria: filtrando por ela, a lista de categorias fica vazia
   const categoryOptions = filters.type === "Transfer" ? [] : categories.options(filters.type ?? undefined);
 

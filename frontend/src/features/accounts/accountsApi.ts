@@ -12,6 +12,8 @@ export interface Account {
   type: AccountType;
   /** Centavos */
   initialBalance: number;
+  /** Para onde mandar o pix (usada nas pessoas) */
+  pixKey: string | null;
 }
 
 export interface AccountInput {
@@ -19,6 +21,8 @@ export interface AccountInput {
   type: AccountType;
   /** Centavos */
   initialBalance: number;
+  /** undefined mantém a atual; vazio tira */
+  pixKey?: string;
 }
 
 // Limite e datas de um cartão de crédito. O vencimento é fixo; o fechamento é só uma estimativa
@@ -59,6 +63,7 @@ const toAccount = (r: AccountResponse): Account => ({
   name: r.name ?? "",
   type: r.type ?? "Bank",
   initialBalance: toCents(r.initialBalance ?? 0),
+  pixKey: r.pixKey ?? null,
 });
 
 const keys = {
@@ -131,7 +136,12 @@ export function useSaveAccount() {
       if (id && hadCard && (input.type !== "CreditCard" || !card)) {
         await unwrap(api.DELETE("/api/CreditCard/{accountId}", { params: { path: { accountId: id } } }));
       }
-      const body = { name: input.name.trim(), type: input.type, initialBalance: fromCents(input.initialBalance) };
+      const body = {
+        name: input.name.trim(),
+        type: input.type,
+        initialBalance: fromCents(input.initialBalance),
+        pixKey: input.pixKey?.trim(),
+      };
       const saved = toAccount(
         id
           ? await unwrap(api.PUT("/api/Account/{id}", { params: { path: { id } }, body }))

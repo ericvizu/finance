@@ -45,7 +45,11 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
     "Essa conta tem transferências, então não pode virar uma pessoa.",
   ],
   [/^Source and destination accounts must be different\.$/, "Escolha contas diferentes para a origem e o destino."],
-  [/^Transfers can't use a person account\.$/, "Transferência não usa conta de pessoa: pagar uma pessoa é acerto."],
+  [
+    /^A transfer can't be between two person accounts\.$/,
+    "Transferência não pode ser entre duas pessoas: uma das contas tem que ser sua.",
+  ],
+  [/^Pix key must be up to 140 characters\.$/, "A chave pix pode ter até 140 caracteres."],
   [/^Transfer not found\.$/, "Transferência não encontrada."],
   [/^Invoice not found\.$/, "Fatura não encontrada."],
   [

@@ -63,7 +63,15 @@ export interface PersonBalance {
   /** Receitas na conta dela: o que você pagou por ela */
   youPaid: number;
   youPaidCount: number;
+  /** O do mês: positivo = você manda, negativo = ela te manda */
   balance: number;
+  /** Pix do mês (transferências com a conta dela): positivo = você enviou, negativo = ela enviou */
+  settled: number;
+  /** O que ficou pendente de meses anteriores (mesmo sinal do balance) */
+  carriedOver: number;
+  /** O que falta acertar: de antes + do mês − pix do mês */
+  pending: number;
+  pixKey: string | null;
 }
 
 export const summaryKeys = {
@@ -133,6 +141,10 @@ export function usePeopleBalance(year: number, month: number) {
         youPaid: toCents(p.youPaid ?? 0),
         youPaidCount: p.youPaidCount ?? 0,
         balance: toCents(p.balance ?? 0),
+        settled: toCents(p.settled ?? 0),
+        carriedOver: toCents(p.carriedOver ?? 0),
+        pending: toCents(p.pending ?? 0),
+        pixKey: p.pixKey ?? null,
       }));
     },
     placeholderData: keepPreviousData,

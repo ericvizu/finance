@@ -51,3 +51,26 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+.pending {
+  margin: 0;
+  font-size: 13px;
+}
+
+.pixKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.pendingCell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.sub {
+  font-size: 11px;
+  color: var(--faint);
+}

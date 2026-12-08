@@ -10,9 +10,10 @@ import pageStyles from "./MonthPage.module.css";
 
 // Quanto mandar e quanto receber no mês, somando todas as pessoas
 export function PeopleStat({ people }: { people: PersonBalance[] }) {
-  const send = people.filter((p) => p.balance > 0).reduce((sum, p) => sum + p.balance, 0);
-  const receive = people.filter((p) => p.balance < 0).reduce((sum, p) => sum - p.balance, 0);
-  const pending = people.filter((p) => p.balance !== 0).length;
+  // O que ainda falta acertar (meses anteriores e pix já registrados contam)
+  const send = people.filter((p) => p.pending > 0).reduce((sum, p) => sum + p.pending, 0);
+  const receive = people.filter((p) => p.pending < 0).reduce((sum, p) => sum - p.pending, 0);
+  const pending = people.filter((p) => p.pending !== 0).length;
   return (
     <div className={pageStyles.stat}>
       <div className={pageStyles.statWide}>
@@ -65,7 +66,7 @@ export function PeopleSection({ people, from, to, label, categories }: PeopleSec
           key={person.accountId}
           name={person.name}
           badge="Pessoa"
-          value={<BalanceText balance={person.balance} />}
+          value={<BalanceText balance={person.pending} />}
           note={
             person.paidForYou || person.youPaid
               ? `pagou ${formatCents(person.paidForYou)} por você · você pagou ${formatCents(person.youPaid)}`

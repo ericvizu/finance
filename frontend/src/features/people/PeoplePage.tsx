@@ -16,6 +16,7 @@ import { useMonthParam } from "../month/useMonthParam";
 import { useCategoryLookup, type CategoryLookup } from "../transactions/categoryLookup";
 import { BalanceText } from "./BalanceText";
 import { PersonStatement } from "./PersonStatement";
+import { SettleSection } from "./SettleSection";
 import styles from "./PeoplePage.module.css";
 
 const NEW = "new";
@@ -31,6 +32,10 @@ export default function PeoplePage() {
   const list = people.data ?? [];
   const person = list.find((p) => p.accountId === selected);
   const account = accounts.data?.find((a) => a.id === selected);
+  // O pix sai de (ou entra em) uma conta sua: pessoa e cartão de crédito ficam de fora
+  const ownAccounts = (accounts.data ?? [])
+    .filter((a) => a.type === "Bank" || a.type === "Cash")
+    .map((a) => ({ id: a.id, name: a.name }));
 
   let panel;
   if (selected === NEW) {
@@ -44,6 +49,7 @@ export default function PeoplePage() {
         onSaved={setSelected}
         onDeleted={() => setSelected(null)}
       >
+        <SettleSection key={`${person.accountId}-${year}-${month}`} person={person} accountOptions={ownAccounts} />
         <MonthStatement person={person} from={from} to={to} label={label} categories={categories} />
       </PersonPanel>
     );
@@ -55,7 +61,7 @@ export default function PeoplePage() {
     );
   }
 
-  const pending = list.filter((p) => p.balance !== 0).length;
+  const pending = list.filter((p) => p.pending !== 0).length;
 
   return (
     <>
@@ -111,6 +117,7 @@ export default function PeoplePage() {
                 <Column isRowHeader>Pessoa</Column>
                 <Column align="end">Pagou por você</Column>
                 <Column align="end">Você pagou</Column>
+                <Column align="end">Pix no mês</Column>
                 <Column align="end">Pendente</Column>
                 <Column align="end">Itens no mês</Column>
               </TableHeader>
@@ -127,7 +134,15 @@ export default function PeoplePage() {
                       {p.youPaid ? formatCents(p.youPaid) : <span className="muted">—</span>}
                     </Cell>
                     <Cell numeric align="end">
-                      <BalanceText balance={p.balance} />
+                      {p.settled ? formatCents(Math.abs(p.settled)) : <span className="muted">—</span>}
+                    </Cell>
+                    <Cell numeric align="end">
+                      <span className={styles.pendingCell}>
+                        <BalanceText balance={p.pending} />
+                        {p.carriedOver !== 0 && (
+                          <span className={styles.sub}>com {formatCents(Math.abs(p.carriedOver))} de antes</span>
+                        )}
+                      </span>
                     </Cell>
                     <Cell numeric align="end">
                       <span className="muted">{p.paidForYouCount + p.youPaidCount}</span>
@@ -141,7 +156,8 @@ export default function PeoplePage() {
             <Info size={14} aria-hidden />
             <span>
               Uma pessoa funciona como uma conta: lançar uma despesa na conta da Mãe soma no que você deve a ela; uma
-              receita na conta dela (o que você pagou por ela) abate. O pendente é o pix do mês.
+              receita na conta dela (o que você pagou por ela) abate. O pendente junta o que ficou de meses anteriores e
+              desconta os pix já registrados (Registrar pix, no painel da pessoa).
             </span>
           </p>
         </Panel>
@@ -177,6 +193,7 @@ interface PersonPanelProps {
 // Criar (sem account) ou renomear/excluir uma pessoa
 function PersonPanel({ account, onClose, onSaved, onDeleted, children }: PersonPanelProps) {
   const [name, setName] = useState(account?.name ?? "");
+  const [pixKey, setPixKey] = useState(account?.pixKey ?? "");
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
   const save = useSaveAccount();
@@ -190,7 +207,7 @@ function PersonPanel({ account, onClose, onSaved, onDeleted, children }: PersonP
     if (error) return;
     save.mutate(
       // Pessoa não tem saldo inicial: o que importa é o acerto de cada mês
-      { id: account?.id, input: { name, type: "Person", initialBalance: account?.initialBalance ?? 0 } },
+      { id: account?.id, input: { name, type: "Person", initialBalance: account?.initialBalance ?? 0, pixKey } },
       {
         onSuccess: (result) => {
           setSaved(true);
@@ -215,6 +232,16 @@ function PersonPanel({ account, onClose, onSaved, onDeleted, children }: PersonP
             autoFocus={!account}
             maxLength={100}
             errorMessage={submitted ? error : undefined}
+          />
+          <TextField
+            label="Chave pix"
+            value={pixKey}
+            onChange={(value) => {
+              setPixKey(value);
+              setSaved(false);
+            }}
+            maxLength={140}
+            placeholder="CPF, celular, e-mail ou chave aleatória"
           />
         </FormGrid>
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
