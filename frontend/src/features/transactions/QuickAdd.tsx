@@ -173,7 +173,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
             />
           </AriaTextField>
           <p className={styles.group}>
-            Confira e ajuste antes de salvar · compra mista: total, “=”, e os itens separados por “+”
+            Confira os campos antes de salvar. Compra mista: o total, “=” e os itens separados por “+”.
           </p>
           <div className={styles.form}>
             <FormGrid>

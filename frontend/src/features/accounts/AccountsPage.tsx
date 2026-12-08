@@ -289,7 +289,7 @@ function AccountPanel({
             value={initialBalance}
             onChange={edit(setInitialBalance)}
             allowNegative
-            description="Quanto a conta tinha ao entrar no app. Pode ser negativo."
+            description="O saldo da conta no dia em que você começou a usar o app (pode ser negativo)."
           />
         </FormGrid>
         {isCard && (
@@ -319,21 +319,22 @@ function AccountPanel({
                 onChange={(value) => edit(setClosingDays)(value ? Number(value) : null)}
                 placeholder="Quantos dias antes…"
                 isDisabled={cardPending}
-                description="Estimativa: o banco muda a data. Ex.: vence dia 5 e fecha 7 dias antes."
+                description="Quantos dias antes do vencimento a fatura fecha. Ex.: vence dia 5 e fecha 7 dias antes. A data real se ajusta em Faturas."
                 errorMessage={submitted ? errors.closingDays : undefined}
               />
             </FormGrid>
             {card && (
               <PanelNote>
-                Fatura aberta (estimativa): fecha em <b className="num">{formatDate(card.estimatedClosingDate)}</b> e
-                vence em <b className="num">{formatDate(card.estimatedDueDate)}</b>. No dia do fechamento, a compra já
-                cai na fatura seguinte.
+                Fatura aberta agora (estimativa): fecha em{" "}
+                <b className="num">{formatDate(card.estimatedClosingDate)}</b> e vence em{" "}
+                <b className="num">{formatDate(card.estimatedDueDate)}</b>. Compras feitas no dia do fechamento já
+                entram na fatura seguinte.
               </PanelNote>
             )}
           </>
         )}
         {account?.type === "CreditCard" && card && !isCard && (
-          <PanelNote>Ao salvar, o limite e as datas do cartão saem.</PanelNote>
+          <PanelNote>Ao salvar com outro tipo, o limite e as datas do cartão são apagados.</PanelNote>
         )}
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
         <PanelActions>
@@ -362,7 +363,9 @@ function AccountPanel({
           )}
         </PanelActions>
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
-        {account && <PanelNote>Conta com lançamentos não pode ser excluída: o histórico se perderia.</PanelNote>}
+        {account && (
+          <PanelNote>Uma conta com lançamentos não pode ser excluída, para não perder o histórico.</PanelNote>
+        )}
       </form>
     </SidePanel>
   );

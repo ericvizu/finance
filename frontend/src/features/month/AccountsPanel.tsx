@@ -36,7 +36,7 @@ export function AccountsPanel({ accounts, from, to, categories, children }: Acco
   return (
     <Panel
       title="Por conta"
-      subtitle="clique para detalhar"
+      subtitle="clique numa conta para ver as categorias"
       actions={
         <Link to="/accounts" className={pageStyles.navlink}>
           Ver contas <ArrowRight size={14} aria-hidden />

@@ -259,7 +259,7 @@ export default function ImportPage() {
         </Panel>
 
         {preview.data && (preview.data.unknownAccounts.length > 0 || preview.data.unknownCategories.length > 0) && (
-          <Panel title="Nomes que o app não conhece" subtitle="escolha o que cada um quer dizer">
+          <Panel title="Nomes que o app não conhece" subtitle="escolha a conta ou a categoria certa de cada um">
             <div className={styles.unknowns}>
               {preview.data.unknownAccounts.map((u) => (
                 <UnknownLine key={`a:${u.name}`} unknown={u} kind="Conta">

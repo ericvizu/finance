@@ -328,7 +328,11 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
             isRequired
             autoFocus={!salary}
             maxLength={100}
-            description={!salary ? "Ex.: o emprego. Repetir o nome deixa o histórico fácil de ler." : undefined}
+            description={
+              !salary
+                ? "Ex.: o nome da empresa. Use o mesmo nome nos reajustes para o histórico ficar fácil de ler."
+                : undefined
+            }
             errorMessage={submitted ? errors.name : undefined}
           />
           <MoneyField
@@ -359,7 +363,7 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
             value={endDate}
             onChange={edit(setEndDate)}
             onPendingChange={setEndPending}
-            placeholder="vazio = atual"
+            placeholder="vazio se ainda vale"
             errorMessage={submitted ? errors.end : undefined}
           />
         </FormGrid>
@@ -396,7 +400,8 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
         </PanelActions>
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
         <PanelNote>
-          O salário é a referência do contrato. A receita de cada mês vem do holerite: o líquido dele vira o lançamento.
+          O salário guarda os valores do contrato. A receita de cada mês vem do holerite: o líquido dele é lançado como
+          receita.
         </PanelNote>
       </form>
     </SidePanel>

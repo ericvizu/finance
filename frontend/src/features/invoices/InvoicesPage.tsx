@@ -70,9 +70,9 @@ export default function InvoicesPage() {
   ) : (
     <SidePanel title="Faturas" idle>
       <PanelNote>
-        As faturas saem do vencimento e do fechamento estimado de cada cartão (em Contas). O total é a soma das compras
-        do cartão no período, menos os estornos. Clique numa fatura para ver as compras, ajustar as datas reais ou
-        pagar.
+        As faturas são montadas com o vencimento e o fechamento de cada cartão (cadastrados em Contas). O total soma as
+        compras do cartão no período e desconta os estornos. Clique numa fatura para ver as compras, corrigir as datas
+        ou pagar.
       </PanelNote>
     </SidePanel>
   );
@@ -138,7 +138,7 @@ export default function InvoicesPage() {
             </Panel>
             <Panel
               title="Faturas"
-              subtitle="do vencimento mais novo ao mais antigo"
+              subtitle="do vencimento mais recente ao mais antigo"
               actions={
                 <div className={styles.filter}>
                   <Select
@@ -331,7 +331,9 @@ function PaymentForm({ invoice }: { invoice: Invoice }) {
           </span>
         )}
       </PanelActions>
-      <PanelNote>Vira uma transferência da conta escolhida para o cartão, ligada a esta fatura.</PanelNote>
+      <PanelNote>
+        O pagamento é lançado como uma transferência da conta escolhida para o cartão, ligada a esta fatura.
+      </PanelNote>
     </form>
   );
 }
@@ -406,8 +408,8 @@ function DatesForm({ invoice }: { invoice: Invoice }) {
         )}
       </PanelActions>
       <PanelNote>
-        Ajuste para as datas reais do banco: as compras do período mudam junto e as próximas faturas seguem a partir
-        delas.
+        Use as datas que o banco mostra. As compras da fatura são recalculadas, e as faturas seguintes passam a contar a
+        partir dessas datas.
       </PanelNote>
     </form>
   );

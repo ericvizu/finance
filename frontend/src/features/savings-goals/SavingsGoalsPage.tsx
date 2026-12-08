@@ -138,8 +138,8 @@ export default function SavingsGoalsPage() {
           <p className={styles.note}>
             <Info size={14} aria-hidden />
             <span>
-              Um cofrinho é uma conta com meta: o que tem nele é o saldo da conta. Guardar é uma transferência da sua
-              conta para ele (não conta como despesa); com prazo, o app diz quanto guardar por mês.
+              Um cofrinho é uma conta com meta: o que tem nele é o saldo da conta. Guardar dinheiro é uma transferência
+              de outra conta sua para ele (não conta como despesa). Com um prazo, o app calcula quanto guardar por mês.
             </span>
           </p>
         </Panel>
@@ -180,7 +180,7 @@ function GoalFields(props: {
       />
       <DateField
         label="Prazo"
-        description="Opcional: vale o mês"
+        description="Opcional. Só o mês importa."
         value={props.date}
         onChange={props.onDate}
         onPendingChange={props.onDatePending}
@@ -288,7 +288,7 @@ function NewGoalPanel({
           </Button>
         </PanelActions>
         {mode === "new" && (
-          <PanelNote>O cofrinho vira uma conta (tipo Conta) e aparece também em Contas e nos lançamentos.</PanelNote>
+          <PanelNote>O cofrinho é criado como uma conta e aparece também em Contas e nos lançamentos.</PanelNote>
         )}
       </form>
     </SidePanel>

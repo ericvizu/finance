@@ -71,8 +71,8 @@ export default function RecurringIncomesPage() {
     panel = (
       <SidePanel title="Receitas fixas" idle>
         <PanelNote>
-          Cadastre o que entra todo mês. Ao abrir o app, cada mês que falta é lançado no dia certo; a de salário vira o
-          holerite do mês, com os descontos do anterior. Clique numa receita para editar.
+          Cadastre o que entra todo mês. Ao abrir o app, os meses que faltam são lançados no dia escolhido; uma receita
+          de salário vira o holerite do mês, com os descontos do anterior. Clique numa receita para editar.
         </PanelNote>
       </SidePanel>
     );
@@ -116,7 +116,7 @@ export default function RecurringIncomesPage() {
                 </div>
               </div>
             </Panel>
-            <Panel title="Cadastradas" subtitle="pelo dia do mês">
+            <Panel title="Cadastradas" subtitle="em ordem de dia do mês">
               <DataTable
                 aria-label="Receitas fixas"
                 selectionMode="single"
@@ -384,7 +384,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
         <PanelNote>
           {recurring?.lastGeneratedMonth
-            ? `Lançada até ${monthLabel(recurring.lastGeneratedMonth)}. Mudanças valem para os próximos meses; excluir mantém o que já foi lançado.`
+            ? `Já lançada até ${monthLabel(recurring.lastGeneratedMonth)}. Alterações valem a partir do próximo mês; excluir não apaga o que já foi lançado.`
             : kind === "salary"
               ? "Todo mês vira o holerite do mês, com os descontos do anterior; o líquido dele é a receita."
               : "Todo mês, a receita é lançada no dia escolhido."}

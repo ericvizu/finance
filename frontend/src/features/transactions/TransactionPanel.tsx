@@ -255,7 +255,7 @@ function EditForm({
         )
       )}
       {detail.items.length > 0 && type === "Income" && (
-        <PanelNote>Receita não tem itens: ao salvar, os itens desta despesa saem.</PanelNote>
+        <PanelNote>Receitas não têm itens: ao salvar como receita, os itens desta despesa são apagados.</PanelNote>
       )}
       {detail.refundedAmount > 0 && type === "Income" && (
         <PanelNote>Ao virar receita, os estornos desta despesa são excluídos.</PanelNote>
@@ -294,7 +294,7 @@ function EditForm({
       {remove.data && remove.data.failed.length > 0 && (
         <InlineError>{errorMessage(remove.data.firstError)}</InlineError>
       )}
-      {multiSelectNote && <PanelNote>Seleção múltipla só na visualização em tabela.</PanelNote>}
+      {multiSelectNote && <PanelNote>Para selecionar vários lançamentos, use a visualização em tabela.</PanelNote>}
       <div className={styles.meta}>Criado em {formatDateTime(detail.createdAt)}</div>
     </form>
   );

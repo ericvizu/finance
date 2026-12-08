@@ -155,9 +155,9 @@ export default function PeoplePage() {
           <p className={styles.note}>
             <Info size={14} aria-hidden />
             <span>
-              Uma pessoa funciona como uma conta: lançar uma despesa na conta da Mãe soma no que você deve a ela; uma
-              receita na conta dela (o que você pagou por ela) abate. O pendente junta o que ficou de meses anteriores e
-              desconta os pix já registrados (Registrar pix, no painel da pessoa).
+              Cada pessoa funciona como uma conta. Uma despesa na conta da Mãe (ela pagou por você) aumenta o que você
+              deve a ela; uma receita na conta dela (você pagou por ela) diminui. O pendente soma o que ficou dos meses
+              anteriores e desconta os pix já registrados (botão Registrar pix, no painel da pessoa).
             </span>
           </p>
         </Panel>
@@ -268,13 +268,13 @@ function PersonPanel({ account, onClose, onSaved, onDeleted, children }: PersonP
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
         {!account && (
           <PanelNote>
-            Depois de criada, a pessoa aparece como conta no lançamento: &quot;remédio 30 mãe&quot; vai para a conta
+            Depois de criada, a pessoa aparece na lista de contas dos lançamentos: “remédio 30 mãe” vai para a conta
             dela.
           </PanelNote>
         )}
       </form>
       {children}
-      {account && <PanelNote>Pessoa com lançamentos não pode ser excluída: o histórico se perderia.</PanelNote>}
+      {account && <PanelNote>Uma pessoa com lançamentos não pode ser excluída, para não perder o histórico.</PanelNote>}
     </SidePanel>
   );
 }

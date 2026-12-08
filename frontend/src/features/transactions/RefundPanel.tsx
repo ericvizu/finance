@@ -158,7 +158,7 @@ function RefundForm({ refund, accountOptions, multiSelectNote, onClose }: Refund
       {remove.data && remove.data.failed.length > 0 && (
         <InlineError>{errorMessage(remove.data.firstError)}</InlineError>
       )}
-      {multiSelectNote && <PanelNote>Seleção múltipla só na visualização em tabela.</PanelNote>}
+      {multiSelectNote && <PanelNote>Para selecionar vários lançamentos, use a visualização em tabela.</PanelNote>}
       <div className={styles.meta}>Criado em {formatDateTime(refund.createdAt)}</div>
     </form>
   );

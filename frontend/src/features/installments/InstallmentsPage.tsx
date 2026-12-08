@@ -97,7 +97,7 @@ export default function InstallmentsPage() {
                 </div>
               </div>
             </Panel>
-            <Panel title="Compras" subtitle="as que ainda correm primeiro">
+            <Panel title="Compras" subtitle="as em andamento primeiro">
               <DataTable
                 aria-label="Compras parceladas"
                 selectionMode="single"

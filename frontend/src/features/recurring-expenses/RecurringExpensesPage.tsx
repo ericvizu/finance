@@ -73,9 +73,9 @@ export default function RecurringExpensesPage() {
     panel = (
       <SidePanel title="Despesas fixas" idle>
         <PanelNote>
-          Cadastre o que sai todo mês: assinaturas, contas, mensalidades. Ao abrir o app, cada mês que falta é lançado
-          no dia certo, com o valor padrão; o lançamento do mês pode ser ajustado em Lançamentos. Clique numa despesa
-          para editar.
+          Cadastre o que sai todo mês: assinaturas, contas, mensalidades. Ao abrir o app, os meses que faltam são
+          lançados no dia escolhido, com o valor padrão; se um mês vier diferente, ajuste o lançamento em Lançamentos.
+          Clique numa despesa para editar.
         </PanelNote>
       </SidePanel>
     );
@@ -119,7 +119,7 @@ export default function RecurringExpensesPage() {
                 </div>
               </div>
             </Panel>
-            <Panel title="Cadastradas" subtitle="pelo dia do mês">
+            <Panel title="Cadastradas" subtitle="em ordem de dia do mês">
               <DataTable
                 aria-label="Despesas fixas"
                 selectionMode="single"
@@ -285,7 +285,7 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
             value={accountId}
             onChange={edit(setAccountId)}
             isRequired
-            placeholder="Como é paga…"
+            placeholder="Conta ou cartão que paga…"
             errorMessage={submitted ? errors.account : undefined}
           />
           <ComboBox
@@ -349,8 +349,8 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
         <PanelNote>
           {recurring?.lastGeneratedMonth
-            ? `Lançada até ${monthLabel(recurring.lastGeneratedMonth)}. Mudanças valem para os próximos meses (o valor de um mês já lançado se ajusta em Lançamentos); excluir mantém o que já foi lançado.`
-            : "Todo mês, a despesa é lançada no dia escolhido com esse valor; dá para ajustar o lançamento do mês depois."}
+            ? `Já lançada até ${monthLabel(recurring.lastGeneratedMonth)}. Alterações valem a partir do próximo mês (o valor de um mês já lançado se ajusta em Lançamentos); excluir não apaga o que já foi lançado.`
+            : "Todo mês, a despesa é lançada no dia escolhido com esse valor; se um mês vier diferente, ajuste o lançamento depois."}
         </PanelNote>
       </form>
     </SidePanel>

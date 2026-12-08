@@ -193,7 +193,9 @@ function TransferForm({
       {remove.data && remove.data.failed.length > 0 && (
         <InlineError>{errorMessage(remove.data.firstError)}</InlineError>
       )}
-      {multiSelectNote && transfer && <PanelNote>Seleção múltipla só na visualização em tabela.</PanelNote>}
+      {multiSelectNote && transfer && (
+        <PanelNote>Para selecionar vários lançamentos, use a visualização em tabela.</PanelNote>
+      )}
       {transfer && <div className={styles.meta}>Criado em {formatDateTime(transfer.createdAt)}</div>}
     </form>
   );

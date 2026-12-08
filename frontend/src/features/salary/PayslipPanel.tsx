@@ -196,7 +196,7 @@ export function PayslipPanel({
             value={month ? String(month) : null}
             onChange={(value) => edit(setMonth)(value ? Number(value) : null)}
             isRequired
-            description={!payslip ? "o mês trabalhado" : undefined}
+            description={!payslip ? "o mês a que o holerite se refere" : undefined}
             errorMessage={submitted ? errors.month : undefined}
           />
           <Select
@@ -259,7 +259,7 @@ export function PayslipPanel({
                 />
               </div>
               {line.type === "AdvanceRepayment" ? (
-                <span className={styles.fixedType} title="Vem da sugestão do mês">
+                <span className={styles.fixedType} title="Parcela de adiantamento: vem da sugestão do mês">
                   {LINE_TYPE_LABELS[line.type]}
                 </span>
               ) : (

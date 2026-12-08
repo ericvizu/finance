@@ -38,7 +38,7 @@ export function YearProjection({ year }: { year: number }) {
   return (
     <Panel
       title="Próximos meses"
-      subtitle="previsão: o que já foi lançado mais as fixas e o salário que ainda vão entrar"
+      subtitle="previsão: o que já está lançado mais as receitas e despesas fixas e o salário ainda por vir"
       actions={<SegmentedControl aria-label="Quantos meses" options={RANGES} value={range} onChange={setRange} />}
     >
       {projection.isError ? (
