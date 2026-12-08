@@ -20,6 +20,7 @@ public class ExpenseRepository : IExpenseRepository
         return await _context.Expenses
             .Include(e => e.Items)
             .Include(e => e.Installment)
+            .Include(e => e.Refunds)
             .FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId);
     }
 
@@ -31,6 +32,7 @@ public class ExpenseRepository : IExpenseRepository
             .AsNoTracking()
             .Include(e => e.Items)
             .Include(e => e.Installment)
+            .Include(e => e.Refunds)
             .Where(e => e.UserId == userId);
 
         if (filter.From.HasValue)
@@ -64,6 +66,7 @@ public class ExpenseRepository : IExpenseRepository
             .AsNoTracking()
             .Include(e => e.Items)
             .Include(e => e.Installment)
+            .Include(e => e.Refunds)
             .Where(e => e.UserId == userId && e.AccountId == accountId)
             .OrderByDescending(e => e.Date)
             .ToListAsync();

@@ -39,7 +39,7 @@ public class TransactionRepository : ITransactionRepository
             .Select(t => new TransactionResponse(
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
                 t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName,
-                t.InstallmentId, t.InstallmentNumber, t.InstallmentCount))
+                t.InstallmentId, t.InstallmentNumber, t.InstallmentCount, t.RefundOfExpenseId, t.RefundedAmount))
             .ToListAsync();
 
         return (items, totalCount);
@@ -85,7 +85,9 @@ public class TransactionRepository : ITransactionRepository
                 ToAccountName = null,
                 InstallmentId = e.InstallmentId,
                 InstallmentNumber = e.InstallmentNumber,
-                InstallmentCount = e.Installment != null ? e.Installment.Count : null
+                InstallmentCount = e.Installment != null ? e.Installment.Count : null,
+                RefundOfExpenseId = null,
+                RefundedAmount = e.Refunds.Sum(r => r.Amount)
             });
 
         var incomes = incomeQuery
@@ -106,7 +108,9 @@ public class TransactionRepository : ITransactionRepository
                 ToAccountName = null,
                 InstallmentId = null,
                 InstallmentNumber = null,
-                InstallmentCount = null
+                InstallmentCount = null,
+                RefundOfExpenseId = i.RefundOfExpenseId,
+                RefundedAmount = 0m
             });
 
         var transfers = _context.Transfers
@@ -129,7 +133,9 @@ public class TransactionRepository : ITransactionRepository
                 ToAccountName = t.ToAccount.Name,
                 InstallmentId = null,
                 InstallmentNumber = null,
-                InstallmentCount = null
+                InstallmentCount = null,
+                RefundOfExpenseId = null,
+                RefundedAmount = 0m
             });
 
         return type switch
@@ -160,5 +166,7 @@ public class TransactionRepository : ITransactionRepository
         public Guid? InstallmentId { get; init; }
         public int? InstallmentNumber { get; init; }
         public int? InstallmentCount { get; init; }
+        public Guid? RefundOfExpenseId { get; init; }
+        public decimal RefundedAmount { get; init; }
     }
 }

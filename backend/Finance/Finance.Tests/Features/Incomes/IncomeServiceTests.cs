@@ -174,4 +174,21 @@ public class IncomeServiceTests
 
         _incomeRepository.DidNotReceive().Remove(Arg.Any<Income>());
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAndDelete_Conflict_WhenTheIncomeIsARefund(bool update)
+    {
+        var income = new Income { Id = Guid.NewGuid(), UserId = _userId, AccountId = _account.Id, Amount = 10m, RefundOfExpenseId = Guid.NewGuid() };
+        _incomeRepository.GetByIdAsync(income.Id, _userId).Returns(income);
+        var request = new UpdateIncomeRequest(_account.Id, 20m, new DateOnly(2026, 6, 5), "Estorno");
+
+        await Assert.ThrowsAsync<ConflictException>(() => update
+            ? _service.UpdateByIdAsync(income.Id, request, _userId)
+            : _service.DeleteByIdAsync(income.Id, _userId));
+
+        Assert.Equal(10m, income.Amount);
+        _incomeRepository.DidNotReceive().Remove(Arg.Any<Income>());
+    }
 }

@@ -12,6 +12,8 @@ public interface IIncomeRepository
     Task<IEnumerable<Income>> GetByAccountIdAsync(Guid accountId, Guid userId);
     // The income of a payslip is changed only through the payslip
     Task<bool> IsGeneratedByPayslipAsync(Guid incomeId);
+    // A refund with its expense and the other refunds of that expense
+    Task<Income?> GetRefundByIdAsync(Guid id, Guid userId);
     void Add(Income income);
     void Remove(Income income);
     // Totals by account and category in the period (refunds left out: they are not income)

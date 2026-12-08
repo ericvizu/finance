@@ -20,6 +20,14 @@ public class IncomeRepository : IIncomeRepository
         return await _context.Incomes.FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId);
     }
 
+    public async Task<Income?> GetRefundByIdAsync(Guid id, Guid userId)
+    {
+        return await _context.Incomes
+            .Include(i => i.RefundOfExpense!)
+            .ThenInclude(e => e.Refunds)
+            .FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId && i.RefundOfExpenseId != null);
+    }
+
     // Each filter is applied only when informed; returns one page plus the total of matching rows
     public async Task<(IReadOnlyList<Income> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId, TransactionFilter filter, int page, int pageSize)

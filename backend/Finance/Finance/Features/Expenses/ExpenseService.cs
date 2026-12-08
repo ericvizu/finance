@@ -115,6 +115,13 @@ public class ExpenseService : IExpenseService
             EnsureItemsMatch(expense.Items.Sum(i => i.Amount), request.Amount!.Value, request.CategoryId);
         }
 
+        var refunded = expense.Refunds.Sum(r => r.Amount);
+        if (request.Amount!.Value < refunded)
+        {
+            throw new ArgumentException(string.Format(CultureInfo.InvariantCulture,
+                "The amount can't be lower than what was already refunded ({0:0.00}).", refunded));
+        }
+
         expense.AccountId = request.AccountId!.Value;
         expense.CategoryId = request.CategoryId;
         expense.Amount = request.Amount!.Value;
@@ -246,7 +253,8 @@ public class ExpenseService : IExpenseService
                 .ToList(),
             expense.InstallmentId,
             expense.InstallmentNumber,
-            expense.Installment?.Count
+            expense.Installment?.Count,
+            expense.Refunds.Sum(r => r.Amount)
         );
     }
 

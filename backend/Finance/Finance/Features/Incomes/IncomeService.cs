@@ -77,6 +77,7 @@ public class IncomeService : IIncomeService
     {
         var income = await _incomeRepository.GetByIdAsync(id, userId)
             ?? throw new NotFoundException("Income not found.");
+        EnsureNotARefund(income);
         await EnsureNotFromPayslipAsync(income.Id);
 
         if (income.AccountId != request.AccountId!.Value)
@@ -108,10 +109,20 @@ public class IncomeService : IIncomeService
             return false;
         }
 
+        EnsureNotARefund(income);
         await EnsureNotFromPayslipAsync(income.Id);
 
         _incomeRepository.Remove(income);
         return await _incomeRepository.SaveChangesAsync();
+    }
+
+    // A refund keeps the rules of its expense (at most the amount, not before it): it changes through api/refund
+    private static void EnsureNotARefund(Income income)
+    {
+        if (income.RefundOfExpenseId is not null)
+        {
+            throw new ConflictException("This income is a refund of an expense; change it in the refund.");
+        }
     }
 
     // The payslip keeps its income in sync with the net: editing it here would make them disagree
@@ -159,7 +170,8 @@ public class IncomeService : IIncomeService
             income.Description,
             income.Date,
             income.CreatedAt,
-            income.RecurringIncomeId
+            income.RecurringIncomeId,
+            income.RefundOfExpenseId
         );
     }
 }

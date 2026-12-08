@@ -317,6 +317,31 @@ public class ExpenseServiceTests
         Assert.Equal(_expenseCategory.Id, result.CategoryId);
     }
 
+    [Fact]
+    public async Task UpdateByIdAsync_Throws_WhenTheAmountIsLowerThanWhatWasRefunded()
+    {
+        var expense = NewExpense();
+        expense.Refunds.Add(new Income { Id = Guid.NewGuid(), Amount = 15m });
+        var request = new UpdateExpenseRequest(_account.Id, 14.99m, new DateOnly(2026, 6, 1), "Mercado");
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateByIdAsync(expense.Id, request, _userId));
+
+        Assert.Contains("15.00", ex.Message);
+        Assert.Equal(20m, expense.Amount);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SaysHowMuchWasRefunded()
+    {
+        var expense = NewExpense();
+        expense.Refunds.Add(new Income { Id = Guid.NewGuid(), Amount = 5m });
+        expense.Refunds.Add(new Income { Id = Guid.NewGuid(), Amount = 2.5m });
+
+        var result = await _service.GetByIdAsync(expense.Id, _userId);
+
+        Assert.Equal(7.5m, result!.RefundedAmount);
+    }
+
     private Expense NewExpense()
     {
         var expense = new Expense
