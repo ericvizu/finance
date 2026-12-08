@@ -43,6 +43,10 @@ namespace Finance.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("PixKey")
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
