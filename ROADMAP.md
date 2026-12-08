@@ -346,6 +346,14 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 - **Canais de entrada (Fase 4):** caixa de entrada de pendentes, tokens pessoais de API, bot de Telegram/Discord, leitor de notificações (Android), lembretes.
 - **Bot do Telegram:** conversar com o app pelo Telegram, ligado à conta por um código gerado no app. Lançar mandando uma mensagem (ex.: "mercado 50 nubank", com o mesmo entendimento do lançamento rápido; na dúvida vai para a caixa de entrada), mandar foto do cupom, perguntar "quanto sobrou do mês?" ou "quanto está a fatura do Nubank?" e receber avisos (fatura fechando ou vencendo, despesa fixa lançada, acerto com pessoa pendente). Primeiro canal da Fase 4.
 
+## Correções anotadas
+
+Pedidas durante o uso, para uma rodada de correções no front (sem ordem definida).
+
+- **Lançamento rápido pendente:** apagar tudo o que foi digitado ainda deixa o aviso "Lançamento rápido em andamento / Voltar a ele"; sem nada preenchido o aviso tem que sumir.
+- **Compra mista ao trocar o tipo:** com "15 picpay = 10 monster + 5 pdq" o detalhamento aparece certo, mas trocar Despesa → Receita → Despesa não mostra os itens de novo até editar o texto; ao voltar para Despesa o detalhamento tem que reaparecer sozinho.
+- **Textos da interface:** revisar a escrita de muitas tooltips, dicas e textos do front para ficarem mais claros.
+
 ---
 
 ## Próximas implementações
@@ -474,6 +482,16 @@ Totais agregados pela categoria pai (ex.: Saúde = Remédio + Unimed + Psicólog
 
 ### 28. `feat/refunds`
 Estornos e reembolsos vinculados à despesa original (ex.: "Estorno da Amazon", "reembolso PIX crédito"): abatem do total sem precisar de valor negativo.
+- [x] `feat: refund link to the original expense added to income and appdbcontext`
+- [x] `feat: refund dtos created`
+- [x] `feat: migration refund`
+- [x] `feat: refunds deduct from expenses in the summaries`
+- [x] `feat: refund endpoint implemented`
+- [x] `feat: bruno files for refund implemented`
+- [x] `feat: refund from the transaction panel`
+- [x] `misc: roadmap updated`
+
+> Feito: estorno é uma receita ligada à despesa (`Incomes.RefundOfExpenseId`, migration `AddRefundLink`, excluir a despesa leva os estornos junto). Não conta como receita: nos resumos do mês, das pessoas e do ano abate a despesa na categoria dela (compra mista dividida pelos itens na proporção), no mês em que o dinheiro voltou; saldo da conta e fatura do cartão contam o estorno sozinhos. `api/Refund`: `POST` só com `expenseId` estorna o que falta, hoje, na conta da despesa (valor, data, conta e descrição opcionais; padrão "Estorno: <descrição>"), `GET ?expenseId=`, `GET/PUT/DELETE {id}`. Regras: no máximo o que falta estornar, nunca antes da data da despesa, parcela não tem estorno (altera-se a compra), despesa estornada por inteiro → 409; a despesa não pode baixar abaixo do já estornado e o estorno não muda pela tela de receita (409). Despesa e lista unificada trazem `refundedAmount`; receita e lista trazem `refundOfExpenseId`. Front: botão Estornar no painel da despesa (valor, conta e data já preenchidos), tags "estorno" / "estorno parcial" / "estornada" na lista, painel próprio do estorno (editar e excluir), edição em lote pula estornos. Testado: 289 testes unitários, Bruno completo na dev API (189 requests, 386 testes) e no navegador (despesa de 120,00, estorno de 40,00 → "estorno parcial", aumentar para 130,00 recusado, 120,00 → "estornada", excluir o estorno tira a tag); as imagens Docker da API e do front compilam.
 
 ### 29. `feat/payslip`
 Holerite mensal: salário bruto, descontos (INSS, Vale VT + VR, outros) e adiantamentos (ex.: adiantamento de férias descontado nos meses seguintes); o líquido calculado vira a receita do mês. Evolui o `Salary` atual (hoje só bruto/líquido).
@@ -499,10 +517,10 @@ Pessoas com quem você divide gastos (ex.: Mãe, Vó, amigos): despesas pagas po
 Cofrinhos com meta (ex.: Porta, Presentes): alimentados por transferências, com progresso até a meta. Depende de 21.
 
 ### 32. `feat/projection`
-Projeção dos próximos meses (as abas futuras / "Molde"): salário + recorrências + parcelas futuras → sobra prevista por mês.
+Projeção dos próximos meses (as abas futuras / "Molde"): salário + recorrências + parcelas futuras → sobra prevista por mês. Só projeção: não substitui uma aba "Molde" (o ano novo já funciona sozinho).
 
 ### 33. `feat/import`
-Importar o histórico da planilha (abas 2024 a 2026) via CSV/XLSX, para não começar do zero.
+Importação por planilha modelo: uma página com o template para baixar; a pessoa preenche e envia, e o app mostra a tabela de como cada linha vai entrar antes de importar. Conta ou categoria escrita de um jeito que o app não conhece vira sugestão de alias (criando o alias, o resto do mapeamento das categorias sai sozinho). Não é para trazer o histórico 2024–2026: serve para lançar em lote.
 
 ---
 
