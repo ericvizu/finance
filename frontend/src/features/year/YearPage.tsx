@@ -6,13 +6,15 @@ import { errorMessage } from "../../lib/api/errors";
 import { useCategoryLookup } from "../transactions/categoryLookup";
 import { YearCategories } from "./YearCategories";
 import { YearChart } from "./YearChart";
+import { YearProjection } from "./YearProjection";
 import { YearStats } from "./YearStats";
 import { YearTable } from "./YearTable";
 import { useYearlySummary } from "./yearApi";
 import { useYearParam } from "./useYearParam";
 import styles from "./YearPage.module.css";
 
-// O ano mês a mês (a aba de cada ano da planilha): indicadores, gráfico, a tabela e os gastos por categoria
+// O ano mês a mês (a aba de cada ano da planilha): indicadores, gráfico, a tabela, a previsão dos próximos meses (só
+// no ano atual) e os gastos por categoria
 export default function YearPage() {
   const { year, elapsed, currentMonth, isCurrent, shift, goToCurrent } = useYearParam();
   const summary = useYearlySummary(year);
@@ -45,6 +47,7 @@ export default function YearPage() {
               <>
                 <YearChart year={year} months={summary.data.months} currentMonth={currentMonth} elapsed={elapsed} />
                 <YearTable year={year} summary={summary.data} currentMonth={currentMonth} elapsed={elapsed} />
+                {isCurrent && <YearProjection year={year} />}
                 <YearCategories
                   groups={summary.data.expenseGroups}
                   lookup={categories}

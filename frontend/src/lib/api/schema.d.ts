@@ -2243,6 +2243,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Summary/projection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Months?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectionResponse"];
+                        "application/json": components["schemas"]["ProjectionResponse"];
+                        "text/json": components["schemas"]["ProjectionResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Summary/monthly": {
         parameters: {
             query?: never;
@@ -3443,6 +3482,35 @@ export interface components {
             /** Format: double */
             pending?: number;
             pixKey?: string | null;
+        };
+        ProjectionMonthResponse: {
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
+            /** Format: double */
+            remaining?: number;
+            /** Format: double */
+            accumulated?: number;
+            /** Format: double */
+            registeredIncome?: number;
+            /** Format: double */
+            registeredExpense?: number;
+            /** Format: double */
+            recurringIncome?: number;
+            /** Format: double */
+            recurringExpense?: number;
+            /** Format: double */
+            salary?: number;
+        };
+        ProjectionResponse: {
+            months?: components["schemas"]["ProjectionMonthResponse"][] | null;
+            /** Format: double */
+            totalRemaining?: number;
         };
         RecurringExpenseResponse: {
             /** Format: uuid */
