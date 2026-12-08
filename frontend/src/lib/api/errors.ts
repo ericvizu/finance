@@ -203,6 +203,21 @@ const KNOWN: [RegExp, string | ((...groups: string[]) => string)][] = [
   ],
   [/^End month cannot be earlier than start month.$/, "O fim não pode ser antes do início."],
   [/^Day of month must be between/, "O dia do mês vai de 1 a 31."],
+  // Importação
+  [/^The file is empty.$/, "O arquivo está vazio."],
+  [/^The file cannot exceed 2 MB.$/, "O arquivo pode ter no máximo 2 MB."],
+  [/^Send a .csv or .xlsx file.$/, "Envie um arquivo .csv ou .xlsx."],
+  [/^The .xlsx file could not be read.$/, "Não deu para ler esse .xlsx. Confira se ele abre no Excel."],
+  [/^The file has no header.$/, "O arquivo não tem a linha dos títulos (Data, Valor, Conta…)."],
+  [/^Missing columns: (.+).$/, (columns) => `Faltam as colunas ${columns} na primeira linha.`],
+  [/^The file cannot have more than (d+) rows.$/, (rows) => `O arquivo pode ter no máximo ${rows} linhas.`],
+  [/^Line (d+): account not found.$/, (line) => `Linha ${line}: a conta não existe mais.`],
+  [/^Line (d+): category not found.$/, (line) => `Linha ${line}: a categoria não existe mais.`],
+  [
+    /^Line (d+): the category must be of type (Expense|Income).$/,
+    (line, type) => `Linha ${line}: a categoria precisa ser de ${type === "Income" ? "receita" : "despesa"}.`,
+  ],
+  [/^Line (d+): type, date, amount/, (line) => `Linha ${line}: falta o tipo, a data, o valor ou a conta.`],
 ];
 
 // "20.49" ou "20,49" (depende da cultura do servidor) → "R$ 20,49"

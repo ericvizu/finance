@@ -13,6 +13,7 @@ import RecurringExpensesPage from "../features/recurring-expenses/RecurringExpen
 import SavingsGoalsPage from "../features/savings-goals/SavingsGoalsPage";
 import InvoicesPage from "../features/invoices/InvoicesPage";
 import InstallmentsPage from "../features/installments/InstallmentsPage";
+import ImportPage from "../features/import/ImportPage";
 import NotFoundPage from "../features/not-found/NotFoundPage";
 import LoginPage from "../features/auth/LoginPage";
 import RegisterPage from "../features/auth/RegisterPage";
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: "invoices", element: <InvoicesPage /> },
           { path: "installments", element: <InstallmentsPage /> },
           { path: "goals", element: <SavingsGoalsPage /> },
+          { path: "import", element: <ImportPage /> },
           { path: "accounts", element: <AccountsPage /> },
           { path: "categories", element: <CategoriesPage /> },
           { path: "people", element: <PeoplePage /> },

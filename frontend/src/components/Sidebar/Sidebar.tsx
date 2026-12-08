@@ -7,6 +7,7 @@ import {
   Layers,
   List,
   PiggyBank,
+  Upload,
   LogOut,
   Monitor,
   Moon,
@@ -35,6 +36,7 @@ const main: NavItem[] = [
   { to: "/invoices", label: "Faturas", icon: CreditCard },
   { to: "/installments", label: "Parcelados", icon: Layers },
   { to: "/goals", label: "Cofrinhos", icon: PiggyBank },
+  { to: "/import", label: "Importar", icon: Upload },
 ];
 const registers: NavItem[] = [
   { to: "/accounts", label: "Contas", icon: Wallet },

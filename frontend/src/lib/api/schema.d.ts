@@ -670,6 +670,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Import/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Format?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        File: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImportPreviewResponse"];
+                        "application/json": components["schemas"]["ImportPreviewResponse"];
+                        "text/json": components["schemas"]["ImportPreviewResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ImportRequest"];
+                    "text/json": components["schemas"]["ImportRequest"];
+                    "application/*+json": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImportResultResponse"];
+                        "application/json": components["schemas"]["ImportResultResponse"];
+                        "text/json": components["schemas"]["ImportResultResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Income": {
         parameters: {
             query?: never;
@@ -3217,6 +3339,70 @@ export interface components {
         };
         GoogleLoginRequest: {
             idToken?: string | null;
+        };
+        ImportPreviewResponse: {
+            rows?: components["schemas"]["ImportPreviewRowResponse"][] | null;
+            unknownAccounts?: components["schemas"]["ImportUnknownNameResponse"][] | null;
+            unknownCategories?: components["schemas"]["ImportUnknownNameResponse"][] | null;
+            /** Format: int32 */
+            readyCount?: number;
+            /** Format: int32 */
+            errorCount?: number;
+        };
+        ImportPreviewRowResponse: {
+            /** Format: int32 */
+            line?: number;
+            /** Format: date */
+            date?: string | null;
+            type?: components["schemas"]["CategoryType"];
+            description?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            accountName?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            categoryName?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            errors?: components["schemas"]["ImportRowError"][] | null;
+        };
+        ImportRequest: {
+            rows?: components["schemas"]["ImportRowRequest"][] | null;
+        };
+        ImportResultResponse: {
+            /** Format: int32 */
+            expenseCount?: number;
+            /** Format: int32 */
+            incomeCount?: number;
+            /** Format: double */
+            totalExpense?: number;
+            /** Format: double */
+            totalIncome?: number;
+        };
+        /** @enum {string} */
+        ImportRowError: "MissingDate" | "InvalidDate" | "MissingAmount" | "InvalidAmount" | "InvalidType" | "MissingAccount" | "CategoryOfOtherType" | "DescriptionTooLong";
+        ImportRowRequest: {
+            /** Format: int32 */
+            line?: number;
+            type?: components["schemas"]["CategoryType"];
+            /** Format: date */
+            date?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+        };
+        ImportUnknownNameResponse: {
+            name?: string | null;
+            type?: components["schemas"]["CategoryType"];
+            /** Format: int32 */
+            lines?: number;
+            /** Format: uuid */
+            suggestionId?: string | null;
+            suggestionName?: string | null;
         };
         IncomeResponse: {
             /** Format: uuid */
