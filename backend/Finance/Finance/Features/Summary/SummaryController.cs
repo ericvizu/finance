@@ -11,10 +11,21 @@ namespace Finance.Features.Summary;
 public class SummaryController : BaseApiController
 {
     private readonly ISummaryService _summaryService;
+    private readonly IProjectionService _projectionService;
 
-    public SummaryController(ISummaryService summaryService)
+    public SummaryController(ISummaryService summaryService, IProjectionService projectionService)
     {
         _summaryService = summaryService;
+        _projectionService = projectionService;
+    }
+
+    // GET api/summary/projection?months=6 -> the next months (after the current one): what is already registered
+    // plus the fixed incomes, fixed expenses and salaries still to come, and the remaining expected. Months 1 to 24
+    // (default 6), otherwise 400
+    [HttpGet("projection")]
+    public async Task<ActionResult<ProjectionResponse>> GetProjection([FromQuery] ProjectionQuery query)
+    {
+        return Ok(await _projectionService.GetAsync(GetUserId(), query.Months));
     }
 
     // GET api/summary/monthly?year=2026&month=12 -> income, expenses and what is left of the month,
