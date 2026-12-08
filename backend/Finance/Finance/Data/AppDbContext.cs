@@ -90,6 +90,10 @@ public class AppDbContext : DbContext
                 .HasPrecision(18, 2)
                 .IsRequired();
 
+            // Pix key (CPF, phone, e-mail or random key: up to 77 characters; some room left)
+            entity.Property(a => a.PixKey)
+                .HasMaxLength(140);
+
             // A user can't have two accounts with the same name
             entity.HasIndex(a => new { a.UserId, a.Name })
                 .IsUnique();

@@ -10,6 +10,7 @@ public class Account
     public string Name { get; set; } = string.Empty;
     public AccountType Type { get; set; } = AccountType.Bank;
     public decimal InitialBalance { get; set; } // Balance when the account was added to the app
+    public string? PixKey { get; set; } // where to send the pix; used in person accounts (settlements)
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public CreditCard? CreditCard { get; set; } // only for accounts of type CreditCard
