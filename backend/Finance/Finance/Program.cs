@@ -172,6 +172,7 @@ public class Program
         builder.Services.AddScoped<IRefundService, RefundService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
+        builder.Services.AddScoped<IProjectionService, ProjectionService>();
                 
         // Builds the application
         var app = builder.Build();
