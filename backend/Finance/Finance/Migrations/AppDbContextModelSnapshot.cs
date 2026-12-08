@@ -727,6 +727,34 @@ namespace Finance.Migrations
                     b.ToTable("Salaries");
                 });
 
+            modelBuilder.Entity("Finance.Entities.SavingsGoal", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("TargetDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("SavingsGoals", t =>
+                        {
+                            t.HasCheckConstraint("CK_SavingsGoals_TargetAmount", "\"TargetAmount\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Finance.Entities.Transfer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1159,6 +1187,17 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.SavingsGoal", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "Account")
+                        .WithOne("SavingsGoal")
+                        .HasForeignKey("Finance.Entities.SavingsGoal", "AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("Finance.Entities.Transfer", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "FromAccount")
@@ -1196,6 +1235,8 @@ namespace Finance.Migrations
             modelBuilder.Entity("Finance.Entities.Account", b =>
                 {
                     b.Navigation("CreditCard");
+
+                    b.Navigation("SavingsGoal");
                 });
 
             modelBuilder.Entity("Finance.Entities.Category", b =>
