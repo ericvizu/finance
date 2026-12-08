@@ -7,6 +7,7 @@ using Finance.Features.CreditCards;
 using Finance.Features.SavingsGoals;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
+using Finance.Features.Imports;
 using Finance.Features.Installments;
 using Finance.Features.Invoices;
 using Finance.Features.Payslips;
@@ -173,6 +174,7 @@ public class Program
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();
         builder.Services.AddScoped<IProjectionService, ProjectionService>();
+        builder.Services.AddScoped<IImportService, ImportService>();
                 
         // Builds the application
         var app = builder.Build();
