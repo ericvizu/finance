@@ -347,11 +347,18 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 
 ## Correções anotadas
 
-Pedidas durante o uso, para uma rodada de correções no front (sem ordem definida).
+Pedidas durante o uso, para uma rodada de correções no front (sem ordem definida). Branch `fix/front-corrections`:
+
+- [x] `fix: quick entry pending notice clears when empty`
+- [x] `fix: mixed purchase items come back when switching to expense`
+- [x] `fix: interface texts and tooltips reviewed`
+- [x] `misc: roadmap updated`
 
 - **Lançamento rápido pendente:** apagar tudo o que foi digitado ainda deixa o aviso "Lançamento rápido em andamento / Voltar a ele"; sem nada preenchido o aviso tem que sumir.
 - **Compra mista ao trocar o tipo:** com "15 picpay = 10 monster + 5 pdq" o detalhamento aparece certo, mas trocar Despesa → Receita → Despesa não mostra os itens de novo até editar o texto; ao voltar para Despesa o detalhamento tem que reaparecer sozinho.
 - **Textos da interface:** revisar a escrita de muitas tooltips, dicas e textos do front para ficarem mais claros.
+
+> Feito: o aviso "Lançamento rápido em andamento" só conta o que se perderia (texto, valor, categoria, descrição ou itens; conta, data e tipo já vêm preenchidos) e, quando tudo é apagado, os campos mexidos à mão voltam a ser preenchidos pelo texto. Trocar para Receita não apaga mais os itens da compra mista: eles ficam guardados no rascunho (sem aparecer nem ir para o salvamento) e voltam ao trocar de novo para Despesa, como já fazia o painel de edição. Textos: 38 reescritos em 16 telas (notas dos painéis, dicas dos campos, subtítulos e tooltips), sem jargão nem frase cortada e com os mesmos termos em todo lugar (ex.: "Para selecionar vários lançamentos, use a visualização em tabela", "Alterações valem a partir do próximo mês; excluir não apaga o que já foi lançado"). Testado no navegador (digitar, mexer na descrição e apagar tudo → o aviso some; com texto ele aparece; "15 picpay = 10 monster + 5 pdq" → Receita → Despesa traz de volta 10,00 + 5,00); tsc e lint passam; as imagens Docker do front compilam.
 
 ---
 
