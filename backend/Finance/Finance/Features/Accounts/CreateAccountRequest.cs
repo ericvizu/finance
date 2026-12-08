@@ -13,5 +13,9 @@ public record CreateAccountRequest(
 
     // Optional, sent as text: "Bank" (default), "CreditCard", "Cash" or "Person"
     [EnumDataType(typeof(AccountType), ErrorMessage = "Invalid account type.")]
-    AccountType? Type = null
+    AccountType? Type = null,
+
+    // Optional: where to send the pix (mostly for person accounts)
+    [StringLength(140, ErrorMessage = "Pix key must be up to 140 characters.")]
+    string? PixKey = null
 );

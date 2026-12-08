@@ -299,4 +299,29 @@ public class AccountServiceTests
         Assert.False(result);
         _repository.DidNotReceive().Remove(Arg.Any<Account>());
     }
+
+    [Fact]
+    public async Task CreateAsync_KeepsThePixKey_Trimmed()
+    {
+        var result = await _service.CreateAsync(new CreateAccountRequest("Mãe", Type: AccountType.Person, PixKey: " mae@email.com "), _userId);
+
+        Assert.Equal("mae@email.com", result!.PixKey);
+        _repository.Received(1).Add(Arg.Is<Account>(a => a.PixKey == "mae@email.com"));
+    }
+
+    [Theory]
+    [InlineData(null, "11999990000")]
+    [InlineData("", null)]
+    [InlineData("  ", null)]
+    [InlineData("novachave", "novachave")]
+    public async Task UpdateByIdAsync_KeepsThePixKeyWhenNull_AndRemovesItWhenBlank(string? sent, string? expected)
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Mãe", Type = AccountType.Person, PixKey = "11999990000" };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+
+        var result = await _service.UpdateByIdAsync(account.Id, new UpdateAccountRequest("Mãe", PixKey: sent), _userId);
+
+        Assert.Equal(expected, result!.PixKey);
+        Assert.Equal(expected, account.PixKey);
+    }
 }

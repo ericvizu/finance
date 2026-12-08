@@ -26,7 +26,8 @@ public class AccountService : IAccountService
             UserId = userId,
             Name = request.Name,
             Type = request.Type ?? AccountType.Bank,
-            InitialBalance = request.InitialBalance ?? 0m
+            InitialBalance = request.InitialBalance ?? 0m,
+            PixKey = NormalizePixKey(request.PixKey)
         };
 
         _repository.Add(account);
@@ -65,6 +66,10 @@ public class AccountService : IAccountService
         if (request.InitialBalance.HasValue)
         {
             account.InitialBalance = request.InitialBalance.Value;
+        }
+        if (request.PixKey is not null)
+        {
+            account.PixKey = NormalizePixKey(request.PixKey);
         }
         // Transfers don't use person accounts, so an account with transfers can't become one
         if (request.Type == AccountType.Person && account.Type != AccountType.Person
@@ -132,6 +137,11 @@ public class AccountService : IAccountService
 
     private static AccountResponse MapToResponse(Account account)
     {
-        return new AccountResponse(account.Id, account.Name, account.Type, account.InitialBalance, account.CreatedAt);
+        return new AccountResponse(account.Id, account.Name, account.Type, account.InitialBalance, account.CreatedAt,
+            account.PixKey);
     }
+
+    // Blank = no pix key
+    private static string? NormalizePixKey(string? pixKey) =>
+        string.IsNullOrWhiteSpace(pixKey) ? null : pixKey.Trim();
 }

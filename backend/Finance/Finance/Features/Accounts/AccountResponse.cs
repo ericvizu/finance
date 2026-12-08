@@ -7,5 +7,6 @@ public record AccountResponse(
     string Name,
     AccountType Type,
     decimal InitialBalance,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    string? PixKey = null
 );
