@@ -65,6 +65,21 @@ public sealed class InvoiceCalendar
         return new MonthScope(first, first.AddMonths(1).AddDays(-1), _cards.Keys.ToList(), periods);
     }
 
+    // The invoice month of a date on a card with due day and closing (a purchase on 29/12 on Picpay is January);
+    // null for any other account (the calendar month)
+    public DateOnly? InvoiceMonthOf(Guid accountId, DateOnly date)
+    {
+        if (!_cards.TryGetValue(accountId, out var card))
+        {
+            return null;
+        }
+
+        return InvoiceMonths
+            .Periods(card.Invoices, card.DueDay, card.ClosingDaysBeforeDue, date, date)
+            .First(p => p.Contains(date))
+            .Month;
+    }
+
     // One installment per invoice on a card with due day and closing; null for any other account (one per month)
     public IReadOnlyList<DateOnly>? InstallmentDates(Guid accountId, DateOnly firstDate, int count)
     {

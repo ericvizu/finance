@@ -1,6 +1,7 @@
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
+using Finance.Features.Invoices;
 using Finance.Features.Payslips;
 using Finance.Features.RecurringExpenses;
 using Finance.Features.RecurringIncomes;
@@ -19,6 +20,7 @@ public class ProjectionServiceTests
     private readonly ISalaryRepository _salaryRepository = Substitute.For<ISalaryRepository>();
     private readonly IPayslipRepository _payslipRepository = Substitute.For<IPayslipRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
+    private readonly IInvoicePeriodService _invoicePeriodService = Substitute.For<IInvoicePeriodService>();
     private readonly ProjectionService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _picpay = new() { Id = Guid.NewGuid(), Name = "Picpay", Type = AccountType.Bank };
@@ -32,8 +34,9 @@ public class ProjectionServiceTests
     {
         // 08/12/2026 in Brasília: the projection starts in January 2027
         _service = new ProjectionService(_summaryService, _incomeRepository, _expenseRepository, _salaryRepository,
-            _payslipRepository, _accountRepository, new FixedTimeProvider(new DateTime(2026, 12, 8, 15, 0, 0)));
+            _payslipRepository, _accountRepository, _invoicePeriodService, new FixedTimeProvider(new DateTime(2026, 12, 8, 15, 0, 0)));
         _accountRepository.GetAllByUserIdAsync(_userId, AccountType.Person).Returns([_mae]);
+        _invoicePeriodService.GetCalendarAsync(_userId).Returns(InvoiceCalendar.Empty);
         _salaryRepository.GetByIdAsync(_salary.Id, _userId).Returns(_salary);
         _incomeRepository.GetAllByUserIdAsync(_userId).Returns([]);
         _expenseRepository.GetAllByUserIdAsync(_userId).Returns([]);
@@ -79,6 +82,25 @@ public class ProjectionServiceTests
         Assert.Equal(1050m, march.RecurringExpense); // 1200 + 50 - 200
         Assert.Equal(-1350m - 850m - 750m, march.Accumulated); // 300 - 1050 in March
         Assert.Equal(march.Accumulated, result.TotalRemaining);
+    }
+
+    [Fact]
+    public async Task GetAsync_PutsAFixedExpenseOnACard_InTheInvoiceMonthOfItsDate()
+    {
+        // A card due on the 5th, closing 7 days before: day 29 is already in the next invoice. December's (29/12)
+        // is registered and counts in January; January's (29/01) counts in February
+        var card = Guid.NewGuid();
+        _invoicePeriodService.GetCalendarAsync(_userId)
+            .Returns(new InvoiceCalendar([new InvoiceCalendar.Card(card, 5, 7, [])]));
+        _expenseRepository.GetAllByUserIdAsync(_userId).Returns([
+            new RecurringExpense { Amount = 40m, AccountId = card, DayOfMonth = 29, StartMonth = M(2026, 1), LastGeneratedMonth = M(2026, 12) },
+            // day 10 stays in its own month's invoice
+            new RecurringExpense { Amount = 5m, AccountId = card, DayOfMonth = 10, StartMonth = M(2026, 1), LastGeneratedMonth = M(2026, 12) },
+        ]);
+
+        var result = await _service.GetAsync(_userId, 3);
+
+        Assert.Equal([5m, 45m, 45m], result.Months.Select(m => m.RecurringExpense));
     }
 
     [Fact]

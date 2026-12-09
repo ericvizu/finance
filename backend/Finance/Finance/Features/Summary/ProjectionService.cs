@@ -1,6 +1,8 @@
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
+using Finance.Features.CreditCards;
+using Finance.Features.Invoices;
 using Finance.Features.Payslips;
 using Finance.Features.RecurringExpenses;
 using Finance.Features.RecurringIncomes;
@@ -10,7 +12,8 @@ using Finance.Shared;
 namespace Finance.Features.Summary;
 
 // Projection of the next months (the future tabs of the spreadsheet): what is already registered in each month plus
-// what the fixed incomes, fixed expenses and salaries will add when their month comes. Nothing is saved
+// what the fixed incomes, fixed expenses and salaries will add when their month comes. Nothing is saved. A fixed
+// expense on a card counts in the invoice month of its date (Netflix on day 29 on Picpay is next month's invoice)
 public class ProjectionService : IProjectionService
 {
     private readonly ISummaryService _summaryService;
@@ -19,6 +22,7 @@ public class ProjectionService : IProjectionService
     private readonly ISalaryRepository _salaryRepository;
     private readonly IPayslipRepository _payslipRepository;
     private readonly IAccountRepository _accountRepository;
+    private readonly IInvoicePeriodService _invoicePeriodService;
     private readonly TimeProvider _timeProvider;
 
     public ProjectionService(
@@ -28,6 +32,7 @@ public class ProjectionService : IProjectionService
         ISalaryRepository salaryRepository,
         IPayslipRepository payslipRepository,
         IAccountRepository accountRepository,
+        IInvoicePeriodService invoicePeriodService,
         TimeProvider timeProvider)
     {
         _summaryService = summaryService;
@@ -36,6 +41,7 @@ public class ProjectionService : IProjectionService
         _salaryRepository = salaryRepository;
         _payslipRepository = payslipRepository;
         _accountRepository = accountRepository;
+        _invoicePeriodService = invoicePeriodService;
         _timeProvider = timeProvider;
     }
 
@@ -54,6 +60,8 @@ public class ProjectionService : IProjectionService
         var incomes = await _recurringIncomeRepository.GetAllByUserIdAsync(userId);
         var expenses = await _recurringExpenseRepository.GetAllByUserIdAsync(userId);
         var salaries = await SalaryPlansAsync(userId, incomes, first);
+        var recurringExpenses = RecurringExpensesByMonth(
+            expenses, await _invoicePeriodService.GetCalendarAsync(userId), first, months);
         // Open advances are paid back once a month, from the first salary paid (like the payslip draft)
         var advances = (await _payslipRepository.GetOpenAdvancesAsync(userId, first.Year, first.Month))
             .Select(a => new AdvancePlan(a.Amount - a.Repayments.Sum(r => r.Amount),
@@ -69,8 +77,7 @@ public class ProjectionService : IProjectionService
 
             // A fixed income in a person account is her paying you back: it deducts from the expenses
             var recurringIncome = 0m;
-            var recurringExpense = expenses.Where(r => IsPending(r.StartMonth, r.EndMonth, r.LastGeneratedMonth, month))
-                .Sum(r => r.Amount);
+            var recurringExpense = recurringExpenses[i];
             foreach (var fixedIncome in incomes.Where(r => r.SalaryId is null && r.Amount is not null
                 && IsPending(r.StartMonth, r.EndMonth, r.LastGeneratedMonth, month)))
             {
@@ -106,6 +113,34 @@ public class ProjectionService : IProjectionService
         }
 
         return new ProjectionResponse(result, accumulated);
+    }
+
+    // The fixed expenses still to generate, added up by the month they count in: the calendar month of the
+    // occurrence or, on a card, the invoice month of its date. From this month's occurrence on, since one dated at
+    // the end of this month may already be in next month's invoice
+    private static decimal[] RecurringExpensesByMonth(
+        IReadOnlyList<RecurringExpense> expenses, InvoiceCalendar calendar, DateOnly first, int months)
+    {
+        var totals = new decimal[months];
+        foreach (var expense in expenses)
+        {
+            for (var occurrence = first.AddMonths(-1); occurrence < first.AddMonths(months); occurrence = occurrence.AddMonths(1))
+            {
+                if (!IsPending(expense.StartMonth, expense.EndMonth, expense.LastGeneratedMonth, occurrence))
+                {
+                    continue;
+                }
+
+                var date = InvoiceDates.DayInMonth(occurrence.Year, occurrence.Month, Math.Clamp(expense.DayOfMonth, 1, 31));
+                var month = calendar.InvoiceMonthOf(expense.AccountId, date) ?? occurrence;
+                var index = (month.Year - first.Year) * 12 + month.Month - first.Month;
+                if (index >= 0 && index < months)
+                {
+                    totals[index] += expense.Amount;
+                }
+            }
+        }
+        return totals;
     }
 
     // Generated up to the month before it, inside its period

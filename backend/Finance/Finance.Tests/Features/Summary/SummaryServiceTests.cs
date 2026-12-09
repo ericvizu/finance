@@ -105,6 +105,24 @@ public class SummaryServiceTests
     }
 
     [Fact]
+    public async Task GetYearlyAsync_CountsACardByItsInvoiceOfEachMonth()
+    {
+        Totals([], []);
+        _invoicePeriodService.GetCalendarAsync(_userId)
+            .Returns(new InvoiceCalendar([new InvoiceCalendar.Card(_nubank.Id, 12, 7, [])]));
+
+        await _service.GetYearlyAsync(_userId, 2026);
+
+        await _invoicePeriodService.Received(1).GetCalendarAsync(_userId);
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Arg.Is<MonthScope>(s =>
+            s.From == new DateOnly(2026, 12, 1)
+            && s.Periods.Single() == new CardPeriod(_nubank.Id, new DateOnly(2026, 12, 5), new DateOnly(2027, 1, 4))));
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Arg.Is<MonthScope>(s =>
+            s.From == new DateOnly(2026, 1, 1)
+            && s.Periods.Single() == new CardPeriod(_nubank.Id, new DateOnly(2026, 1, 5), new DateOnly(2026, 2, 4))));
+    }
+
+    [Fact]
     public async Task GetYearlyAsync_RefundsDeductInTheMonthTheyCameBack()
     {
         Totals([], []);
