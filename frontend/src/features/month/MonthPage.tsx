@@ -13,12 +13,13 @@ import { AccountsPanel } from "./AccountsPanel";
 import { CategoriesPanel } from "./CategoriesPanel";
 import { MonthStats } from "./MonthStats";
 import { MonthTransactions } from "./MonthTransactions";
-import { PeopleSection, PeopleStat } from "./PeopleSection";
+import { PeopleSection } from "./PeopleSection";
 import { useMonthlySummary, usePeopleBalance } from "./summaryApi";
 import { useMonthParam } from "./useMonthParam";
 import styles from "./MonthPage.module.css";
 
-// Tela principal: o mês (a coluna "Restante" da planilha) com o que entrou, saiu e sobrou
+// Tela principal: o mês (a coluna "Restante" da planilha). Primeiro o restante, a fatura do mês de cada cartão e o
+// pix de cada pessoa; depois o que entrou e saiu
 export default function MonthPage() {
   const { year, month, from, to, label, current, shift, goToCurrent } = useMonthParam();
   const summary = useMonthlySummary(year, month);
@@ -59,9 +60,7 @@ export default function MonthPage() {
       {summary.isError ? (
         <ErrorState message={errorMessage(summary.error)} onRetry={() => summary.refetch()} />
       ) : (
-        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount}>
-          {people.data && people.data.length > 0 && <PeopleStat people={people.data} />}
-        </MonthStats>
+        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount} people={people.data} />
       )}
       <div className={styles.grid}>
         <div className={styles.col}>
