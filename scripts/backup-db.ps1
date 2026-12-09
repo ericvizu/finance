@@ -14,6 +14,7 @@ Uso:
   .\scripts\backup-db.ps1                    # respeita o intervalo
   .\scripts\backup-db.ps1 -Force             # faz agora
   .\scripts\backup-db.ps1 -Force -NoUpload   # só gera o dump (sem commit/push)
+  .\scripts\backup-db.ps1 -Force -Label v1.0.0   # rótulo no nome: finance-AAAA-MM-DD_HHmm-v1.0.0.dump
 
 Restaurar um dump (apaga o que está no banco e põe o conteúdo do arquivo):
   docker cp .\finance-AAAA-MM-DD_HHmm.dump finance-db-1:/tmp/restore.dump
@@ -25,7 +26,9 @@ param(
     [string]$RepoDir = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) "finance-backups"),
     [int]$EveryDays = 7,
     [switch]$Force,
-    [switch]$NoUpload
+    [switch]$NoUpload,
+    # Rótulo no nome do arquivo, ex.: a versão do app numa release (v1.0.0)
+    [string]$Label
 )
 
 if (-not (Test-Path (Join-Path $RepoDir ".git"))) {
@@ -58,7 +61,8 @@ if ($LASTEXITCODE -ne 0 -or "$running".Trim() -ne "true") {
 }
 
 # O dump é gerado dentro do container e copiado: passar binário pelo pipe do PowerShell corromperia o arquivo
-$name = "finance-$(Get-Date -Format 'yyyy-MM-dd_HHmm').dump"
+$suffix = if ($Label) { "-$Label" } else { "" }
+$name = "finance-$(Get-Date -Format 'yyyy-MM-dd_HHmm')$suffix.dump"
 $file = Join-Path $RepoDir $name
 & docker exec $Container sh -c 'pg_dump -U $POSTGRES_USER -d $POSTGRES_DB -Fc -f /tmp/finance-backup.dump'
 if ($LASTEXITCODE -ne 0) { Write-Log "ERRO: pg_dump falhou"; exit 1 }

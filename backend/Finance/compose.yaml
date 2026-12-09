@@ -23,6 +23,8 @@
   # Secrets vêm do .env (no container não existe user-secrets); o banco é atualizado ao subir
   api:
     profiles: ["full"]
+    # A imagem leva a versão quando FINANCE_VERSION está definida (ex.: 1.0.0); sem ela, "latest"
+    image: finance-api:${FINANCE_VERSION:-latest}
     build:
       context: .
       dockerfile: Finance/Dockerfile
@@ -43,6 +45,7 @@
   # Frontend em container — também só no modo "tudo em um" (http://localhost:3000)
   web:
     profiles: ["full"]
+    image: finance-web:${FINANCE_VERSION:-latest}
     build:
       context: ../../frontend
       args:

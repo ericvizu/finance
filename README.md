@@ -78,6 +78,30 @@ The API waits for the database to be healthy and applies pending migrations on s
 
 > The API address is baked into the frontend at build time (the `VITE_API_URL` build arg in `compose.yaml`). If you change it, rebuild with `--build`.
 
+### Releases and rollback
+
+Each release is a set of three things made at the same moment, so the code and the data always go back together:
+
+- a Git tag (`v1.0.0`), with the same version in `frontend/package.json` and `Finance.csproj` (shown at the bottom of the sidebar);
+- a database backup labelled with the version: `.\scripts\backup-db.ps1 -Force -Label v1.0.0`;
+- Docker images tagged with the version, built with `FINANCE_VERSION` set:
+
+```powershell
+$env:FINANCE_VERSION = '1.0.0'; docker compose up -d --build api web
+```
+
+Run these in `backend/Finance`. To roll back to a release (everything entered after its backup is lost):
+
+```powershell
+# 1. Database: put back the release backup (wipes what is in finance_db)
+docker cp ..\..\..\finance-backups\finance-AAAA-MM-DD_HHmm-v1.0.0.dump finance-db-1:/tmp/restore.dump
+docker exec finance-db-1 sh -c 'pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists /tmp/restore.dump'
+# 2. App: run the release images as they were, without building
+$env:FINANCE_VERSION = '1.0.0'; docker compose up -d --no-build api web
+```
+
+Take a backup right before restoring, so the rollback can be undone too. The code of a release is `git checkout v1.0.0` (or `git switch -c <branch> v1.0.0` to work on it).
+
 ### 1. Database
 
 Create your `.env` from the template and set a strong `POSTGRES_PASSWORD`:
