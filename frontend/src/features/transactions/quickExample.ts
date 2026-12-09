@@ -1,9 +1,12 @@
 import { addDays, todayIso } from "../../lib/date";
+import { useRecurringExpenses } from "../recurring-expenses/recurringExpensesApi";
 import { parseQuick, type ParserAccount, type ParserCategory } from "./quickParser";
 import { useExpenseItems, useTransactions, type ExpenseItem, type TransactionLine } from "./transactionsApi";
 
 // Exemplo do campo do lançamento rápido montado com o que a pessoa já lança (as categorias, os apelidos e as
 // contas dela), para ela reconhecer o jeito de escrever. Sem despesas ainda, fica o exemplo padrão.
+// Categorias com despesa fixa em vigência ficam de fora: elas entram sozinhas todo mês e ninguém as lança à mão
+// (ex.: aluguel, celular).
 
 export const DEFAULT_QUICK_EXAMPLE = "ex.: pdq 7 picpay · 15 picpay = 10 monster + 5 pdq";
 
@@ -39,10 +42,13 @@ export function buildQuickExample(
   categories: readonly ParserCategory[],
   accounts: readonly ParserAccount[],
   today: string,
+  recurringCategoryIds: ReadonlySet<string> = new Set(),
 ): string {
   const category = (id: string | null) => categories.find((c) => c.id === id);
   const account = (id: string) => accounts.find((a) => a.id === id);
-  const plain = lines.filter((l) => isPlain(l) && category(l.categoryId) && account(l.accountId));
+  const plain = lines.filter(
+    (l) => isPlain(l) && !recurringCategoryIds.has(l.categoryId!) && category(l.categoryId) && account(l.accountId),
+  );
 
   // Comum: a categoria mais lançada, com o valor e a conta da última vez
   const top = mostFrequent(plain, (l) => `${l.categoryId}|${l.accountId}`);
@@ -54,7 +60,11 @@ export function buildQuickExample(
   if (parsed.categoryId !== top.categoryId || parsed.accountId !== top.accountId || parsed.amount !== top.amount)
     return DEFAULT_QUICK_EXAMPLE;
 
-  return `ex.: ${simple}${mixedExample(lines, plain, mixedItems, top, categories, accounts, today) ?? ""}`;
+  // A compra mista real só serve se nenhum item é de uma categoria com despesa fixa
+  const items = mixedItems?.some((i) => i.categoryId && recurringCategoryIds.has(i.categoryId))
+    ? undefined
+    : mixedItems;
+  return `ex.: ${simple}${mixedExample(lines, plain, items, top, categories, accounts, today) ?? ""}`;
 }
 
 // Compra mista: uma de verdade, se a pessoa já lançou; senão, duas categorias dela na mesma conta
@@ -112,6 +122,21 @@ export function useQuickExample(categories: readonly ParserCategory[], accounts:
   const lines = recent.data?.lines ?? [];
   const mixed = lines.find((l) => l.type === "Expense" && l.itemCount >= 2);
   const items = useExpenseItems(mixed ? [mixed] : []);
+  const recurring = useRecurringExpenses();
   if (lines.length === 0 || categories.length === 0) return DEFAULT_QUICK_EXAMPLE;
-  return buildQuickExample(lines, mixed ? items[mixed.id] : undefined, categories, accounts, today);
+  // Em vigência neste mês: já começou e não terminou
+  const month = `${today.slice(0, 7)}-01`;
+  const recurringCategoryIds = new Set(
+    (recurring.data ?? [])
+      .filter((r) => r.categoryId && r.startMonth <= month && (r.endMonth === null || r.endMonth >= month))
+      .map((r) => r.categoryId!),
+  );
+  return buildQuickExample(
+    lines,
+    mixed ? items[mixed.id] : undefined,
+    categories,
+    accounts,
+    today,
+    recurringCategoryIds,
+  );
 }
