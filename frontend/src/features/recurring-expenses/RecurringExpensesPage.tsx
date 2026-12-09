@@ -195,7 +195,8 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
   const [today] = useState(() => new Date());
   const [description, setDescription] = useState(recurring?.description ?? "");
   const [amount, setAmount] = useState<number | null>(recurring?.amount ?? null);
-  const [day, setDay] = useState<number>(recurring?.dayOfMonth ?? today.getDate());
+  // Na criação o dia começa vazio: é obrigatório e precisa ser escolhido (não vale um dia sugerido sem perceber)
+  const [day, setDay] = useState<number | null>(recurring?.dayOfMonth ?? null);
   const [accountId, setAccountId] = useState<string | null>(recurring?.accountId ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(recurring?.categoryId ?? null);
   const [startYear, setStartYear] = useState(Number(recurring?.startMonth.slice(0, 4) ?? today.getFullYear()));
@@ -221,6 +222,7 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
   const errors = {
     description: nameError(description, 1, 255),
     amount: amount ? undefined : "Informe o valor.",
+    day: day ? undefined : "Escolha o dia do mês.",
     account: accountId ? undefined : "Escolha como ela é paga.",
     end: end && end < start ? "O fim não pode ser antes do início." : undefined,
   };
@@ -235,7 +237,7 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
     e.preventDefault();
     setSubmitted(true);
     remove.reset();
-    if (Object.values(errors).some(Boolean) || !accountId || !amount) return;
+    if (Object.values(errors).some(Boolean) || !accountId || !amount || !day) return;
     save.mutate(
       {
         id: recurring?.id,
@@ -278,9 +280,12 @@ function RecurringExpensePanel({ recurring, onClose, onSaved, onDeleted }: Recur
           <Select
             label="Dia do mês"
             options={DAYS}
-            value={String(day)}
+            value={day ? String(day) : null}
             onChange={(value) => value && edit(setDay)(Number(value))}
-            description={day > 28 ? "Em meses mais curtos, cai no último dia." : undefined}
+            placeholder="Escolha o dia…"
+            isRequired
+            description={day && day > 28 ? "Em meses mais curtos, cai no último dia." : undefined}
+            errorMessage={submitted ? errors.day : undefined}
           />
           <ComboBox
             label="Conta ou cartão"
