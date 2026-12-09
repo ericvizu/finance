@@ -18,5 +18,15 @@ public record UpdateSalaryRequest(
     [Required(ErrorMessage = "Start date is mandatory.")]
     DateOnly? StartDate,
 
-    DateOnly? EndDate
+    DateOnly? EndDate,
+
+    // Optional, together: where and on which day the net is received. The salary then generates each month's
+    // payslip and its income (the net) by itself, through a recurring income linked to it
+    Guid? AccountId = null,
+
+    [Range(1, 31, ErrorMessage = "Pay day must be between 1 and 31.")]
+    int? PayDay = null,
+
+    // Optional: one of the user's categories of type Income
+    Guid? CategoryId = null
 );

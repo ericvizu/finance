@@ -3214,6 +3214,12 @@ export interface components {
             startDate?: string | null;
             /** Format: date */
             endDate?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int32 */
+            payDay?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         CreateTransferRequest: {
             /** Format: uuid */
@@ -3783,6 +3789,12 @@ export interface components {
             startDate?: string;
             /** Format: date */
             endDate?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int32 */
+            payDay?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         SaveCreditCardRequest: {
             /** Format: double */
@@ -4018,6 +4030,12 @@ export interface components {
             startDate?: string | null;
             /** Format: date */
             endDate?: string | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int32 */
+            payDay?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         UpdateTransferRequest: {
             /** Format: uuid */

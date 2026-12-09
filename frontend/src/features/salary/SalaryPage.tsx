@@ -3,6 +3,8 @@ import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
+import { Select } from "../../components/ui/Select";
 import { DateField } from "../../components/ui/DateField";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
 import { MoneyField } from "../../components/ui/MoneyField";
@@ -14,6 +16,8 @@ import { errorMessage } from "../../lib/api/errors";
 import { addDays, formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
+import { useAccounts } from "../accounts/accountsApi";
+import { useCategoryLookup } from "../transactions/categoryLookup";
 import { usePayslips, type Payslip } from "./payslipApi";
 import { PayslipPanel } from "./PayslipPanel";
 import { PayslipsPanel } from "./PayslipsPanel";
@@ -239,6 +243,12 @@ export default function SalaryPage() {
   );
 }
 
+const NO_PAY_DAY = "none";
+const PAY_DAYS = [
+  { value: NO_PAY_DAY, label: "Não gerar" },
+  ...Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `dia ${i + 1}` })),
+];
+
 interface SalaryPanelProps {
   /** Sem salário: criação (reajuste) */
   salary?: Salary;
@@ -259,6 +269,16 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
   const [endDate, setEndDate] = useState<string | null>(salary?.endDate ?? null);
   const [startPending, setStartPending] = useState(false);
   const [endPending, setEndPending] = useState(false);
+  // Recebimento: num reajuste, o mesmo do salário atual
+  const base = salary ?? current;
+  const [payDay, setPayDay] = useState<number | null>(base?.payDay ?? null);
+  const [accountId, setAccountId] = useState<string | null>(base?.accountId ?? null);
+  const [categoryId, setCategoryId] = useState<string | null>(base?.categoryId ?? null);
+  const accounts = useAccounts();
+  const categories = useCategoryLookup();
+  const accountOptions: ComboOption[] = (accounts.data ?? [])
+    .filter((a) => a.type !== "Person")
+    .map((a) => ({ id: a.id, name: a.name }));
   const [closePrevious, setClosePrevious] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -280,6 +300,8 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
       : endDate && startDate && endDate < startDate
         ? "O fim não pode ser antes do início."
         : undefined,
+    account: payDay !== null && !accountId ? "Escolha a conta onde o líquido cai." : undefined,
+    payDay: accountId && payDay === null ? "Escolha o dia do pagamento." : undefined,
   };
   const edit =
     <T,>(setter: (value: T) => void) =>
@@ -296,7 +318,7 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
     save.mutate(
       {
         id: salary?.id,
-        input: { name, gross, net, startDate, endDate },
+        input: { name, gross, net, startDate, endDate, accountId, payDay, categoryId },
         close: willClose && open ? { salary: open, endDate: addDays(startDate, -1) } : undefined,
       },
       {
@@ -365,6 +387,35 @@ function SalaryPanel({ salary, current, isCurrent, warning, onClose, onSaved, on
             onPendingChange={setEndPending}
             placeholder="vazio se ainda vale"
             errorMessage={submitted ? errors.end : undefined}
+          />
+        </FormGrid>
+        <FormGrid>
+          <Select
+            label="Dia do pagamento"
+            options={PAY_DAYS}
+            value={payDay === null ? NO_PAY_DAY : String(payDay)}
+            onChange={(value) => value && edit(setPayDay)(value === NO_PAY_DAY ? null : Number(value))}
+            description={
+              payDay !== null
+                ? "Todo mês gera o holerite e a receita com o líquido nesse dia (o Início já conta em Entrou)."
+                : "Com dia e conta, o salário entra sozinho todo mês."
+            }
+            errorMessage={submitted ? errors.payDay : undefined}
+          />
+          <ComboBox
+            label="Recebe em"
+            options={accountOptions}
+            value={accountId}
+            onChange={edit(setAccountId)}
+            placeholder="Conta onde o líquido cai…"
+            errorMessage={submitted ? errors.account : undefined}
+          />
+          <ComboBox
+            label="Categoria"
+            options={categories.options("Income")}
+            value={categoryId}
+            onChange={edit(setCategoryId)}
+            placeholder="Opcional"
           />
         </FormGrid>
         {open && (

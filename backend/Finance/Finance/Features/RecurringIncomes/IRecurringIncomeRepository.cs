@@ -11,6 +11,8 @@ public interface IRecurringIncomeRepository
     // Recurring incomes with months still to generate up to `month` (first day), with the salary; tracked
     Task<IReadOnlyList<RecurringIncome>> GetPendingAsync(Guid userId, DateOnly month);
     Task<bool> ExistsForSalaryAsync(Guid salaryId, Guid? exceptId = null);
+    // The recurring income of a salary, tracked (null when it has none)
+    Task<RecurringIncome?> GetBySalaryIdAsync(Guid salaryId);
 
     // Starts the transaction of a generation, holding a per-user lock until it ends: a second generation
     // (another tab) waits and then finds the months already generated

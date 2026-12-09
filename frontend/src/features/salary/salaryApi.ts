@@ -16,6 +16,10 @@ export interface Salary {
   startDate: string;
   /** null = ainda vale */
   endDate: string | null;
+  /** Onde e em que dia o líquido cai: com os dois, o salário gera sozinho o holerite e a receita de cada mês */
+  accountId: string | null;
+  payDay: number | null;
+  categoryId: string | null;
 }
 
 export type SalaryInput = Omit<Salary, "id">;
@@ -29,6 +33,9 @@ const toSalary = (r: SalaryResponse): Salary => ({
   net: toCents(r.netAmount ?? 0),
   startDate: r.startDate ?? "",
   endDate: r.endDate ?? null,
+  accountId: r.accountId ?? null,
+  payDay: r.payDay ?? null,
+  categoryId: r.categoryId ?? null,
 });
 
 const toBody = (input: SalaryInput) => ({
@@ -37,6 +44,9 @@ const toBody = (input: SalaryInput) => ({
   netAmount: fromCents(input.net),
   startDate: input.startDate,
   endDate: input.endDate,
+  accountId: input.accountId,
+  payDay: input.payDay,
+  categoryId: input.accountId ? input.categoryId : null,
 });
 
 // Salário que vale hoje (a lista vem do início mais recente para o mais antigo)
@@ -84,9 +94,12 @@ export function useSaveSalary() {
           closeError = error;
         }
       }
+      // Com dia e conta, o holerite e a receita do mês entram já (sem esperar a próxima abertura do app)
+      if (input.accountId && input.payDay) await unwrap(api.POST("/api/RecurringIncome/generate"));
       return { salary: toSalary(saved), closeError };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+    // O salário mexe na receita fixa dele, nos holerites gerados e no resumo do mês: tudo é lido de novo
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 
