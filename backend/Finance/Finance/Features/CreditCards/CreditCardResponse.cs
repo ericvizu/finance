@@ -7,6 +7,7 @@ public record CreditCardResponse(
     decimal CreditLimit,
     int DueDay,
     int ClosingDaysBeforeDue,
+    bool ClosingInBusinessDays,
     DateOnly EstimatedClosingDate,
     DateOnly EstimatedDueDate
 );

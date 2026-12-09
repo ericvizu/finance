@@ -40,7 +40,7 @@ public class InvoiceService : IInvoiceService
             var (first, last) = await _repository.GetMovementRangeAsync(card.AccountId);
             var missing = InvoiceSchedule.Missing(
                 invoices.Select(i => (i.ClosingDate, i.DueDate)).ToList(),
-                today, first, last, card.DueDay, card.ClosingDaysBeforeDue);
+                today, first, last, card.DueDay, ClosingRule.Of(card));
 
             foreach (var (closing, due) in missing)
             {

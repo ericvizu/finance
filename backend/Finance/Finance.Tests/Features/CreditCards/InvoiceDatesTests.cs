@@ -50,4 +50,37 @@ public class InvoiceDatesTests
 
         Assert.Equal((DateOnly.Parse(expectedClosing), DateOnly.Parse(expectedDue)), previous);
     }
+
+    // Picpay closing 4 business days before the 5th: Tuesday 05/01 → 29/12 (skips the weekend and New Year's Day)
+    [Fact]
+    public void OpenInvoice_CountsBusinessDays_WhenTheRuleSaysSo()
+    {
+        var rule = new ClosingRule(4, InBusinessDays: true);
+
+        var (closing, due) = InvoiceDates.OpenInvoice(new DateOnly(2026, 12, 7), 5, rule);
+
+        Assert.Equal(new DateOnly(2026, 12, 29), closing);
+        Assert.Equal(new DateOnly(2027, 1, 5), due);
+    }
+
+    // The next ones follow the same rule: 05/02/2027 is a Friday, so 4 business days before is Monday 01/02
+    [Fact]
+    public void NextAfter_CountsBusinessDays_WhenTheRuleSaysSo()
+    {
+        var rule = new ClosingRule(4, InBusinessDays: true);
+
+        var (closing, due) = InvoiceDates.NextAfter(new DateOnly(2026, 12, 29), new DateOnly(2027, 1, 5), 5, rule);
+
+        Assert.Equal(new DateOnly(2027, 2, 1), closing);
+        Assert.Equal(new DateOnly(2027, 2, 5), due);
+    }
+
+    [Fact]
+    public void ClosingRule_FromAnInt_CountsCalendarDays()
+    {
+        ClosingRule rule = 7;
+
+        Assert.False(rule.InBusinessDays);
+        Assert.Equal(new DateOnly(2026, 11, 28), rule.ClosingFor(new DateOnly(2026, 12, 5)));
+    }
 }

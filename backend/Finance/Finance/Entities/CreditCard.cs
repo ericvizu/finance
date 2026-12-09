@@ -11,6 +11,7 @@ public class CreditCard
     public decimal CreditLimit { get; set; }
     public int DueDay { get; set; } // 1 to 31; 31 falls on the last day of shorter months
     public int ClosingDaysBeforeDue { get; set; } // e.g. 7: due on the 5th, closes around the 28th/29th
+    public bool ClosingInBusinessDays { get; set; } // ClosingDaysBeforeDue counted in business days (4: the 29th or so)
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

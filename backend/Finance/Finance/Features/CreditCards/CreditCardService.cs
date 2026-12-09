@@ -60,6 +60,7 @@ public class CreditCardService : ICreditCardService
         card.CreditLimit = request.CreditLimit!.Value;
         card.DueDay = request.DueDay!.Value;
         card.ClosingDaysBeforeDue = request.ClosingDaysBeforeDue!.Value;
+        card.ClosingInBusinessDays = request.ClosingInBusinessDays ?? false;
 
         await _repository.SaveChangesAsync();
         return MapToResponse(card, account.Name, BrasiliaClock.Today(_timeProvider));
@@ -79,13 +80,14 @@ public class CreditCardService : ICreditCardService
 
     private static CreditCardResponse MapToResponse(CreditCard card, string accountName, DateOnly today)
     {
-        var (closing, due) = InvoiceDates.OpenInvoice(today, card.DueDay, card.ClosingDaysBeforeDue);
+        var (closing, due) = InvoiceDates.OpenInvoice(today, card.DueDay, ClosingRule.Of(card));
         return new CreditCardResponse(
             card.AccountId,
             accountName,
             card.CreditLimit,
             card.DueDay,
             card.ClosingDaysBeforeDue,
+            card.ClosingInBusinessDays,
             closing,
             due
         );

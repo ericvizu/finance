@@ -87,4 +87,30 @@ public class CreditCardServiceTests
         Assert.False(await _service.DeleteAsync(_card.Id, _userId));
         _repository.DidNotReceive().Remove(Arg.Any<CreditCard>());
     }
+
+    [Fact]
+    public async Task SaveAsync_EstimatesTheClosingInBusinessDays_WhenAsked()
+    {
+        _repository.GetByAccountIdAsync(_card.Id, _userId).Returns((CreditCard?)null);
+
+        var result = await _service.SaveAsync(
+            _card.Id, new SaveCreditCardRequest(2000m, 5, 4, ClosingInBusinessDays: true), _userId);
+
+        Assert.True(result.ClosingInBusinessDays);
+        // Due Tuesday 05/01/2027: 4 business days before is 29/12 (New Year's Day doesn't count)
+        Assert.Equal(new DateOnly(2026, 12, 29), result.EstimatedClosingDate);
+        _repository.Received(1).Add(Arg.Is<CreditCard>(c => c.ClosingInBusinessDays && c.ClosingDaysBeforeDue == 4));
+    }
+
+    [Fact]
+    public async Task SaveAsync_CountsCalendarDays_WhenTheOptionIsLeftOut()
+    {
+        var existing = new CreditCard { AccountId = _card.Id, Account = _card, CreditLimit = 1000m, DueDay = 5, ClosingDaysBeforeDue = 4, ClosingInBusinessDays = true };
+        _repository.GetByAccountIdAsync(_card.Id, _userId).Returns(existing);
+
+        var result = await _service.SaveAsync(_card.Id, new SaveCreditCardRequest(1000m, 5, 7), _userId);
+
+        Assert.False(existing.ClosingInBusinessDays);
+        Assert.False(result.ClosingInBusinessDays);
+    }
 }

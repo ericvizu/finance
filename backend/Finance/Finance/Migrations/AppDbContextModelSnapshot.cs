@@ -152,6 +152,9 @@ namespace Finance.Migrations
                     b.Property<int>("ClosingDaysBeforeDue")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ClosingInBusinessDays")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")

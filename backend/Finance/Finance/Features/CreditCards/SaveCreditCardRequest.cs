@@ -16,5 +16,8 @@ public record SaveCreditCardRequest(
     // Estimate only: the bank moves the real closing date (item 23 lets each invoice have its own)
     [Required(ErrorMessage = "Closing days before due is mandatory.")]
     [Range(1, 28, ErrorMessage = "Closing days before due must be between 1 and 28.")]
-    int? ClosingDaysBeforeDue
+    int? ClosingDaysBeforeDue,
+
+    // Optional (false): count ClosingDaysBeforeDue in business days, skipping weekends and the bank holidays
+    bool? ClosingInBusinessDays = null
 );

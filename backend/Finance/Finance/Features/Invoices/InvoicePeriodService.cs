@@ -26,7 +26,7 @@ public class InvoicePeriodService : IInvoicePeriodService
         return new InvoiceCalendar(cards.Select(card => new InvoiceCalendar.Card(
             card.AccountId,
             card.DueDay,
-            card.ClosingDaysBeforeDue,
+            ClosingRule.Of(card),
             invoices.Where(i => i.AccountId == card.AccountId).Select(i => (i.ClosingDate, i.DueDate)).ToList())).ToList());
     }
 }
@@ -35,7 +35,7 @@ public class InvoicePeriodService : IInvoicePeriodService
 // installments of a card purchase fall
 public sealed class InvoiceCalendar
 {
-    public sealed record Card(Guid AccountId, int DueDay, int ClosingDaysBeforeDue, IReadOnlyList<(DateOnly Closing, DateOnly Due)> Invoices);
+    public sealed record Card(Guid AccountId, int DueDay, ClosingRule Closing, IReadOnlyList<(DateOnly Closing, DateOnly Due)> Invoices);
 
     public static readonly InvoiceCalendar Empty = new([]);
 
@@ -54,7 +54,7 @@ public sealed class InvoiceCalendar
         foreach (var card in _cards.Values)
         {
             var ofTheMonth = InvoiceMonths
-                .Periods(card.Invoices, card.DueDay, card.ClosingDaysBeforeDue, first.AddMonths(-1), first.AddMonths(2))
+                .Periods(card.Invoices, card.DueDay, card.Closing, first.AddMonths(-1), first.AddMonths(2))
                 .Where(p => p.Month == first)
                 .ToList();
             if (ofTheMonth.Count > 0)
@@ -75,7 +75,7 @@ public sealed class InvoiceCalendar
         }
 
         return InvoiceMonths
-            .Periods(card.Invoices, card.DueDay, card.ClosingDaysBeforeDue, date, date)
+            .Periods(card.Invoices, card.DueDay, card.Closing, date, date)
             .First(p => p.Contains(date))
             .Month;
     }
@@ -84,7 +84,7 @@ public sealed class InvoiceCalendar
     public IReadOnlyList<DateOnly>? InstallmentDates(Guid accountId, DateOnly firstDate, int count)
     {
         return _cards.TryGetValue(accountId, out var card)
-            ? InvoiceMonths.InstallmentDates(card.Invoices, card.DueDay, card.ClosingDaysBeforeDue, firstDate, count)
+            ? InvoiceMonths.InstallmentDates(card.Invoices, card.DueDay, card.Closing, firstDate, count)
             : null;
     }
 }

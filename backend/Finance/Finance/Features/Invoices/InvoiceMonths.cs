@@ -43,15 +43,15 @@ public static class InvoiceMonths
     public static IReadOnlyList<Period> Periods(
         IReadOnlyList<(DateOnly Closing, DateOnly Due)> stored,
         int dueDay,
-        int closingDaysBeforeDue,
+        ClosingRule closingRule,
         DateOnly from,
         DateOnly to)
     {
         var periods = new List<Period>();
         if (stored.Count == 0)
         {
-            var open = InvoiceDates.OpenInvoice(from, dueDay, closingDaysBeforeDue);
-            var previous = InvoiceDates.PreviousBefore(open.Closing, open.Due, dueDay, closingDaysBeforeDue);
+            var open = InvoiceDates.OpenInvoice(from, dueDay, closingRule);
+            var previous = InvoiceDates.PreviousBefore(open.Closing, open.Due, dueDay, closingRule);
             periods.Add(new Period(previous.Closing, open.Closing, open.Due));
         }
         else
@@ -68,8 +68,8 @@ public static class InvoiceMonths
         while (periods[0].Start > from)
         {
             var first = periods[0];
-            var before = InvoiceDates.PreviousBefore(first.Closing, first.Due, dueDay, closingDaysBeforeDue);
-            var beforeStart = InvoiceDates.PreviousBefore(first.Start, before.Due, dueDay, closingDaysBeforeDue).Closing;
+            var before = InvoiceDates.PreviousBefore(first.Closing, first.Due, dueDay, closingRule);
+            var beforeStart = InvoiceDates.PreviousBefore(first.Start, before.Due, dueDay, closingRule).Closing;
             periods.Insert(0, new Period(beforeStart, first.Start, before.Due));
         }
 
@@ -77,7 +77,7 @@ public static class InvoiceMonths
         while (periods[^1].Closing <= to)
         {
             var last = periods[^1];
-            var next = InvoiceDates.NextAfter(last.Closing, last.Due, dueDay, closingDaysBeforeDue);
+            var next = InvoiceDates.NextAfter(last.Closing, last.Due, dueDay, closingRule);
             periods.Add(new Period(last.Closing, next.Closing, next.Due));
         }
 
@@ -89,11 +89,11 @@ public static class InvoiceMonths
     public static IReadOnlyList<DateOnly> InstallmentDates(
         IReadOnlyList<(DateOnly Closing, DateOnly Due)> stored,
         int dueDay,
-        int closingDaysBeforeDue,
+        ClosingRule closingRule,
         DateOnly firstDate,
         int count)
     {
-        var periods = Periods(stored, dueDay, closingDaysBeforeDue, firstDate, firstDate.AddMonths(count + 1));
+        var periods = Periods(stored, dueDay, closingRule, firstDate, firstDate.AddMonths(count + 1));
         var index = periods.ToList().FindIndex(p => p.Contains(firstDate));
         return Enumerable.Range(0, count)
             .Select(i => i == 0 ? firstDate : periods[index + i].Start)

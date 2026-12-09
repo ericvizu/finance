@@ -15,7 +15,7 @@ public static class InvoiceSchedule
         DateOnly? firstMovement,
         DateOnly? lastMovement,
         int dueDay,
-        int closingDaysBeforeDue)
+        ClosingRule closingRule)
     {
         var missing = new List<(DateOnly Closing, DateOnly Due)>();
         var ordered = existing.OrderBy(i => i.Closing).ToList();
@@ -23,7 +23,7 @@ public static class InvoiceSchedule
         if (ordered.Count == 0)
         {
             var start = firstMovement is { } f && f < today ? f : today;
-            var open = InvoiceDates.OpenInvoice(start, dueDay, closingDaysBeforeDue);
+            var open = InvoiceDates.OpenInvoice(start, dueDay, closingRule);
             missing.Add(open);
             ordered.Add(open);
         }
@@ -32,14 +32,14 @@ public static class InvoiceSchedule
         var reference = lastMovement is { } l && l > today ? l : today;
         while (last.Closing <= reference)
         {
-            last = InvoiceDates.NextAfter(last.Closing, last.Due, dueDay, closingDaysBeforeDue);
+            last = InvoiceDates.NextAfter(last.Closing, last.Due, dueDay, closingRule);
             missing.Add(last);
         }
 
         var first = ordered[0];
         while (firstMovement is { } oldest && oldest < PeriodStart(null, first.Closing))
         {
-            first = InvoiceDates.PreviousBefore(first.Closing, first.Due, dueDay, closingDaysBeforeDue);
+            first = InvoiceDates.PreviousBefore(first.Closing, first.Due, dueDay, closingRule);
             missing.Add(first);
         }
 
