@@ -22,4 +22,10 @@ public class TransactionService : ITransactionService
         var totalPages = (int)Math.Ceiling(totalCount / (double)pagination.PageSize);
         return new PagedResponse<TransactionResponse>(items, pagination.Page, pagination.PageSize, totalCount, totalPages);
     }
+
+    public async Task<TransactionTotalResponse> GetTotalByUserIdAsync(Guid userId, TransactionListFilter filter)
+    {
+        filter.Validate();
+        return await _repository.GetTotalByUserIdAsync(userId, filter);
+    }
 }

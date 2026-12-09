@@ -27,4 +27,11 @@ public class TransactionController : BaseApiController
         var result = await _transactionService.GetAllByUserIdAsync(GetUserId(), filter, pagination);
         return Ok(result);
     }
+
+    // The sum of what the same filters bring, across all pages (e.g. accountId of a person: how much is owed)
+    [HttpGet("total")]
+    public async Task<ActionResult<TransactionTotalResponse>> GetTotal([FromQuery] TransactionListFilter filter)
+    {
+        return Ok(await _transactionService.GetTotalByUserIdAsync(GetUserId(), filter));
+    }
 }

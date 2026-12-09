@@ -57,4 +57,26 @@ public class TransactionServiceTests
         Assert.Equal(5, result.TotalCount);
         Assert.Equal(3, result.TotalPages);
     }
+
+    [Fact]
+    public async Task GetTotalByUserIdAsync_Throws_WhenFromIsLaterThanTo()
+    {
+        var filter = new TransactionListFilter { From = new DateOnly(2026, 6, 30), To = new DateOnly(2026, 6, 1) };
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.GetTotalByUserIdAsync(_userId, filter));
+
+        await _repository.DidNotReceiveWithAnyArgs().GetTotalByUserIdAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task GetTotalByUserIdAsync_ReturnsTheSumsOfTheFilters()
+    {
+        var filter = new TransactionListFilter { AccountId = Guid.NewGuid() };
+        var total = new TransactionTotalResponse(0m, 482.64m, 0m, 0m, -482.64m, 3);
+        _repository.GetTotalByUserIdAsync(_userId, filter).Returns(total);
+
+        var result = await _service.GetTotalByUserIdAsync(_userId, filter);
+
+        Assert.Same(total, result);
+    }
 }

@@ -18,14 +18,7 @@ public class TransactionRepository : ITransactionRepository
     public async Task<(IReadOnlyList<TransactionResponse> Items, int TotalCount)> GetPagedByUserIdAsync(
         Guid userId, TransactionListFilter filter, int page, int pageSize)
     {
-        var query = Rows(userId, filter.Type, filter.CategoryId);
-
-        if (filter.From.HasValue)
-            query = query.Where(t => t.Date >= filter.From.Value);
-        if (filter.To.HasValue)
-            query = query.Where(t => t.Date <= filter.To.Value);
-        if (filter.AccountId.HasValue)
-            query = query.Where(t => t.AccountId == filter.AccountId.Value || t.ToAccountId == filter.AccountId.Value);
+        var query = Filtered(userId, filter);
 
         var totalCount = await query.CountAsync();
 
@@ -43,6 +36,40 @@ public class TransactionRepository : ITransactionRepository
             .ToListAsync();
 
         return (items, totalCount);
+    }
+
+    public async Task<TransactionTotalResponse> GetTotalByUserIdAsync(Guid userId, TransactionListFilter filter)
+    {
+        var account = filter.AccountId;
+        var groups = await Filtered(userId, filter)
+            .GroupBy(t => new { t.Type, Leaving = account.HasValue && t.AccountId == account.Value })
+            .Select(g => new { g.Key.Type, g.Key.Leaving, Sum = g.Sum(t => t.Amount), Count = g.Count() })
+            .ToListAsync();
+
+        decimal Sum(TransactionType type, bool? leaving = null) =>
+            groups.Where(g => g.Type == type && (leaving is null || g.Leaving == leaving)).Sum(g => g.Sum);
+
+        var income = Sum(TransactionType.Income);
+        var expense = Sum(TransactionType.Expense);
+        var transfersIn = account.HasValue ? Sum(TransactionType.Transfer, false) : 0;
+        var transfersOut = account.HasValue ? Sum(TransactionType.Transfer, true) : 0;
+        return new TransactionTotalResponse(
+            income, expense, transfersIn, transfersOut, income - expense + transfersIn - transfersOut, groups.Sum(g => g.Count));
+    }
+
+    // The rows of the list with the period and account filters (the account matches either side of a transfer)
+    private IQueryable<TransactionRow> Filtered(Guid userId, TransactionListFilter filter)
+    {
+        var query = Rows(userId, filter.Type, filter.CategoryId);
+
+        if (filter.From.HasValue)
+            query = query.Where(t => t.Date >= filter.From.Value);
+        if (filter.To.HasValue)
+            query = query.Where(t => t.Date <= filter.To.Value);
+        if (filter.AccountId.HasValue)
+            query = query.Where(t => t.AccountId == filter.AccountId.Value || t.ToAccountId == filter.AccountId.Value);
+
+        return query;
     }
 
     // All kinds in the same shape; only the kind asked for when a type is informed.
