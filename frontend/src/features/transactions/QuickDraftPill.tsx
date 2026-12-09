@@ -5,6 +5,9 @@ import { useCategoryLookup } from "./categoryLookup";
 import { quickHasContent, setQuick, useQuick } from "./quickDraftStore";
 import styles from "./QuickDraftPill.module.css";
 
+// Telas que já mostram o lançamento rápido (Início e Lançamentos): nelas o aviso não aparece
+const QUICK_PAGES = ["/", "/transactions"];
+
 // Rascunho do lançamento rápido em andamento, visto de outra tela: um clique volta para ele
 export function QuickDraftPill() {
   const quick = useQuick();
@@ -12,7 +15,7 @@ export function QuickDraftPill() {
   const navigate = useNavigate();
   const categories = useCategoryLookup();
 
-  if (location.pathname === "/transactions" || !quickHasContent(quick)) return null;
+  if (QUICK_PAGES.includes(location.pathname) || !quickHasContent(quick)) return null;
   const category = categories.get(quick.draft.categoryId);
 
   return (
