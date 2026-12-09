@@ -16,6 +16,7 @@ import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
 import { itemsError, newItem, toItemInputs } from "./itemsDraft";
 import { ItemsEditor, SplitLink } from "./ItemsEditor";
+import { useQuickExample } from "./quickExample";
 import { parseQuick } from "./quickParser";
 import {
   emptyDraft,
@@ -52,15 +53,12 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
   // Receita não tem itens: eles ficam guardados no rascunho e voltam ao trocar de novo para Despesa
   const items = draft.type === "Expense" ? draft.items : null;
   const accountExists = !draft.accountId || accounts.some((a) => a.id === draft.accountId);
+  const parserCategories = categories.all.map((c) => ({ id: c.id, name: c.name, type: c.type, aliases: c.aliases }));
+  const example = useQuickExample(parserCategories, accounts);
 
   function changeText(next: string) {
     setLastSaved(null);
-    const parsed = parseQuick(
-      next,
-      categories.all.map((c) => ({ id: c.id, name: c.name, type: c.type, aliases: c.aliases })),
-      accounts,
-      todayIso(),
-    );
+    const parsed = parseQuick(next, parserCategories, accounts, todayIso());
     const base = emptyDraft();
     setQuick((current) => {
       const pick = <K extends DraftField>(field: K, value: QuickDraft[K]): QuickDraft[K] =>
@@ -165,12 +163,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
             }}
           >
             <Search size={16} aria-hidden className={styles.freeIcon} />
-            <Input
-              ref={inputRef}
-              className={styles.freeInput}
-              placeholder="ex.: pdq 7 picpay · 15 picpay = 10 monster + 5 pdq"
-              autoComplete="off"
-            />
+            <Input ref={inputRef} className={styles.freeInput} placeholder={example} autoComplete="off" />
           </AriaTextField>
           <p className={styles.group}>
             Confira os campos antes de salvar. Compra mista: o total, “=” e os itens separados por “+”.
