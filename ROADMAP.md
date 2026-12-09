@@ -360,6 +360,25 @@ Pedidas durante o uso, para uma rodada de correções no front (sem ordem defini
 
 > Feito: o aviso "Lançamento rápido em andamento" só conta o que se perderia (texto, valor, categoria, descrição ou itens; conta, data e tipo já vêm preenchidos) e, quando tudo é apagado, os campos mexidos à mão voltam a ser preenchidos pelo texto. Trocar para Receita não apaga mais os itens da compra mista: eles ficam guardados no rascunho (sem aparecer nem ir para o salvamento) e voltam ao trocar de novo para Despesa, como já fazia o painel de edição. Textos: 38 reescritos em 16 telas (notas dos painéis, dicas dos campos, subtítulos e tooltips), sem jargão nem frase cortada e com os mesmos termos em todo lugar (ex.: "Para selecionar vários lançamentos, use a visualização em tabela", "Alterações valem a partir do próximo mês; excluir não apaga o que já foi lançado"). Testado no navegador (digitar, mexer na descrição e apagar tudo → o aviso some; com texto ele aparece; "15 picpay = 10 monster + 5 pdq" → Receita → Despesa traz de volta 10,00 + 5,00); tsc e lint passam; as imagens Docker do front compilam.
 
+## Ajustes de usabilidade
+
+Pedidos durante o uso, depois da rodada de correções. Branch `fix/usability-adjustments`:
+
+- [x] `fix: app name capitalized`
+- [x] `fix: currency symbol on summary values`
+- [x] `fix: month page renamed to home`
+- [x] `fix: currency symbol sized to fit the summary cards`
+- [x] `feat: quick entry example from the user's own entries`
+- [x] `fix: quick entry notice hidden on the home page`
+- [x] `misc: roadmap updated`
+
+- **Nome do app:** "finance" vira "Finance" no menu e nas telas de entrar e criar conta.
+- **R$ nos indicadores:** os valores de destaque têm o "R$": indicadores da Início (Entrou, Saiu, Sobra, Acertos com pessoas) e do Ano, totais de Receitas fixas e Despesas fixas, de Parcelados e de Faturas.
+- **Mês → Início:** a tela principal se chama Início no menu e no caminho do topo.
+- **Exemplo do lançamento rápido:** o exemplo padrão continua para quem ainda não lançou nada; quem já lançou vê um exemplo com as próprias categorias, apelidos e contas.
+
+> Feito: componente `Currency` com o "R$" menor e mais claro que o número, sem quebrar a linha ("R$ 1.500,00", "+R$ 1.377,80" na sobra), nos indicadores da Início e do Ano e nos totais de Receitas fixas, Despesas fixas, Parcelados e Faturas (tabelas e listas continuam sem o símbolo); o valor dos indicadores encolhe com o card (container query, de 18 a 22 px) para caber em janela estreita. Menu e caminho do topo dizem Início, e a página não encontrada leva para o início. O exemplo do lançamento rápido sai das despesas dos últimos 6 meses (até 50): a categoria mais lançada, escrita pelo menor apelido ou nome, com o valor e a conta da última vez ("mkt 15,90 picpay"), mais uma compra mista: a última de verdade com os itens dela, ou duas categorias da mesma conta ("22,90 picpay = 7 pdq + 15,90 mkt"). Parcelas, estornos e categorias apagadas ficam de fora, e um exemplo só aparece se o próprio lançamento rápido entende o texto de volta com a mesma categoria, conta e valor; sem despesas fica o padrão. O aviso "Lançamento rápido em andamento" também some na Início, que já mostra o lançamento rápido. Testado no navegador (indicadores da Início e do Ano, Despesas fixas, exemplo "mkt 15,90 picpay" com os dados de teste, aviso só fora da Início e de Lançamentos) e com dados simulados (sem despesas, só receitas, uma e duas categorias, conta de duas palavras, compra mista real e ainda carregando, parcela e categoria apagada); tsc e lint passam; a imagem Docker do front compila.
+
 ---
 
 ## Próximas implementações
