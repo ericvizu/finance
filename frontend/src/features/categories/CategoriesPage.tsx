@@ -54,6 +54,8 @@ export default function CategoriesPage() {
   const backToQuick = () => quickCreate && navigate(quickCreate.returnTo, { state: { focusQuick: true } });
   // Grupo em que a nova subcategoria começa (guardado no clique, antes de a seleção mudar)
   const [newParent, setNewParent] = useState<string | null>(null);
+  // Criação em sequência: cada categoria criada recomeça o formulário (nova chave) e mostra qual acabou de ser criada
+  const [created, setCreated] = useState<{ count: number; name: string } | null>(null);
   const categories = useCategories(type);
 
   const tree = buildTree(categories.data ?? []);
@@ -87,14 +89,22 @@ export default function CategoriesPage() {
   } else if (selected === NEW_GROUP || selected === NEW_SUB) {
     panel = (
       <CategoryPanel
-        // Trocar o tipo recomeça o formulário (o grupo escolhido era do outro tipo)
-        key={`${selected}-${type}`}
+        // Trocar o tipo recomeça o formulário (o grupo escolhido era do outro tipo); criar uma recomeça para a próxima
+        key={`${selected}-${type}-${created?.count ?? 0}`}
         kind={selected === NEW_GROUP ? "group" : "sub"}
         type={type}
         groups={groups}
         defaultParentId={selected === NEW_SUB ? newParent : null}
-        onClose={() => setSelected(null)}
-        onSaved={setSelected}
+        createdName={created?.name}
+        onClose={() => {
+          setCreated(null);
+          setSelected(null);
+        }}
+        onSaved={(_, saved) => {
+          // Fica na criação, limpa, no mesmo grupo: dá para criar outra em seguida
+          if (selected === NEW_SUB) setNewParent(saved.parentId);
+          setCreated((current) => ({ count: (current?.count ?? 0) + 1, name: saved.name }));
+        }}
       />
     );
   } else if (current) {
@@ -128,7 +138,12 @@ export default function CategoriesPage() {
         title="Categorias"
         actions={
           <>
-            <Button onPress={() => setSelected(NEW_GROUP)}>
+            <Button
+              onPress={() => {
+                setCreated(null);
+                setSelected(NEW_GROUP);
+              }}
+            >
               <Plus size={16} aria-hidden />
               Novo grupo
             </Button>
@@ -137,6 +152,7 @@ export default function CategoriesPage() {
               onPress={() => {
                 // Já vem no grupo que está aberto (ou no grupo da subcategoria aberta)
                 setNewParent(current ? (current.level === 0 ? current.id : current.category.parentId) : null);
+                setCreated(null);
                 setSelected(NEW_SUB);
               }}
             >
@@ -178,7 +194,10 @@ export default function CategoriesPage() {
               selectedKeys={current ? [current.id] : []}
               onSelectionChange={(keys) => {
                 const [id] = keys === "all" ? [] : [...keys];
-                if (id !== undefined) setSelected(String(id));
+                if (id !== undefined) {
+                  setCreated(null);
+                  setSelected(String(id));
+                }
               }}
               renderEmptyState={() => (
                 <div className={styles.empty}>Nenhuma categoria de {typeLabel} ainda. Comece em Novo grupo.</div>
@@ -243,9 +262,11 @@ interface CategoryPanelProps {
   defaultName?: string;
   /** Aberto pelo lançamento rápido: categoria solta ou dentro de um grupo; salvar (ou cancelar) volta para ele */
   fromQuick?: boolean;
+  /** Na criação em sequência: o nome da que acabou de ser criada */
+  createdName?: string;
   badge?: string;
   onClose: () => void;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, saved: { name: string; parentId: string | null }) => void;
   onDeleted?: () => void;
 }
 
@@ -260,6 +281,7 @@ function CategoryPanel({
   defaultParentId = null,
   defaultName = "",
   fromQuick,
+  createdName,
   badge,
   onClose,
   onSaved,
@@ -303,7 +325,7 @@ function CategoryPanel({
       {
         onSuccess: (result) => {
           setSaved(true);
-          onSaved(result.id);
+          onSaved(result.id, { name: name.trim(), parentId });
         },
       },
     );
@@ -328,6 +350,13 @@ function CategoryPanel({
     <SidePanel title={title} badge={badge} onClose={onClose}>
       <form onSubmit={submit} noValidate className={styles.form}>
         {fromQuick && <QuickCreateBanner name={name} />}
+        {createdName && (
+          <PanelNote>
+            <span role="status">
+              “{createdName}” criada. Preencha a próxima{isNewSub ? " (o grupo continua o mesmo)" : ""}.
+            </span>
+          </PanelNote>
+        )}
         <FormGrid>
           <TextField
             label="Nome"
