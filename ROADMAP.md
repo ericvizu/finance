@@ -485,6 +485,36 @@ Os itens da compra mista paravam de seguir o texto, e o app ganhou versão e um 
 
 > Feito: "Detalhar em itens" contava como mexer nos itens à mão, então o que vinha depois do "=" não chegava mais neles (ficava 19,98 + um item vazio), e o rascunho ficava travado até salvar, mesmo apagando o texto. Agora "Detalhar" e "Remover detalhamento" mudam só a forma do lançamento: a divisão do botão fica enquanto o texto não tem itens, e os itens escritos depois do "=" tomam o lugar dela. Apagar o texto todo também libera o que tinha sido mexido à mão. Item sem categoria herda a categoria escrita antes do "=" (`10 bebidas picpay = 5 coca + 5 monster` → dois itens em Bebidas, com as descrições "coca" e "monster"). Versão 1.0.0 no `package.json` e no `Finance.csproj`, mostrada no rodapé do menu. Release = tag `v1.0.0` + backup com a versão no nome (`backup-db.ps1 -Label v1.0.0`) + imagens Docker `finance-api:1.0.0` e `finance-web:1.0.0` (`FINANCE_VERSION` no `compose.yaml`); o README explica como voltar (restaurar o backup e subir as imagens da versão, sem compilar). Testado: 407 testes unitários, Bruno completo na dev API (229 requests, 464 testes), build de produção, navegador na dev (o caso do print, um rascunho já travado destravando ao apagar o texto, herança da categoria, lançamento salvo com os itens "coca" e "monster", "v1.0.0" no menu).
 
+
+## Versão 1.1 — busca e marcadores
+
+Combinado em 09/12/2026, depois da v1.0.0. A partir daqui cada branch entra na main com `git merge --no-ff` (um commit de merge por funcionalidade). Decisões:
+- **Categoria de um item com marcador:** vale a categoria escrita no próprio item, senão a categoria padrão do marcador, senão a categoria antes do "=" (`15 comida picpay = 10 monster + 5 pdq` → o Monster em Bebidas; uma Coca no delivery é `5 coca delivery`).
+- **Um marcador por lançamento ou item** (sem vários). "Vícios" = filtrar por Coca e Monster juntos.
+- **Conversão no banco real:** Coca-Cola e Energético viram os marcadores Coca e Monster (padrão: nova Comida › Bebidas); Pão de queijo vira o marcador Pão de queijo (padrão: nova Comida › Lanches).
+- **Ordem:** a busca primeiro, depois os marcadores. A tag `v1.1.0` só sai depois que o usuário avaliar no uso.
+
+### `feat/description-search`
+A busca pela descrição da 3ª rodada.
+- [x] `feat: transactions search by description`
+- [x] `feat: search field on the transactions filters`
+- [x] `misc: bruno files updated`
+- [x] `misc: roadmap updated`
+
+> Feito: `search` em `api/Transaction` e `api/Transaction/total`: procura o texto na descrição do lançamento e na de cada item, sem diferenciar maiúsculas e acentos (extensão `unaccent` do Postgres, migration `AddUnaccentExtension`); `%` e `_` digitados valem como letras. Numa compra mista achada por um item, a soma conta só os itens achados (Mercado 15,00 = Coca 5,00 + Pão de queijo 10,00: "coca" soma 5,00); achada pela descrição da compra, conta a compra inteira. Lançamentos: campo "Busca" nos filtros (na URL como `q`), que filtra depois de uma pausa na digitação, com "×" para limpar; "Limpar filtros" também limpa a busca. Testado: testes unitários do padrão da busca, Bruno completo na dev API (231 requests, 472 testes), navegador na dev ("COCA" acha a compra mista e soma 5,00).
+
+### `feat/tags`
+Marcadores: o que é a compra (Coca, Monster), além da categoria (para onde vai o dinheiro).
+- [ ] `feat: tag entity`
+- [ ] `feat: tag crud`
+- [ ] `feat: tags on expenses and items`
+- [ ] `feat: convert subcategory into tag`
+- [ ] `feat: tags page`
+- [ ] `feat: tag field on transactions and items`
+- [ ] `feat: quick entry recognizes tags`
+- [ ] `misc: bruno files updated`
+- [ ] `misc: roadmap updated`
+
 ---
 
 ## Próximas implementações
