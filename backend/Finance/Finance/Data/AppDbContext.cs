@@ -33,6 +33,9 @@ public class AppDbContext : DbContext
     // Configuration for the database schema using Fluent API.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // unaccent(): the transactions search ignores accents ("pao" finds "Pão de queijo")
+        modelBuilder.HasPostgresExtension("unaccent");
+
         modelBuilder.Entity<User>(entity =>
         {
             // PK using UUID v7

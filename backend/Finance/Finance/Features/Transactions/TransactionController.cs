@@ -17,8 +17,8 @@ public class TransactionController : BaseApiController
         _transactionService = transactionService;
     }
 
-    // Optional filters: ?type=Expense&from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...
-    // (a group in categoryId also brings its subcategories). Pagination: &page=1&pageSize=20 (max 100)
+    // Optional filters: ?type=Expense&from=2026-01-01&to=2026-01-31&accountId=...&categoryId=...&search=coca
+    // (a group in categoryId also brings its subcategories; search looks at the descriptions, items included). Pagination: &page=1&pageSize=20 (max 100)
     // Newest first; 'from' later than 'to' -> 400 via GlobalExceptionHandler
     [HttpGet]
     public async Task<ActionResult<PagedResponse<TransactionResponse>>> GetAll(
