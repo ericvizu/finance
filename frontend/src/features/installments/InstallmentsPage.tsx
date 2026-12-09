@@ -1,3 +1,4 @@
+import { Currency } from "../../components/ui/Currency";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
@@ -9,7 +10,7 @@ import { PanelNote, SidePanel, SidePanelLayout } from "../../components/ui/SideP
 import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../components/ui/Table";
 import { errorMessage } from "../../lib/api/errors";
 import { formatDate } from "../../lib/date";
-import { formatBRL, formatCents } from "../../lib/money";
+import { formatCents } from "../../lib/money";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "../transactions/categoryLookup";
 import { InstallmentEditPanel, NewInstallmentPanel } from "./InstallmentPanel";
@@ -89,11 +90,15 @@ export default function InstallmentsPage() {
               <div className={styles.totals}>
                 <div>
                   <small>Falta pagar</small>
-                  <b className="num neg">{formatBRL(remaining)}</b>
+                  <b className="num neg">
+                    <Currency cents={remaining} />
+                  </b>
                 </div>
                 <div>
                   <small>Parcelas por mês</small>
-                  <b className="num">{formatBRL(monthly)}</b>
+                  <b className="num">
+                    <Currency cents={monthly} />
+                  </b>
                 </div>
               </div>
             </Panel>

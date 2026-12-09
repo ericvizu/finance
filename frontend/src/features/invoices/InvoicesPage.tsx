@@ -1,3 +1,4 @@
+import { Currency } from "../../components/ui/Currency";
 import { useState, type FormEvent } from "react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
@@ -12,7 +13,7 @@ import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../comp
 import { FormGrid } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
 import { addDays, formatDate, todayIso } from "../../lib/date";
-import { formatBRL, formatCents } from "../../lib/money";
+import { formatCents } from "../../lib/money";
 import { useAccounts } from "../accounts/accountsApi";
 import { SignedAmount } from "../transactions/SignedAmount";
 import { useTransactions } from "../transactions/transactionsApi";
@@ -102,11 +103,15 @@ export default function InvoicesPage() {
               <div className={styles.totals}>
                 <div>
                   <small>A pagar (fechadas)</small>
-                  <b className={`num ${toPayTotal > 0 ? "neg" : ""}`}>{formatBRL(toPayTotal)}</b>
+                  <b className={`num ${toPayTotal > 0 ? "neg" : ""}`}>
+                    <Currency cents={toPayTotal} />
+                  </b>
                 </div>
                 <div>
                   <small>Em aberto (faturas atuais)</small>
-                  <b className="num">{formatBRL(openTotal)}</b>
+                  <b className="num">
+                    <Currency cents={openTotal} />
+                  </b>
                 </div>
               </div>
               <div className={styles.cards}>
@@ -121,7 +126,9 @@ export default function InvoicesPage() {
                     <span className={styles.cardName}>{card.name}</span>
                     {card.open && (
                       <>
-                        <b className="num">{formatBRL(card.open.total)}</b>
+                        <b className="num">
+                          <Currency cents={card.open.total} />
+                        </b>
                         <small>
                           fatura atual · fecha {shortDate(card.open.closingDate)} · vence {shortDate(card.open.dueDate)}
                         </small>

@@ -43,6 +43,16 @@ a {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+/* Valor de destaque (componente Currency): o "R$" menor e mais claro que o número, sem quebrar a linha */
+.currency {
+  white-space: nowrap;
+}
+.currencySymbol {
+  margin-right: 0.25em;
+  font-size: 0.68em;
+  font-weight: 500;
+  opacity: 0.7;
+}
 .pos {
   color: var(--pos);
 }

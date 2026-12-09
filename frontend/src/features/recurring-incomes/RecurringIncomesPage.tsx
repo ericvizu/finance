@@ -1,3 +1,4 @@
+import { Currency } from "../../components/ui/Currency";
 import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
@@ -13,7 +14,7 @@ import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../comp
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
 import { monthName, toIsoDate } from "../../lib/date";
-import { formatBRL, formatCents } from "../../lib/money";
+import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
 import { useAccounts } from "../accounts/accountsApi";
 import { useSalaries } from "../salary/salaryApi";
@@ -108,7 +109,9 @@ export default function RecurringIncomesPage() {
               <div className={styles.total}>
                 <div>
                   <small>Total esperado</small>
-                  <b className="num pos">{formatBRL(total)}</b>
+                  <b className="num pos">
+                    <Currency cents={total} />
+                  </b>
                 </div>
                 <div>
                   <small>Receitas</small>

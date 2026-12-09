@@ -11,13 +11,6 @@ export function formatCents(cents: number): string {
   return cents < 0 ? `-${text}` : text;
 }
 
-// Valores de destaque (indicadores e totais): 153700 → "R$ 1.537,00", com espaço que não quebra;
-// signed põe o "+" nos positivos (sobras): "+R$ 2.700,00", "-R$ 1.500,00"
-export function formatBRL(cents: number, signed = false): string {
-  const sign = cents < 0 ? "-" : signed && cents > 0 ? "+" : "";
-  return `${sign}R$\u00a0${formatter.format(Math.abs(cents) / 100)}`;
-}
-
 // 15.37 → "15,37" (valores que vêm da API)
 export function formatMoney(value: number): string {
   return formatCents(toCents(value));
