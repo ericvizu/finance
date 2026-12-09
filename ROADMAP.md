@@ -474,6 +474,17 @@ Pedidas durante o uso, depois da 2ª rodada (sem ordem definida; vêm mais).
 
 - **Lançamentos, busca pela descrição:** um campo de texto nos filtros da tela Lançamentos que acha os lançamentos cuja descrição (ou a descrição de um item da compra mista) contém o que foi digitado, sem diferenciar maiúsculas e acentos, com a soma do resultado como nos outros filtros. Serve para acompanhar um item sem criar uma subcategoria para ele (ex.: "coca" acha as Cocas de Comida › Bebidas, do mercado e do delivery). As categorias ficam em dois níveis, no nível do orçamento, e o item específico vai na descrição.
 
+
+### Lançamento rápido e versão 1.0.0 (`fix/quick-entry-items`)
+Os itens da compra mista paravam de seguir o texto, e o app ganhou versão e um jeito seguro de voltar a ela.
+- [x] `fix: quick entry items follow the text`
+- [x] `feat: items inherit the entry category`
+- [x] `feat: app version 1.0.0`
+- [x] `feat: versioned release and rollback`
+- [x] `misc: roadmap updated`
+
+> Feito: "Detalhar em itens" contava como mexer nos itens à mão, então o que vinha depois do "=" não chegava mais neles (ficava 19,98 + um item vazio), e o rascunho ficava travado até salvar, mesmo apagando o texto. Agora "Detalhar" e "Remover detalhamento" mudam só a forma do lançamento: a divisão do botão fica enquanto o texto não tem itens, e os itens escritos depois do "=" tomam o lugar dela. Apagar o texto todo também libera o que tinha sido mexido à mão. Item sem categoria herda a categoria escrita antes do "=" (`10 bebidas picpay = 5 coca + 5 monster` → dois itens em Bebidas, com as descrições "coca" e "monster"). Versão 1.0.0 no `package.json` e no `Finance.csproj`, mostrada no rodapé do menu. Release = tag `v1.0.0` + backup com a versão no nome (`backup-db.ps1 -Label v1.0.0`) + imagens Docker `finance-api:1.0.0` e `finance-web:1.0.0` (`FINANCE_VERSION` no `compose.yaml`); o README explica como voltar (restaurar o backup e subir as imagens da versão, sem compilar). Testado: 407 testes unitários, Bruno completo na dev API (229 requests, 464 testes), build de produção, navegador na dev (o caso do print, um rascunho já travado destravando ao apagar o texto, herança da categoria, lançamento salvo com os itens "coca" e "monster", "v1.0.0" no menu).
+
 ---
 
 ## Próximas implementações
