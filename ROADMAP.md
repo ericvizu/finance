@@ -457,6 +457,16 @@ Categoria só da lista, categorias criadas em sequência, dia da despesa fixa (d
 
 > Feito: no menu lateral, os itens ficaram mais próximos (5px em cima e embaixo em vez de 7px, 1px entre eles) e o título "Cadastros" ganhou 18px de distância do grupo principal (Início, Lançamentos, Ano…). Conferido no navegador.
 
+### Bloco E — cartão (`feat/business-day-closing`)
+Fechamento do cartão em dias úteis.
+- [x] `feat: business days calendar`
+- [x] `feat: card closing in business days`
+- [x] `feat: business days option on the card form`
+- [x] `misc: bruno files updated`
+- [x] `misc: roadmap updated`
+
+> Feito: `BusinessDays` sabe os dias úteis dos bancos: sem sábados, domingos e os feriados bancários nacionais (1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11, 25/12 e os que andam com a Páscoa: segunda e terça de Carnaval, Sexta-feira Santa e Corpus Christi). `Subtract` conta N dias úteis para trás (4 antes de terça 05/01/2027 = 29/12/2026). O cartão ganhou `ClosingInBusinessDays` (migration `AddCreditCardClosingInBusinessDays`, falso nos que já existem) e `closingInBusinessDays` em `api/CreditCard` (opcional; sem ele, dias corridos). A regra (`ClosingRule`: quantos dias e se são úteis) passa por todas as estimativas de fatura: a fatura aberta, as faturas geradas, os períodos do mês da fatura e as datas das parcelas. As datas reais em Faturas continuam valendo. Contas: no cartão, "Contados em" Dias corridos ou Dias úteis, ao lado do Fechamento. Com 4 dias úteis e vencimento no dia 5, setembro, outubro e dezembro de 2026 batem com os fechamentos reais do Picpay (29/09, 29/10, 29/12); novembro (vencimento num sábado, fechou 26/11) continua precisando da data real em Faturas. Testado: 407 testes unitários, Bruno completo na dev API (229 requests, 464 testes), nenhuma mudança pendente no modelo do EF, navegador na dev (cartão com 4 dias úteis → fatura aberta fecha 29/12, que em dias corridos seria 01/01).
+
 ---
 
 ## Próximas implementações
