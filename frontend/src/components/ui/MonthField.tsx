@@ -9,6 +9,7 @@ import {
   TextField as AriaTextField,
 } from "react-aria-components";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { FieldClear } from "./FieldClear";
 import { FieldHelp, FieldLabel, type FieldBaseProps } from "./TextField";
 import { toIsoDate } from "../../lib/date";
 import styles from "./field.module.css";
@@ -25,6 +26,8 @@ export interface MonthFieldProps extends FieldBaseProps {
   emptyLabel?: string;
   isRequired?: boolean;
   isDisabled?: boolean;
+  /** Mostra o "×" que limpa o campo (padrão: quando não é obrigatório) */
+  isClearable?: boolean;
   "aria-label"?: string;
 }
 
@@ -54,8 +57,10 @@ export function MonthField({
   value,
   onChange,
   emptyLabel,
+  isClearable: clearableProp,
   ...props
 }: MonthFieldProps) {
+  const isClearable = clearableProp ?? !props.isRequired;
   const groupRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(format(value));
   const [invalid, setInvalid] = useState(false);
@@ -134,6 +139,7 @@ export function MonthField({
             }
           }}
         />
+        {isClearable && !props.isDisabled && text && <FieldClear label={label} onClear={() => choose(null)} />}
         <AriaButton
           className={styles.trigger}
           aria-label="Escolher o mês"

@@ -26,3 +26,20 @@
 .value[data-placeholder] {
   color: var(--faint);
 }
+
+/* O "×" fica por cima do botão, antes da seta (um botão não pode ficar dentro do outro) */
+.wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.wrap .clearSlot {
+  position: absolute;
+  top: 50%;
+  right: 28px;
+  transform: translateY(-50%);
+}
+
+.button[data-clearable] {
+  padding-right: 52px;
+}

@@ -16,6 +16,7 @@ import {
 } from "react-aria-components";
 import { CalendarDate, parseDate as toCalendarDate, today, getLocalTimeZone } from "@internationalized/date";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { FieldClear } from "./FieldClear";
 import { FieldHelp, FieldLabel, type FieldBaseProps } from "./TextField";
 import { formatDate, maskDate, parseDate, partialMonth, resolveDate, todayIso } from "../../lib/date";
 import styles from "./field.module.css";
@@ -29,6 +30,8 @@ export interface DateFieldProps extends FieldBaseProps {
   isRequired?: boolean;
   isDisabled?: boolean;
   autoFocus?: boolean;
+  /** Mostra o "×" que limpa o campo (padrão: quando não é obrigatório) */
+  isClearable?: boolean;
   /** Avisa quando há texto que ainda não é uma data (incompleto ou inválido): o valor fica null, mas o campo não está vazio */
   onPendingChange?: (pending: boolean) => void;
   "aria-label"?: string;
@@ -45,8 +48,10 @@ export function DateField({
   onChange,
   placeholder = "dd/mm/aaaa",
   onPendingChange,
+  isClearable: clearableProp,
   ...props
 }: DateFieldProps) {
+  const isClearable = clearableProp ?? !props.isRequired;
   const groupRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(formatDate(value));
   const [invalid, setInvalid] = useState(false);
@@ -119,6 +124,16 @@ export function DateField({
             }
           }}
         />
+        {isClearable && !props.isDisabled && text && (
+          <FieldClear
+            label={label}
+            onClear={() => {
+              setText("");
+              setInvalid(false);
+              emit(null, "");
+            }}
+          />
+        )}
         <AriaButton
           className={styles.trigger}
           aria-label="Abrir calendário"

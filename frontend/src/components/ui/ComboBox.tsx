@@ -11,6 +11,7 @@ import {
   type Key,
 } from "react-aria-components";
 import { ChevronDown, Plus } from "lucide-react";
+import { FieldClear } from "./FieldClear";
 import { FieldHelp, FieldLabel, type FieldBaseProps } from "./TextField";
 import { findExact, isGroupName, searchOptions, type ComboOption } from "./comboSearch";
 import styles from "./field.module.css";
@@ -36,6 +37,8 @@ export interface ComboBoxProps extends FieldBaseProps {
   isRequired?: boolean;
   isDisabled?: boolean;
   autoFocus?: boolean;
+  /** Mostra o "×" que limpa o campo (padrão: quando não é obrigatório) */
+  isClearable?: boolean;
   "aria-label"?: string;
 }
 
@@ -53,8 +56,10 @@ export function ComboBox({
   placeholder,
   onCreate,
   createHint = "abre o cadastro",
+  isClearable: clearableProp,
   ...props
 }: ComboBoxProps) {
+  const isClearable = clearableProp ?? !props.isRequired;
   const inputRef = useRef<HTMLInputElement>(null);
   const selected = options.find((o) => o.id === value) ?? null;
   const [input, setInput] = useState(selected?.name ?? "");
@@ -175,6 +180,15 @@ export function ComboBox({
           <i className={comboStyles.dot} style={{ "--c": selected.color } as CSSProperties} aria-hidden />
         )}
         <Input ref={inputRef} className={styles.input} placeholder={placeholder} />
+        {isClearable && !props.isDisabled && (value !== null || input) && (
+          <FieldClear
+            label={label}
+            onClear={() => {
+              setRejected(null);
+              pick(null);
+            }}
+          />
+        )}
         <AriaButton className={styles.trigger} aria-label="Mostrar opções">
           <ChevronDown size={16} />
         </AriaButton>

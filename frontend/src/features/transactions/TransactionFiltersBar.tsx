@@ -71,6 +71,7 @@ export function TransactionFiltersBar({
         <DateField
           label="De"
           value={filters.from}
+          isClearable={false}
           // Sem data, o filtro fica como estava (o período sempre tem começo e fim)
           onChange={(from) => from && onChange({ from, to: from > filters.to ? from : filters.to })}
         />
@@ -79,6 +80,7 @@ export function TransactionFiltersBar({
         <DateField
           label="Até"
           value={filters.to}
+          isClearable={false}
           onChange={(to) => to && onChange({ to, from: to < filters.from ? to : filters.from })}
         />
       </div>
@@ -87,6 +89,7 @@ export function TransactionFiltersBar({
           label="Tipo"
           options={TYPE_OPTIONS}
           value={filters.type ?? "all"}
+          isClearable={filters.type !== null}
           onChange={(value) => {
             const type = value === "all" || value === null ? null : (value as TransactionType);
             onChange({ type });
