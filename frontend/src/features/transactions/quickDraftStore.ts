@@ -29,6 +29,8 @@ export interface QuickState {
   draft: QuickDraft;
   /** Campos mexidos à mão: o texto não passa por cima deles */
   touched: DraftField[];
+  /** "Detalhar em itens" sem itens no texto: a divisão fica enquanto o texto não traz os itens (depois do "=") */
+  split: boolean;
   /** Última tela de lançamentos de onde saiu para um cadastro (caminho + filtros): o aviso "Voltar a ele" leva para lá */
   returnTo: string | null;
 }
@@ -43,7 +45,14 @@ export const emptyDraft = (): QuickDraft => ({
   items: null,
 });
 
-const initial = (): QuickState => ({ open: false, text: "", draft: emptyDraft(), touched: [], returnTo: null });
+const initial = (): QuickState => ({
+  open: false,
+  text: "",
+  draft: emptyDraft(),
+  touched: [],
+  split: false,
+  returnTo: null,
+});
 
 function load(): QuickState {
   try {
@@ -59,13 +68,13 @@ const listeners = new Set<() => void>();
 
 // Rascunho que ficou vazio (texto e campos apagados): o que tinha sido mexido à mão nesses campos deixa de valer,
 // para o texto voltar a preenchê-los
-const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "description", "items"];
+export const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "description", "items"];
 
 export function setQuick(update: Partial<QuickState> | ((current: QuickState) => Partial<QuickState>)) {
   const changes = typeof update === "function" ? update(state) : update;
   state = { ...state, ...changes };
-  if (!quickHasContent(state) && state.touched.some((field) => CONTENT_FIELDS.includes(field)))
-    state = { ...state, touched: state.touched.filter((field) => !CONTENT_FIELDS.includes(field)) };
+  if (!quickHasContent(state) && (state.split || state.touched.some((field) => CONTENT_FIELDS.includes(field))))
+    state = { ...state, split: false, touched: state.touched.filter((field) => !CONTENT_FIELDS.includes(field)) };
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   listeners.forEach((listener) => listener());
 }

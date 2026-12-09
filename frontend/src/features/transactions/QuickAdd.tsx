@@ -19,6 +19,7 @@ import { ItemsEditor, SplitLink } from "./ItemsEditor";
 import { useQuickExample } from "./quickExample";
 import { parseQuick } from "./quickParser";
 import {
+  CONTENT_FIELDS,
   emptyDraft,
   resetQuick,
   setQuick,
@@ -61,10 +62,18 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
     const parsed = parseQuick(next, parserCategories, accounts, todayIso());
     const base = emptyDraft();
     setQuick((current) => {
+      // Apagou o texto todo: começa de novo, e o próximo texto volta a preencher o que tinha sido mexido à mão
+      const restart = !next.trim() && Boolean(current.text.trim());
+      const touched = restart ? current.touched.filter((field) => !CONTENT_FIELDS.includes(field)) : current.touched;
       const pick = <K extends DraftField>(field: K, value: QuickDraft[K]): QuickDraft[K] =>
-        current.touched.includes(field) ? current.draft[field] : value;
+        touched.includes(field) ? current.draft[field] : value;
+      const textItems = parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description)) : null;
+      // Divisão feita pelo botão: fica enquanto o texto não traz os itens; quando traz, valem os do texto
+      const split = current.split && !restart && !textItems;
       return {
         text: next,
+        touched,
+        split,
         draft: {
           type: pick("type", parsed.type ?? base.type),
           amount: pick("amount", parsed.amount),
@@ -72,10 +81,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
           accountId: pick("accountId", parsed.accountId ?? base.accountId),
           date: pick("date", parsed.date ?? base.date),
           description: pick("description", parsed.description),
-          items: pick(
-            "items",
-            parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description)) : null,
-          ),
+          items: pick("items", split ? current.draft.items : textItems),
         },
       };
     });
@@ -224,7 +230,14 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                 total={draft.amount}
                 categoryOptions={categories.options("Expense")}
                 onChange={edit("items")}
-                onRemoveAll={() => edit("items")(null)}
+                // Mudar a forma do lançamento não é editar os itens: o texto continua preenchendo
+                onRemoveAll={() =>
+                  setQuick((current) => ({
+                    draft: { ...current.draft, items: null },
+                    touched: current.touched.filter((field) => field !== "items"),
+                    split: false,
+                  }))
+                }
                 errorMessage={submitted ? errors.items : undefined}
               />
             ) : (
@@ -233,9 +246,18 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                   <SplitLink
                     hint="ex.: Monster + pdq"
                     onPress={() => {
-                      // Começa com a categoria que já estava escolhida
-                      edit("items")([newItem(draft.categoryId, draft.amount), newItem()]);
-                      edit("categoryId")(null);
+                      // Começa com a categoria que já estava escolhida. Não conta como mexer à mão: se o texto
+                      // ganhar itens depois do "=", eles substituem estes dois
+                      setLastSaved(null);
+                      setQuick((current) => ({
+                        draft: {
+                          ...current.draft,
+                          items: [newItem(current.draft.categoryId, current.draft.amount), newItem()],
+                          categoryId: null,
+                        },
+                        touched: current.touched.filter((field) => field !== "items" && field !== "categoryId"),
+                        split: true,
+                      }));
                     }}
                   />
                 </div>
