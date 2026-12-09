@@ -35,7 +35,10 @@ interface Draft {
   accountId: string | null;
   date: string | null;
 }
-const COUNTS = Array.from({ length: 71 }, (_, i) => i + 2);
+// A lista vai até 12x; "Outro" deixa digitar até 72 (financiamentos, celular em 24x…)
+const COUNTS = Array.from({ length: 11 }, (_, i) => i + 2);
+const MAX_COUNT = 72;
+const OTHER = "other";
 
 // Data da última parcela: a mesma data, count − 1 meses depois (dia 31 cai no último dia dos meses curtos)
 function lastDate(first: string, count: number): string {
@@ -107,6 +110,8 @@ function InstallmentForm({
   const [description, setDescription] = useState(installment?.description ?? draft?.description ?? "");
   const [total, setTotal] = useState<number | null>(installment?.totalAmount ?? draft?.total ?? null);
   const [count, setCount] = useState(installment?.count ?? draft?.count ?? 2);
+  // "Outro": o número digitado (texto, para aceitar o campo vazio enquanto digita)
+  const [otherCount, setOtherCount] = useState<string | null>(() => (count > 12 ? String(count) : null));
   const [categoryId, setCategoryId] = useState<string | null>(installment?.categoryId ?? draft?.categoryId ?? null);
   const suggestion = useCategorySuggestion(categories.options("Expense"), categoryId, setCategoryId);
   const [accountId, setAccountId] = useState<string | null>(installment?.accountId ?? draft?.accountId ?? null);
@@ -119,13 +124,23 @@ function InstallmentForm({
   const remove = useDeleteInstallment();
 
   const split = total ? splitInstallments(total, count) : null;
-  const countOptions = COUNTS.map((n) => ({
-    value: String(n),
-    label: total ? `${n}x de ${formatCents(splitInstallments(total, n).each)}` : `${n}x`,
-  }));
+  const countOptions = [
+    ...COUNTS.map((n) => ({
+      value: String(n),
+      label: total ? `${n}x de ${formatCents(splitInstallments(total, n).each)}` : `${n}x`,
+    })),
+    { value: OTHER, label: "Outro…" },
+  ];
+  const otherError =
+    otherCount === null
+      ? undefined
+      : !/^\d+$/.test(otherCount) || Number(otherCount) < 2 || Number(otherCount) > MAX_COUNT
+        ? `Um número inteiro de 2 a ${MAX_COUNT}.`
+        : undefined;
 
   const errors = {
     total: !total ? "Informe o valor total." : total < count ? "Pelo menos um centavo por parcela." : undefined,
+    count: otherError,
     account: accountId ? undefined : "Escolha a conta ou o cartão.",
     date: datePending ? "Data inválida." : date ? undefined : "Informe a data da compra.",
     description: description.trim().length > MAX_DESCRIPTION ? `Até ${MAX_DESCRIPTION} caracteres.` : undefined,
@@ -200,14 +215,43 @@ function InstallmentForm({
         <Select
           label="Parcelas"
           options={countOptions}
-          value={String(count)}
-          onChange={(value) => value && edit(setCount)(Number(value))}
+          value={otherCount !== null ? OTHER : String(count)}
+          onChange={(value) => {
+            if (!value) return;
+            setNotice(null);
+            if (value === OTHER) setOtherCount(count > 12 ? String(count) : "");
+            else {
+              setOtherCount(null);
+              setCount(Number(value));
+            }
+          }}
           description={
-            split && split.total !== total
+            otherCount === null && split && split.total !== total
               ? `Total pago: ${formatCents(split.total)} (parcelas arredondadas).`
               : undefined
           }
         />
+        {otherCount !== null && (
+          <TextField
+            label="Quantas"
+            value={otherCount}
+            onChange={(text) => {
+              const digits = text.replace(/\D/g, "").slice(0, 2);
+              setNotice(null);
+              setOtherCount(digits);
+              if (digits && Number(digits) >= 2 && Number(digits) <= MAX_COUNT) setCount(Number(digits));
+            }}
+            inputMode="numeric"
+            placeholder={`até ${MAX_COUNT}`}
+            autoFocus
+            description={
+              !otherError && split
+                ? `${count}x de ${formatCents(split.each)}${split.total !== total ? ` (total pago ${formatCents(split.total)})` : ""}`
+                : undefined
+            }
+            errorMessage={submitted || (otherCount !== "" && otherError) ? otherError : undefined}
+          />
+        )}
         <ComboBox
           label="Categoria"
           options={categories.options("Expense")}
