@@ -429,6 +429,16 @@ Pedidos depois do bloco A: os cartões de cima da Início voltam a ser os de ant
 
 > Feito: a Início voltou a Entrou, Saiu, Sobra e Acertos com pessoas (revert do commit dos cartões de fatura e pix); o resumo pelo mês da fatura e o "fatura 26/11 a 28/12" do Por conta continuam. A lista de lançamentos da Início ganhou Conta e Categoria (um grupo traz as subcategorias), e "Ver todos" leva os filtros. `GET /api/Transaction/total` com os mesmos filtros da lista soma tudo o que eles trazem, em todas as páginas: receitas somam, despesas subtraem e transferência só conta com uma conta no filtro (entrando soma, saindo subtrai); volta `income`, `expense`, `transfersIn`, `transfersOut`, `total` e `count`. Em Lançamentos o título mostra "5 lançamentos · soma +R$ 4.577,80" (ex.: Conta = Mãe → −482,64). O aviso "Lançamento rápido em andamento" ganhou um "×" que descarta o rascunho. Testado: 387 testes unitários, Bruno completo na dev API (228 requests, 460 testes) e no navegador (filtro Picpay na Início com 5 lançamentos, "Ver todos" com a soma +4.577,80, o "×" do aviso na tela Faturas).
 
+### Bloco B — erros que deixam dado errado (`fix/form-entries`)
+Categoria só da lista, categorias criadas em sequência, dia da despesa fixa (decidido: obrigatório) e mês e ano juntos no início e no fim das fixas.
+- [x] `fix: combo box accepts only listed options`
+- [x] `fix: categories form resets after creating`
+- [x] `fix: recurring expense day of month required`
+- [x] `feat: month and year picker for recurring start and end`
+- [x] `misc: roadmap updated`
+
+> Feito: o `ComboBox` (categoria, conta e os outros campos de lista) já voltava para a opção escolhida ao sair do campo com um texto que não leva a nenhuma opção, mas o Enter com esse texto seguia para o formulário e salvava sem categoria. Agora o Enter fica no campo, e nos dois casos o campo avisa "“zzz” não está na lista: escolha uma opção (ou crie pelo “Criar”)" até mexer de novo. Categorias: criar um grupo ou uma subcategoria deixa o formulário limpo para a próxima, no mesmo grupo, com o aviso "“Seq A” criada. Preencha a próxima"; antes ele virava a edição da recém-criada, e salvar de novo a sobrescrevia. Despesa fixa: o dia do mês começa vazio na criação, com "*" e "Escolha o dia do mês." (a API já exigia; antes o formulário sugeria o dia de hoje sem a pessoa perceber). Novo campo `MonthField` (mês e ano num campo só): digitar 07/2027 ou 072027, ou escolher numa grade de meses com as setas do ano, sem limite de anos; o fim opcional tem o botão "Sem fim". Substitui os quatro selects de mês e ano no início e no fim das despesas e receitas fixas. Testado no navegador na dev: Enter com "zzzqq" na categoria do lançamento rápido não salva e mostra o aviso; "Seq A" e "Seq B" criadas em sequência no mesmo grupo; a despesa fixa sem dia mostra o erro; "Faculdade teste" criada no dia 10, de 03/2027 (pela grade) a 07/2027 (digitado).
+
 ---
 
 ## Próximas implementações
