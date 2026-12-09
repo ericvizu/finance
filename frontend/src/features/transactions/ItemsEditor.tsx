@@ -12,6 +12,9 @@ interface ItemsEditorProps {
   /** Total do lançamento em centavos: os itens precisam somar exatamente isso */
   total: number | null;
   categoryOptions: ComboOption[];
+  /** Marcadores (Coca, Monster): escolher um num item sem categoria já põe a categoria padrão dele */
+  tagOptions?: ComboOption[];
+  tagDefaultCategory?: (tagId: string) => string | null;
   onChange: (items: ItemDraft[]) => void;
   /** Volta a ser um lançamento comum (com categoria própria) */
   onRemoveAll: () => void;
@@ -20,7 +23,16 @@ interface ItemsEditorProps {
 
 // Itens de uma compra mista (Monster + pão de queijo na mesma compra): cada um com categoria e valor;
 // a soma precisa bater com o total, que continua igual ao do banco
-export function ItemsEditor({ items, total, categoryOptions, onChange, onRemoveAll, errorMessage }: ItemsEditorProps) {
+export function ItemsEditor({
+  items,
+  total,
+  categoryOptions,
+  tagOptions = [],
+  tagDefaultCategory,
+  onChange,
+  onRemoveAll,
+  errorMessage,
+}: ItemsEditorProps) {
   const sum = itemsSum(items);
   const diff = (total ?? 0) - sum;
   const update = (key: string, changes: Partial<ItemDraft>) =>
@@ -45,6 +57,20 @@ export function ItemsEditor({ items, total, categoryOptions, onChange, onRemoveA
               onChange={(categoryId) => update(item.key, { categoryId })}
               placeholder="Categoria…"
             />
+            {tagOptions.length > 0 && (
+              <ComboBox
+                aria-label={`Marcador do item ${index + 1}`}
+                options={tagOptions}
+                value={item.tagId ?? null}
+                onChange={(tagId) =>
+                  update(item.key, {
+                    tagId,
+                    categoryId: item.categoryId ?? (tagId ? (tagDefaultCategory?.(tagId) ?? null) : null),
+                  })
+                }
+                placeholder="Marcador (opcional)…"
+              />
+            )}
             {item.description && <small className={styles.note}>{item.description}</small>}
           </div>
           <MoneyField

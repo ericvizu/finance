@@ -40,6 +40,51 @@
   width: 210px;
 }
 
+/* Marcadores do filtro: o campo e, ao lado, os escolhidos em chips */
+.filterTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  margin-bottom: 2px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tagChipRemove {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.tagChipRemove[data-hovered] {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.tagChipRemove[data-focus-visible] {
+  outline: 2px solid var(--accent);
+}
+
 /* Descrição + selo "2 itens" (o selo não é cortado; o texto sim) */
 .desc {
   display: inline-flex;
