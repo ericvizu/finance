@@ -3,6 +3,7 @@ import { api } from "../../lib/api/client";
 import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
 import { fromCents, toCents } from "../../lib/money";
+import { addDays, monthName, shortPeriod } from "../../lib/date";
 
 export type InvoiceStatus = components["schemas"]["InvoiceStatus"];
 
@@ -59,6 +60,30 @@ const toInvoice = (r: InvoiceResponse): Invoice => ({
 });
 
 const keys = { all: ["invoices"] as const };
+
+// O último dia de compras da fatura: a véspera do fechamento (o dia do fechamento já é da próxima)
+export const invoicePeriodEnd = (invoice: Invoice) => addDays(invoice.closingDate, -1);
+
+// O "mês" da fatura: o mês com mais dias do período, como na API (Picpay de 26/11 a 28/12 é dezembro;
+// empate fica com o mês seguinte)
+export function invoiceMonth(invoice: Invoice): { year: number; month: number } {
+  const days = new Map<string, number>();
+  for (let day = invoice.periodStart; day < invoice.closingDate; day = addDays(day, 1)) {
+    const key = day.slice(0, 7);
+    days.set(key, (days.get(key) ?? 0) + 1);
+  }
+  let best = invoice.periodStart.slice(0, 7);
+  for (const [key, count] of days) if (count >= (days.get(best) ?? 0)) best = key;
+  const [year, month] = best.split("-").map(Number);
+  return { year, month };
+}
+
+// "Picpay · dez/2026 (26/11 a 28/12)"
+export function invoiceLabel(invoice: Invoice): string {
+  const { year, month } = invoiceMonth(invoice);
+  const period = shortPeriod(invoice.periodStart, invoicePeriodEnd(invoice));
+  return `${invoice.accountName} · ${monthName(month).slice(0, 3).toLowerCase()}/${year} (${period})`;
+}
 
 export const STATUS_LABELS: Record<InvoiceStatus, string> = {
   Open: "aberta",

@@ -26,6 +26,7 @@ import {
   type TransactionLine,
 } from "./transactionsApi";
 import { NewTransferPanel, TransferEditPanel } from "./TransferPanel";
+import { useInvoices } from "../invoices/invoicesApi";
 import { InstallmentEditPanel, NewInstallmentPanel } from "../installments/InstallmentPanel";
 import { useQuickAdd } from "./useQuickAdd";
 import { ViewSwitcher } from "./ViewSwitcher";
@@ -40,6 +41,7 @@ export default function TransactionsPage() {
   const { filters, page, pageSize, update, setPage, clear, hasFilters } = useTransactionFilters();
   const transactions = useTransactions(filters, page, pageSize);
   const accounts = useAccounts();
+  const invoices = useInvoices();
   const categories = useCategoryLookup();
   const [view, setView] = useState<TransactionView>(loadView);
   const quick = useQuickAdd();
@@ -238,6 +240,7 @@ export default function TransactionsPage() {
             filters={filters}
             accountOptions={accountOptions}
             categoryOptions={categoryOptions}
+            invoices={invoices.data ?? []}
             hasFilters={hasFilters}
             onChange={changeFilters}
             onClear={clear}
