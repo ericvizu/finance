@@ -29,7 +29,8 @@ import {
 } from "./transactionsApi";
 import { NewTransferPanel, TransferEditPanel } from "./TransferPanel";
 import { useInvoices } from "../invoices/invoicesApi";
-import { InstallmentEditPanel, NewInstallmentPanel } from "../installments/InstallmentPanel";
+import { INSTALLMENT_DRAFT, InstallmentEditPanel, NewInstallmentPanel } from "../installments/InstallmentPanel";
+import { readResumeDraft } from "../../lib/formDraft";
 import { useQuickAdd } from "./useQuickAdd";
 import { ViewSwitcher } from "./ViewSwitcher";
 import { loadView, saveView, type TransactionView } from "./viewStorage";
@@ -62,7 +63,10 @@ export default function TransactionsPage() {
   // Painel de nova transferência aberto (escolher um lançamento troca o painel)
   const [creatingTransfer, setCreatingTransfer] = useState(false);
   // Painel de compra parcelada: nova ({}) ou a que acabou de ser salva ({ id }); escolher um lançamento troca o painel
-  const [installmentPanel, setInstallmentPanel] = useState<{ id?: string } | null>(null);
+  // (voltando do cadastro de categoria, a compra nova abre de novo, com o rascunho)
+  const [installmentPanel, setInstallmentPanel] = useState<{ id?: string } | null>(() =>
+    readResumeDraft(location.state) === INSTALLMENT_DRAFT ? {} : null,
+  );
   const changeSelection = (keys: ReadonlySet<string>) => {
     setCreatingTransfer(false);
     setInstallmentPanel(null);

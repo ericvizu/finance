@@ -106,6 +106,10 @@ export interface QuickCreate {
   name: string;
   type: EntryType;
   returnTo: string;
+  /** Vindo de um formulário (despesa fixa, receita fixa, parcelado) e não do lançamento rápido: a chave do rascunho */
+  target?: string;
+  /** Nome do formulário de onde veio, para o aviso (ex.: "despesa fixa") */
+  origin?: string;
 }
 
 export function readQuickCreate(state: unknown): QuickCreate | null {

@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { clearFormDraft, loadFormDraft, useFormDraft } from "../../lib/formDraft";
+import { useCreateCategory } from "../transactions/formCreate";
 import { Button } from "../../components/ui/Button";
 import { useCategorySuggestion } from "../transactions/categorySuggestion";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
@@ -22,6 +24,17 @@ import {
 import styles from "./InstallmentPanel.module.css";
 
 const MAX_DESCRIPTION = 255;
+// Rascunho da compra nova (sessionStorage): sobrevive a ir criar uma categoria e voltar
+export const INSTALLMENT_DRAFT = "installment";
+
+interface Draft {
+  description: string;
+  total: number | null;
+  count: number;
+  categoryId: string | null;
+  accountId: string | null;
+  date: string | null;
+}
 const COUNTS = Array.from({ length: 71 }, (_, i) => i + 2);
 
 // Data da última parcela: a mesma data, count − 1 meses depois (dia 31 cai no último dia dos meses curtos)
@@ -44,8 +57,13 @@ export interface InstallmentPanelProps {
 
 // Nova compra parcelada, com a data de hoje
 export function NewInstallmentPanel(props: InstallmentPanelProps) {
+  // Fechar desiste da compra: o rascunho vai junto
+  const close = () => {
+    clearFormDraft(INSTALLMENT_DRAFT);
+    props.onClose();
+  };
   return (
-    <SidePanel title="Compra parcelada" badge="criando" onClose={props.onClose}>
+    <SidePanel title="Compra parcelada" badge="criando" onClose={close}>
       <InstallmentForm {...props} />
     </SidePanel>
   );
@@ -83,16 +101,20 @@ function InstallmentForm({
   onSaved,
   onDeleted,
 }: InstallmentPanelProps & { installment?: Installment; number?: number }) {
-  const [description, setDescription] = useState(installment?.description ?? "");
-  const [total, setTotal] = useState<number | null>(installment?.totalAmount ?? null);
-  const [count, setCount] = useState(installment?.count ?? 2);
-  const [categoryId, setCategoryId] = useState<string | null>(installment?.categoryId ?? null);
+  const draftKey = installment ? null : INSTALLMENT_DRAFT;
+  const [draft] = useState(() => (draftKey ? loadFormDraft<Draft>(draftKey) : null));
+  const createCategory = useCreateCategory(draftKey, "compra parcelada", "Expense");
+  const [description, setDescription] = useState(installment?.description ?? draft?.description ?? "");
+  const [total, setTotal] = useState<number | null>(installment?.totalAmount ?? draft?.total ?? null);
+  const [count, setCount] = useState(installment?.count ?? draft?.count ?? 2);
+  const [categoryId, setCategoryId] = useState<string | null>(installment?.categoryId ?? draft?.categoryId ?? null);
   const suggestion = useCategorySuggestion(categories.options("Expense"), categoryId, setCategoryId);
-  const [accountId, setAccountId] = useState<string | null>(installment?.accountId ?? null);
-  const [date, setDate] = useState<string | null>(installment?.firstDate ?? todayIso());
+  const [accountId, setAccountId] = useState<string | null>(installment?.accountId ?? draft?.accountId ?? null);
+  const [date, setDate] = useState<string | null>(installment?.firstDate ?? draft?.date ?? todayIso());
   const [datePending, setDatePending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  useFormDraft<Draft>(draftKey, { description, total, count, categoryId, accountId, date });
   const save = useSaveInstallment();
   const remove = useDeleteInstallment();
 
@@ -128,6 +150,7 @@ function InstallmentForm({
       },
       {
         onSuccess: (saved) => {
+          if (draftKey) clearFormDraft(draftKey);
           setNotice("Salvo.");
           setSubmitted(false);
           onSaved(saved);
@@ -192,6 +215,7 @@ function InstallmentForm({
           onChange={edit(setCategoryId)}
           placeholder="Buscar categoria ou grupo…"
           description={suggestion.note}
+          onCreate={createCategory}
         />
         <ComboBox
           label="Conta"

@@ -1,5 +1,8 @@
 import { Currency } from "../../components/ui/Currency";
 import { useState, type FormEvent } from "react";
+import { useLocation } from "react-router";
+import { clearFormDraft, loadFormDraft, readResumeDraft, useFormDraft } from "../../lib/formDraft";
+import { useCreateCategory } from "../transactions/formCreate";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
@@ -30,6 +33,8 @@ import {
 import styles from "./RecurringIncomesPage.module.css";
 
 const NEW = "new";
+// Rascunho da criação (sessionStorage): sobrevive a ir criar uma categoria e voltar
+const DRAFT = "recurring-income";
 
 // "2027-03-01" → "03/2027"
 const monthLabel = (iso: string) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -50,7 +55,11 @@ export default function RecurringIncomesPage() {
   const recurring = useRecurringIncomes();
   const list = recurring.data ?? [];
   const accounts = useAccounts();
-  const [selected, setSelected] = useState<string | null>(null);
+  const location = useLocation();
+  // Voltando do cadastro de categoria: o formulário de criação abre de novo, com o rascunho
+  const [selected, setSelected] = useState<string | null>(() =>
+    readResumeDraft(location.state) === DRAFT ? NEW : null,
+  );
   const editing = list.find((r) => r.id === selected);
   const month = currentMonthIso();
   const thisMonth = list.filter((r) => countsThisMonth(r, month));
@@ -179,6 +188,18 @@ const KINDS = [
 ];
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `dia ${i + 1}` }));
 
+interface Draft {
+  kind: Kind;
+  description: string;
+  amount: number | null;
+  salaryId: string | null;
+  day: number;
+  accountId: string | null;
+  categoryId: string | null;
+  start: string | null;
+  end: string | null;
+}
+
 interface RecurringIncomePanelProps {
   /** Sem receita: criação */
   recurring?: RecurringIncome;
@@ -188,22 +209,31 @@ interface RecurringIncomePanelProps {
 }
 
 function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: RecurringIncomePanelProps) {
+  // Só a criação tem rascunho; editar mostra o que está salvo
+  const draftKey = recurring ? null : DRAFT;
+  const [draft] = useState(() => (draftKey ? loadFormDraft<Draft>(draftKey) : null));
+  const createCategory = useCreateCategory(draftKey, "receita fixa", "Income");
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const salaries = useSalaries();
-  const [kind, setKind] = useState<Kind>(recurring?.salaryId ? "salary" : "amount");
-  const [description, setDescription] = useState(recurring?.description ?? "");
-  const [amount, setAmount] = useState<number | null>(recurring?.amount ?? null);
-  const [salaryId, setSalaryId] = useState<string | null>(recurring?.salaryId ?? null);
-  const [day, setDay] = useState<number>(recurring?.dayOfMonth ?? 5);
-  const [accountId, setAccountId] = useState<string | null>(recurring?.accountId ?? null);
-  const [categoryId, setCategoryId] = useState<string | null>(recurring?.categoryId ?? null);
+  const [kind, setKind] = useState<Kind>(recurring?.salaryId ? "salary" : (draft?.kind ?? "amount"));
+  const [description, setDescription] = useState(recurring?.description ?? draft?.description ?? "");
+  const [amount, setAmount] = useState<number | null>(recurring?.amount ?? draft?.amount ?? null);
+  const [salaryId, setSalaryId] = useState<string | null>(recurring?.salaryId ?? draft?.salaryId ?? null);
+  const [day, setDay] = useState<number>(recurring?.dayOfMonth ?? draft?.day ?? 5);
+  const [accountId, setAccountId] = useState<string | null>(recurring?.accountId ?? draft?.accountId ?? null);
+  const [categoryId, setCategoryId] = useState<string | null>(recurring?.categoryId ?? draft?.categoryId ?? null);
   const suggestion = useCategorySuggestion(categories.options("Income"), categoryId, setCategoryId);
   // Mês e ano juntos ("aaaa-mm-01"): o início já vem no mês atual; o fim vazio é "Sem fim"
-  const [start, setStart] = useState<string | null>(recurring?.startMonth ?? currentMonthIso());
-  const [end, setEnd] = useState<string | null>(recurring?.endMonth ?? null);
+  const [start, setStart] = useState<string | null>(recurring?.startMonth ?? draft?.start ?? currentMonthIso());
+  const [end, setEnd] = useState<string | null>(recurring?.endMonth ?? draft?.end ?? null);
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
+  useFormDraft<Draft>(draftKey, { kind, description, amount, salaryId, day, accountId, categoryId, start, end });
+  const close = () => {
+    if (draftKey) clearFormDraft(draftKey);
+    onClose();
+  };
   const save = useSaveRecurringIncome();
   const remove = useDeleteRecurringIncome();
 
@@ -254,6 +284,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
       },
       {
         onSuccess: (result) => {
+          if (draftKey) clearFormDraft(draftKey);
           setSaved(true);
           onSaved(result.id);
         },
@@ -265,7 +296,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
     <SidePanel
       title={recurring ? recurring.description : "Nova receita fixa"}
       badge={recurring && !recurring.isActive ? "encerrada" : undefined}
-      onClose={onClose}
+      onClose={close}
     >
       <form onSubmit={submit} noValidate className={styles.form}>
         <SegmentedControl aria-label="Tipo da receita fixa" options={KINDS} value={kind} onChange={changeKind} />
@@ -325,6 +356,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
             onChange={edit(setCategoryId)}
             placeholder="Opcional"
             description={suggestion.note}
+            onCreate={createCategory}
           />
         </FormGrid>
         <FormGrid>

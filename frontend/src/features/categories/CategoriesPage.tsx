@@ -23,6 +23,7 @@ import {
   type CategoryType,
 } from "./categoriesApi";
 import { finishQuickCreate, readQuickCreate } from "../transactions/quickDraftStore";
+import { finishFormCreate } from "../../lib/formDraft";
 import { QuickCreateBanner } from "../transactions/QuickCreateBanner";
 import styles from "./CategoriesPage.module.css";
 
@@ -51,7 +52,12 @@ export default function CategoriesPage() {
   const quickCreate = readQuickCreate(location.state);
   const [type, setType] = useState<CategoryType>(quickCreate?.type ?? "Expense");
   const [selected, setSelected] = useState<string | null>(quickCreate ? NEW_QUICK : null);
-  const backToQuick = () => quickCreate && navigate(quickCreate.returnTo, { state: { focusQuick: true } });
+  // Volta para quem abriu: o lançamento rápido ou o formulário do rascunho (que a tela reabre)
+  const backToQuick = () =>
+    quickCreate &&
+    navigate(quickCreate.returnTo, {
+      state: quickCreate.target ? { resumeDraft: quickCreate.target } : { focusQuick: true },
+    });
   // Grupo em que a nova subcategoria começa (guardado no clique, antes de a seleção mudar)
   const [newParent, setNewParent] = useState<string | null>(null);
   // Criação em sequência: cada categoria criada recomeça o formulário (nova chave) e mostra qual acabou de ser criada
@@ -78,10 +84,14 @@ export default function CategoriesPage() {
         groups={groups}
         defaultName={quickCreate.name}
         fromQuick
+        origin={quickCreate.origin}
         onClose={backToQuick}
         onSaved={(id) => {
           // Categoria do outro tipo não serve para o lançamento: volta sem escolher
-          if (type === quickCreate.type) finishQuickCreate("categoryId", id);
+          if (type === quickCreate.type) {
+            if (quickCreate.target) finishFormCreate(quickCreate.target, "categoryId", id);
+            else finishQuickCreate("categoryId", id);
+          }
           backToQuick();
         }}
       />
@@ -262,6 +272,8 @@ interface CategoryPanelProps {
   defaultName?: string;
   /** Aberto pelo lançamento rápido: categoria solta ou dentro de um grupo; salvar (ou cancelar) volta para ele */
   fromQuick?: boolean;
+  /** De onde veio o "Criar" (formulário), para o aviso; sem: o lançamento rápido */
+  origin?: string;
   /** Na criação em sequência: o nome da que acabou de ser criada */
   createdName?: string;
   badge?: string;
@@ -281,6 +293,7 @@ function CategoryPanel({
   defaultParentId = null,
   defaultName = "",
   fromQuick,
+  origin,
   createdName,
   badge,
   onClose,
@@ -341,7 +354,9 @@ function CategoryPanel({
   const submitLabel = category
     ? "Salvar"
     : fromQuick
-      ? "Salvar e voltar ao lançamento"
+      ? origin
+        ? "Salvar e voltar"
+        : "Salvar e voltar ao lançamento"
       : isNewGroup
         ? "Criar grupo"
         : "Criar subcategoria";
@@ -349,7 +364,7 @@ function CategoryPanel({
   return (
     <SidePanel title={title} badge={badge} onClose={onClose}>
       <form onSubmit={submit} noValidate className={styles.form}>
-        {fromQuick && <QuickCreateBanner name={name} />}
+        {fromQuick && <QuickCreateBanner name={name} origin={origin} />}
         {createdName && (
           <PanelNote>
             <span role="status">

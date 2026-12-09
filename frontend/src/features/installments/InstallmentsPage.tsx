@@ -1,5 +1,7 @@
 import { Currency } from "../../components/ui/Currency";
 import { useState } from "react";
+import { useLocation } from "react-router";
+import { readResumeDraft } from "../../lib/formDraft";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
@@ -13,7 +15,7 @@ import { formatDate } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "../transactions/categoryLookup";
-import { InstallmentEditPanel, NewInstallmentPanel } from "./InstallmentPanel";
+import { INSTALLMENT_DRAFT, InstallmentEditPanel, NewInstallmentPanel } from "./InstallmentPanel";
 import { useInstallments, type Installment } from "./installmentsApi";
 import styles from "./InstallmentsPage.module.css";
 
@@ -27,7 +29,11 @@ export default function InstallmentsPage() {
   const list = installments.data ?? [];
   const accounts = useAccounts();
   const categories = useCategoryLookup();
-  const [selected, setSelected] = useState<string | null>(null);
+  const location = useLocation();
+  // Voltando do cadastro de categoria: a compra nova abre de novo, com o rascunho
+  const [selected, setSelected] = useState<string | null>(() =>
+    readResumeDraft(location.state) === INSTALLMENT_DRAFT ? NEW : null,
+  );
   const current = list.find((i) => i.id === selected);
   const running = list.filter((i) => i.remaining > 0);
   const remaining = running.reduce((sum, i) => sum + i.remaining, 0);
