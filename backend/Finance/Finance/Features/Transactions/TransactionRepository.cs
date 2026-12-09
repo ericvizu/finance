@@ -102,13 +102,13 @@ public class TransactionRepository : ITransactionRepository
         if (search is not null)
         {
             expenseQuery = expenseQuery.Where(e =>
-                EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search))
+                EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search), "\\")
                 || e.Items.Any(item =>
-                    EF.Functions.ILike(EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search))));
+                    EF.Functions.ILike(EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search), "\\")));
             incomeQuery = incomeQuery.Where(i =>
-                EF.Functions.ILike(EF.Functions.Unaccent(i.Description), EF.Functions.Unaccent(search)));
+                EF.Functions.ILike(EF.Functions.Unaccent(i.Description), EF.Functions.Unaccent(search), "\\"));
             transferQuery = transferQuery.Where(t =>
-                EF.Functions.ILike(EF.Functions.Unaccent(t.Description), EF.Functions.Unaccent(search)));
+                EF.Functions.ILike(EF.Functions.Unaccent(t.Description), EF.Functions.Unaccent(search), "\\"));
         }
 
         var expenses = expenseQuery
@@ -136,11 +136,11 @@ public class TransactionRepository : ITransactionRepository
                 // (Mercado 15,00 = Coca 5,00 + arroz 10,00: "coca" counts 5,00)
                 FilteredAmount = search == null
                     || !e.Items.Any()
-                    || EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search))
+                    || EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search), "\\")
                     ? e.Amount
                     : e.Items
                         .Where(item => EF.Functions.ILike(
-                            EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search)))
+                            EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search), "\\"))
                         .Sum(item => item.Amount)
             });
 
