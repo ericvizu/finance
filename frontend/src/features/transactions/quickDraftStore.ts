@@ -14,6 +14,8 @@ export interface QuickDraft {
   /** Centavos */
   amount: number | null;
   categoryId: string | null;
+  /** Marcador (Coca): só em despesa sem itens */
+  tagId: string | null;
   accountId: string | null;
   date: string | null;
   description: string;
@@ -39,6 +41,7 @@ export const emptyDraft = (): QuickDraft => ({
   type: "Expense",
   amount: null,
   categoryId: null,
+  tagId: null,
   accountId: localStorage.getItem(LAST_ACCOUNT_KEY),
   date: todayIso(),
   description: "",
@@ -68,7 +71,7 @@ const listeners = new Set<() => void>();
 
 // Rascunho que ficou vazio (texto e campos apagados): o que tinha sido mexido à mão nesses campos deixa de valer,
 // para o texto voltar a preenchê-los
-export const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "description", "items"];
+export const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "tagId", "description", "items"];
 
 export function setQuick(update: Partial<QuickState> | ((current: QuickState) => Partial<QuickState>)) {
   const changes = typeof update === "function" ? update(state) : update;
@@ -98,7 +101,7 @@ export function resetQuick(lastAccountId?: string) {
 // Tem algo digitado que se perderia? Conta, data e tipo sozinhos não contam (já vêm preenchidos)
 export function quickHasContent(s: QuickState): boolean {
   const d = s.draft;
-  return Boolean(s.text.trim() || d.amount || d.categoryId || d.description.trim() || d.items?.length);
+  return Boolean(s.text.trim() || d.amount || d.categoryId || d.tagId || d.description.trim() || d.items?.length);
 }
 
 // Voltando do cadastro: a conta ou categoria criada já entra escolhida
