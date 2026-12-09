@@ -451,6 +451,12 @@ Categoria só da lista, categorias criadas em sequência, dia da despesa fixa (d
 
 > Feito: `FieldClear` ("×", botão nativo fora da ordem do Tab, porque um Button do React Aria dentro de Select/ComboBox vira o gatilho da lista pelo contexto) entra no `ComboBox`, `DateField` e `MonthField` quando o campo não é obrigatório (`isClearable` muda o padrão) e no `Select` só quando pedido (muitos sempre têm valor); no Select, Delete ou Backspace também limpam. Nos filtros de Lançamentos: Conta, Categoria e Tipo (quando não é "Tudo") têm o "×"; De e Até não, porque o período sempre tem começo e fim. Sugestão de categoria (`suggestOption` + `useCategorySuggestion`): o nome ou apelido que aparece como palavra inteira na descrição (o trecho mais longo; com 3 letras ou mais) preenche a Categoria enquanto ela está vazia ou ainda é a sugerida, com "Sugerida pela descrição"; uma escolhida à mão nunca é trocada. Vale no lançamento (painel), parcelado e despesas e receitas fixas; o lançamento rápido já tinha o dele. Rascunho (`lib/formDraft.ts`, sessionStorage): a criação de parcelado, despesa fixa e receita fixa guarda o que foi preenchido e volta com ele (some ao salvar ou fechar o painel); o "Criar “nome”" da Categoria nesses formulários abre o cadastro de categorias com o aviso "Vindo do formulário de despesa fixa", e salvar (ou cancelar) volta para a mesma tela, que reabre o formulário com a categoria nova escolhida. Categorias: "+" em cada grupo abre a nova subcategoria já nele. Parcelado: a lista vai até 12x, e "Outro…" mostra o campo "Quantas" (2 a 72), com "24x de 41,66 (total pago 999,84)". Exemplo do lançamento rápido: categorias com despesa fixa em vigência no mês ficam de fora, na parte comum e na compra mista. Testado no navegador na dev: "×" de Conta e Tipo nos filtros; "Feira mkt1796597210 semanal" → Mercado editado 1796597210; despesa fixa "Academia nova" → "Criar “Musculacao”" → salvar → de volta com a descrição e a categoria; "+" em Comida 1796608102; 24x de 1.000,00; com uma despesa fixa em Mercado, o exemplo deixou de usar "mkt 15,90 picpay".
 
+### Bloco D — visual (`fix/sidebar-spacing`)
+- [x] `fix: sidebar spacing adjusted`
+- [x] `misc: roadmap updated`
+
+> Feito: no menu lateral, os itens ficaram mais próximos (5px em cima e embaixo em vez de 7px, 1px entre eles) e o título "Cadastros" ganhou 18px de distância do grupo principal (Início, Lançamentos, Ano…). Conferido no navegador.
+
 ---
 
 ## Próximas implementações
