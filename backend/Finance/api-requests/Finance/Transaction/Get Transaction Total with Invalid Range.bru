@@ -1,0 +1,29 @@
+meta {
+  name: Get Transaction Total with Invalid Range
+  type: http
+  seq: 7
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction/total?from=2026-07-31&to=2026-07-01
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: 2026-07-31
+  to: 2026-07-01
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+
+  test("explains the range", function () {
+    expect(res.body.detail).to.contain("'from' cannot be later than 'to'");
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Get Transaction Total
+  type: http
+  seq: 6
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction/total?from=2026-07-08&to=2026-07-09
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: 2026-07-08
+  to: 2026-07-09
+}
+
+docs {
+  The sum of what the same filters bring, across all pages. Only this folder's expense (45.90) and income (150.00)
+  are in the period: incomes add and expenses subtract, so 150.00 - 45.90 = 104.10. Transfers only count with an
+  account in the filter.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("incomes add and expenses subtract", function () {
+    expect(res.body.income).to.equal(150);
+    expect(res.body.expense).to.equal(45.9);
+    expect(res.body.total).to.equal(104.1);
+    expect(res.body.count).to.equal(2);
+  });
+
+  test("no account in the filter: transfers do not count", function () {
+    expect(res.body.transfersIn).to.equal(0);
+    expect(res.body.transfersOut).to.equal(0);
+  });
+}
