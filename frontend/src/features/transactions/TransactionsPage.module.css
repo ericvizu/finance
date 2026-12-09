@@ -36,6 +36,10 @@
   width: 190px;
 }
 
+.filterSearch {
+  width: 210px;
+}
+
 /* Descrição + selo "2 itens" (o selo não é cortado; o texto sim) */
 .desc {
   display: inline-flex;

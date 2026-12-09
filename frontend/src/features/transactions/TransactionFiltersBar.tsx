@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
+import { FieldClear } from "../../components/ui/FieldClear";
+import { TextField } from "../../components/ui/TextField";
 import { DateField } from "../../components/ui/DateField";
 import { Select } from "../../components/ui/Select";
 import { Button } from "../../components/ui/Button";
@@ -114,11 +118,55 @@ export function TransactionFiltersBar({
           placeholder="Todas"
         />
       </div>
+      <div className={styles.filterSearch}>
+        <SearchFilter value={filters.search ?? ""} onChange={(search) => onChange({ search })} />
+      </div>
       {hasFilters && (
         <Button size="sm" variant="ghost" onPress={onClear}>
           Limpar filtros
         </Button>
       )}
     </div>
+  );
+}
+
+// Busca na descrição: filtra depois de uma pausa na digitação (não a cada letra). "coca" acha as Cocas de qualquer
+// categoria, inclusive os itens de uma compra mista, e a soma conta só o que foi achado
+function SearchFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [text, setText] = useState(value);
+  const [synced, setSynced] = useState(value);
+  // Mudou por fora (Limpar filtros, voltar no navegador): o campo acompanha
+  if (value !== synced) {
+    setSynced(value);
+    setText(value);
+  }
+
+  useEffect(() => {
+    if (text.trim() === value.trim()) return;
+    const timer = setTimeout(() => onChange(text), 350);
+    return () => clearTimeout(timer);
+  }, [text, value, onChange]);
+
+  return (
+    <TextField
+      label="Busca"
+      aria-label="Buscar na descrição"
+      placeholder="Descrição ou item…"
+      icon={<Search size={14} aria-hidden />}
+      value={text}
+      onChange={setText}
+      maxLength={100}
+      end={
+        text && (
+          <FieldClear
+            label="busca"
+            onClear={() => {
+              setText("");
+              onChange("");
+            }}
+          />
+        )
+      }
+    />
   );
 }
