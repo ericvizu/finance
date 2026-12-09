@@ -12,6 +12,9 @@ public class ExpenseItem
     public Guid? CategoryId { get; set; } // FK from Category; null only if the category is deleted later
     public Category? Category { get; set; }
 
+    public Guid? TagId { get; set; } // Optional FK from Tag: what this item is (Coca)
+    public Tag? Tag { get; set; }
+
     public decimal Amount { get; set; }
     public string? Description { get; set; }
 }

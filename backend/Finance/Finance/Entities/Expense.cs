@@ -12,6 +12,10 @@ public class Expense
     
     public Guid? CategoryId { get; set; } // Optional FK from Category
     public Category? Category { get; set; }
+
+    // Optional: what was bought (Coca). An expense with items has none; each item has its own
+    public Guid? TagId { get; set; }
+    public Tag? Tag { get; set; }
     
     public decimal Amount { get; set; }
     public DateOnly Date { get; set; }
