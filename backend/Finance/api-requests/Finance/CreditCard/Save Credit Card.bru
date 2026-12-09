@@ -66,4 +66,8 @@ tests {
     expect(res.body.estimatedClosingDate > today).to.equal(true);
     expect((closing - new Date(today + "T00:00:00Z")) / 86400000).to.be.at.most(31);
   });
+  
+  test("counts calendar days when the option is left out", function () {
+    expect(res.body.closingInBusinessDays).to.equal(false);
+  });
 }

@@ -1,0 +1,52 @@
+meta {
+  name: Update Credit Card in Business Days
+  type: http
+  seq: 8
+  tags: [
+    CreditCard
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/CreditCard/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idCreditCardAccount}}
+}
+
+body:json {
+  {
+    "creditLimit": 3500.00,
+    "dueDay": 5,
+    "closingDaysBeforeDue": 4,
+    "closingInBusinessDays": true
+  }
+}
+
+docs {
+  Closes 4 business days before the due date (the Picpay pattern), skipping weekends and the bank holidays:
+  the estimated closing is always a weekday, 4 to 8 calendar days before the due date.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("keeps the option", function () {
+    expect(res.body.closingInBusinessDays).to.equal(true);
+    expect(res.body.closingDaysBeforeDue).to.equal(4);
+  });
+
+  test("the estimated closing is a weekday, 4 business days before the due date", function () {
+    const closing = new Date(res.body.estimatedClosingDate + "T00:00:00Z");
+    const due = new Date(res.body.estimatedDueDate + "T00:00:00Z");
+    expect([0, 6]).to.not.include(closing.getUTCDay());
+    const days = (due - closing) / 86400000;
+    expect(days).to.be.at.least(4);
+    expect(days).to.be.at.most(10);
+  });
+}
