@@ -1,0 +1,32 @@
+meta {
+  name: Create Category with Tag Alias
+  type: http
+  seq: 3
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Category
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Energético {{tagStamp}}",
+    "type": "Expense",
+    "aliases": ["mstr {{tagStamp}}"]
+  }
+}
+
+docs {
+  The other way around: a category can't take a name or alias of a tag.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

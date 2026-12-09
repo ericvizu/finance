@@ -57,6 +57,15 @@ public class CategoryRepository : ICategoryRepository
             .ToListAsync();
     }
 
+    public async Task<Tag?> FindTagByNameAsync(IReadOnlyList<string> names, Guid userId)
+    {
+        return await _context.Tags
+            .AsNoTracking()
+            .Where(t => t.UserId == userId
+                && (names.Contains(t.Name.ToLower()) || t.Aliases.Any(a => names.Contains(a.Alias))))
+            .FirstOrDefaultAsync();
+    }
+
     // True when the category is a group with at least one subcategory
     public async Task<bool> HasChildrenAsync(Guid categoryId)
     {

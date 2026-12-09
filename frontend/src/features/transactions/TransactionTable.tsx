@@ -11,6 +11,8 @@ import { SignedAmount } from "./SignedAmount";
 import type { ExpenseItem, TransactionLine } from "./transactionsApi";
 import styles from "./TransactionsPage.module.css";
 import { InstallmentTag } from "./InstallmentTag";
+import { TagBadge } from "../tags/TagBadge";
+import { useTagLookup } from "../tags/tagLookup";
 import { RefundTag } from "./RefundTag";
 
 // Linha da tabela: o lançamento ou, logo abaixo dele quando aberto, um dos seus itens
@@ -43,6 +45,7 @@ export function TransactionTable({
   emptyText,
   selectionMode = "multiple",
 }: TransactionTableProps) {
+  const tags = useTagLookup();
   const rows: TableRow[] = lines.flatMap((line) => [
     { id: line.key, kind: "line" as const, line },
     ...(expanded.has(line.key) ? (items[line.id] ?? []) : []).map((item) => ({
@@ -75,7 +78,7 @@ export function TransactionTable({
       <TableBody
         items={rows}
         // As linhas ficam em cache pelo item: categorias e itens que chegam depois precisam avisar que mudaram
-        dependencies={[items, categories.all.length]}
+        dependencies={[items, categories.all.length, tags.all.length]}
         renderEmptyState={() => emptyText}
       >
         {(row) =>
@@ -83,7 +86,10 @@ export function TransactionTable({
             <Row id={row.id}>
               <Cell />
               <Cell>
-                <span className={styles.itemRow}>↳ {row.item.description ?? "item"}</span>
+                <span className={styles.itemRow}>
+                  ↳ {row.item.description || tags.get(row.item.tagId)?.name || "item"}
+                  <TagBadge name={row.item.description ? tags.get(row.item.tagId)?.name : null} />
+                </span>
               </Cell>
               <Cell>
                 <CategoryChip category={categories.get(row.item.categoryId)} />
@@ -103,6 +109,7 @@ export function TransactionTable({
                   <span className={styles.descText}>
                     {row.line.description || <span className="muted">Sem descrição</span>}
                   </span>
+                  <TagBadge name={row.line.tagName} />
                   <InstallmentTag line={row.line} />
                   <RefundTag line={row.line} />
                   {row.line.itemCount > 0 && (

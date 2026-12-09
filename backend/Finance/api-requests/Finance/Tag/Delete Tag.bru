@@ -1,0 +1,42 @@
+meta {
+  name: Delete Tag
+  type: http
+  seq: 10
+  tags: [
+    Tag
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Tag/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTagMonster}}
+}
+
+docs {
+  The item that had the tag stays, with its category and amount, just without the tag.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const expense = await axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagExpense"), headers);
+  bru.setVar("itemTagAfterDelete", expense.data.items[0].tagId);
+  bru.setVar("itemAmountAfterDelete", expense.data.items[0].amount);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+
+  test("the item stays, without the tag", function () {
+    expect(bru.getVar("itemTagAfterDelete")).to.equal(null);
+    expect(bru.getVar("itemAmountAfterDelete")).to.equal(5);
+  });
+}

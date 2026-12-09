@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { Button as AriaButton } from "react-aria-components";
+import { useTagLookup } from "../tags/tagLookup";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { FieldClear } from "../../components/ui/FieldClear";
 import { TextField } from "../../components/ui/TextField";
@@ -118,6 +120,7 @@ export function TransactionFiltersBar({
           placeholder="Todas"
         />
       </div>
+      <TagFilter value={filters.tagIds ?? []} onChange={(tagIds) => onChange({ tagIds })} />
       <div className={styles.filterSearch}>
         <SearchFilter value={filters.search ?? ""} onChange={(search) => onChange({ search })} />
       </div>
@@ -168,5 +171,43 @@ function SearchFilter({ value, onChange }: { value: string; onChange: (value: st
         )
       }
     />
+  );
+}
+
+// Marcadores: escolher um na lista junta ao filtro (vários valem juntos, ex.: Coca + Monster); o × tira.
+// A soma de uma compra mista conta só os itens com esses marcadores
+function TagFilter({ value, onChange }: { value: string[]; onChange: (tagIds: string[]) => void }) {
+  const tags = useTagLookup();
+  if (tags.all.length === 0 && value.length === 0) return null;
+  return (
+    <div className={styles.filterTags}>
+      <div className={styles.filterCombo}>
+        <ComboBox
+          // Nova chave a cada escolha: o campo volta vazio para a próxima
+          key={value.join(",")}
+          label="Marcadores"
+          options={tags.options.filter((o) => !value.includes(o.id))}
+          value={null}
+          onChange={(id) => id && onChange([...value, id])}
+          placeholder={value.length ? "Mais um…" : "Todos"}
+          isClearable={false}
+        />
+      </div>
+      {value.map((id) => {
+        const name = tags.get(id)?.name ?? "…";
+        return (
+          <span key={id} className={styles.tagChip}>
+            {name}
+            <AriaButton
+              className={styles.tagChipRemove}
+              aria-label={`Tirar o marcador ${name} do filtro`}
+              onPress={() => onChange(value.filter((t) => t !== id))}
+            >
+              <X size={12} aria-hidden />
+            </AriaButton>
+          </span>
+        );
+      })}
+    </div>
   );
 }

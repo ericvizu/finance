@@ -38,6 +38,9 @@ export interface TransactionLine {
   refundOfExpenseId: string | null;
   /** Só despesa: quanto dela já voltou em estornos, em centavos */
   refundedAmount: number;
+  /** Só despesa sem itens: o marcador (o que foi comprado, ex.: Coca) */
+  tagId: string | null;
+  tagName: string | null;
 }
 
 export interface TransactionFilters {
@@ -48,6 +51,8 @@ export interface TransactionFilters {
   categoryId: string | null;
   /** Texto na descrição (ou na de um item), sem diferenciar maiúsculas e acentos */
   search?: string | null;
+  /** Marcadores: despesas com um deles (ou com um item que tenha); numa compra mista a soma conta só esses itens */
+  tagIds?: string[];
 }
 
 export interface TransactionPage {
@@ -66,6 +71,7 @@ export interface ExpenseItem {
   /** Centavos */
   amount: number;
   description: string | null;
+  tagId: string | null;
 }
 
 const KEY_PREFIX: Record<TransactionType, string> = { Expense: "e", Income: "i", Transfer: "t" };
@@ -97,6 +103,8 @@ const toLine = (r: TransactionResponse): TransactionLine => ({
   installmentCount: r.installmentCount ?? null,
   refundOfExpenseId: r.refundOfExpenseId ?? null,
   refundedAmount: toCents(r.refundedAmount ?? 0),
+  tagId: r.tagId ?? null,
+  tagName: r.tagName ?? null,
 });
 
 export const transactionKeys = {
@@ -117,6 +125,7 @@ const toItems = (r: ExpenseResponse): ExpenseItem[] =>
     categoryId: i.categoryId ?? null,
     amount: toCents(i.amount ?? 0),
     description: i.description ?? null,
+    tagId: i.tagId ?? null,
   }));
 
 const fetchExpense = async (id: string) => unwrap(api.GET("/api/Expense/{id}", { params: { path: { id } } }));
@@ -149,6 +158,7 @@ export function useTransactionTotal(filters: TransactionFilters) {
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
               Search: filters.search || undefined,
+              TagIds: filters.tagIds?.length ? filters.tagIds : undefined,
             },
           },
         }),
@@ -172,6 +182,7 @@ export function useTransactions(filters: TransactionFilters, page: number, pageS
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
               Search: filters.search || undefined,
+              TagIds: filters.tagIds?.length ? filters.tagIds : undefined,
               Page: page,
               PageSize: pageSize,
             },
@@ -206,6 +217,8 @@ export interface TransactionDetail {
   items: ExpenseItem[];
   /** Só despesa: quanto já voltou em estornos, em centavos */
   refundedAmount: number;
+  /** Só despesa sem itens */
+  tagId: string | null;
 }
 
 export interface ItemInput {
@@ -213,6 +226,7 @@ export interface ItemInput {
   /** Centavos */
   amount: number;
   description: string;
+  tagId: string | null;
 }
 
 export interface TransactionInput {
@@ -225,6 +239,8 @@ export interface TransactionInput {
   date: string;
   /** Itens da despesa: undefined mantém os atuais (no PUT); [] tira todos */
   items?: ItemInput[];
+  /** Só despesa sem itens; no PUT, null (ou sem) tira o marcador */
+  tagId?: string | null;
 }
 
 type IncomeResponse = components["schemas"]["IncomeResponse"];
@@ -240,6 +256,7 @@ const toDetail = (type: EntryType, r: ExpenseResponse | IncomeResponse): Transac
   createdAt: r.createdAt ?? "",
   items: type === "Expense" ? toItems(r as ExpenseResponse) : [],
   refundedAmount: type === "Expense" ? toCents((r as ExpenseResponse).refundedAmount ?? 0) : 0,
+  tagId: type === "Expense" ? ((r as ExpenseResponse).tagId ?? null) : null,
 });
 
 export async function fetchDetail(type: EntryType, id: string): Promise<TransactionDetail> {
@@ -272,11 +289,13 @@ const itemsBody = (items: ItemInput[] | undefined) =>
     categoryId: i.categoryId,
     amount: fromCents(i.amount),
     description: i.description.trim() || null,
+    tagId: i.tagId,
   }));
 
 async function createTransaction(input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const saved = await unwrap(api.POST("/api/Expense", { body: { ...toBody(input), items: itemsBody(input.items) } }));
+    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null };
+    const saved = await unwrap(api.POST("/api/Expense", { body }));
     return toDetail("Expense", saved);
   }
   return toDetail("Income", await unwrap(api.POST("/api/Income", { body: toBody(input) })));
@@ -284,7 +303,7 @@ async function createTransaction(input: TransactionInput): Promise<TransactionDe
 
 async function updateTransaction(id: string, input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const body = { ...toBody(input), items: itemsBody(input.items) };
+    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null };
     return toDetail("Expense", await unwrap(api.PUT("/api/Expense/{id}", { params: { path: { id } }, body })));
   }
   return toDetail(
@@ -440,6 +459,7 @@ export function useBulkUpdate() {
             amount: detail.amount,
             description: detail.description,
             date: changes.date ?? detail.date,
+            tagId: detail.tagId,
           });
           result.updated++;
         } catch {

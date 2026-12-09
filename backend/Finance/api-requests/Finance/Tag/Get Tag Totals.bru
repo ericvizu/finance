@@ -1,0 +1,31 @@
+meta {
+  name: Get Tag Totals
+  type: http
+  seq: 7
+  tags: [
+    Tag
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Tag/totals?from=2026-08-01&to=2026-08-31
+  body: none
+  auth: inherit
+}
+
+params:query {
+  from: 2026-08-01
+  to: 2026-08-31
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the tag sums its items in the period", function () {
+    const monster = res.body.find(t => t.tagId === bru.getGlobalEnvVar("idTagMonster"));
+    expect(monster.amount).to.equal(5);
+    expect(monster.count).to.equal(1);
+  });
+}

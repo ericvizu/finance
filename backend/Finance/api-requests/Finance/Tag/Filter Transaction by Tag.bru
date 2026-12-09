@@ -1,0 +1,35 @@
+meta {
+  name: Filter Transaction by Tag
+  type: http
+  seq: 6
+  tags: [
+    Tag
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction/total?tagIds={{idTagMonster}}&from=2026-08-15&to=2026-08-15
+  body: none
+  auth: inherit
+}
+
+params:query {
+  tagIds: {{idTagMonster}}
+  from: 2026-08-15
+  to: 2026-08-15
+}
+
+docs {
+  The mixed purchase has the tag only on the 5.00 item: the total counts only it, not the 15.00 of the purchase.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("counts only the item with the tag", function () {
+    expect(res.body.expense).to.equal(5);
+    expect(res.body.count).to.equal(1);
+  });
+}

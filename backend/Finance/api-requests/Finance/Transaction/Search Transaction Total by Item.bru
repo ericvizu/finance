@@ -20,7 +20,7 @@ params:query {
 }
 
 docs {
-  A mixed purchase "Mercado da semana" (Coca Zero 5.00 + Pão de queijo 10.00), created in the script below and
+  A mixed purchase "Mercado da semana" (Coca 50% off 5.00 + Pão de queijo 10.00), created in the script below and
   removed after the tests. "pao" (no accent) finds it by the item "Pão de queijo", and the total counts only that
   item: 10.00, not the 15.00 of the purchase.
 }
@@ -35,7 +35,7 @@ script:pre-request {
     date: "2026-07-10",
     description: "Mercado da semana",
     items: [
-      { categoryId: bru.getGlobalEnvVar("idCategory"), amount: 5, description: "Coca Zero" },
+      { categoryId: bru.getGlobalEnvVar("idCategory"), amount: 5, description: "Coca 50% off" },
       { categoryId: bru.getGlobalEnvVar("idCategory"), amount: 10, description: "Pão de queijo" }
     ]
   }, headers);
@@ -50,8 +50,10 @@ script:post-response {
   bru.setVar("searchByExpense", list.data.items.map(i => i.id).join(","));
   const total = await axios.get(baseUrl + "/api/Transaction/total?search=coca&from=2026-07-10&to=2026-07-10", headers);
   bru.setVar("searchCocaTotal", total.data.expense);
-  const wildcard = await axios.get(baseUrl + "/api/Transaction/total?search=" + encodeURIComponent("%") + "&from=2026-07-10&to=2026-07-10", headers);
-  bru.setVar("searchWildcardCount", wildcard.data.count);
+  const percent = await axios.get(baseUrl + "/api/Transaction/total?search=" + encodeURIComponent("50%") + "&from=2026-07-10&to=2026-07-10", headers);
+  bru.setVar("searchPercentTotal", percent.data.expense);
+  const underscore = await axios.get(baseUrl + "/api/Transaction/total?search=" + encodeURIComponent("_") + "&from=2026-07-10&to=2026-07-10", headers);
+  bru.setVar("searchUnderscoreCount", underscore.data.count);
   await axios.delete(baseUrl + "/api/Expense/" + bru.getVar("idSearchExpense"), headers);
 }
 
@@ -73,7 +75,8 @@ tests {
     expect(bru.getVar("searchByExpense").split(",")).to.include(bru.getVar("idSearchExpense"));
   });
 
-  test("% is a plain character, not a wildcard", function () {
-    expect(bru.getVar("searchWildcardCount")).to.equal(0);
+  test("% and _ are plain characters, not wildcards", function () {
+    expect(bru.getVar("searchPercentTotal")).to.equal(5);
+    expect(bru.getVar("searchUnderscoreCount")).to.equal(0);
   });
 }

@@ -31,7 +31,7 @@ export function AliasesField({ value, onChange }: AliasesFieldProps) {
         break;
       }
       if (next.length >= MAX_ALIASES) {
-        problem = `No máximo ${MAX_ALIASES} apelidos por categoria.`;
+        problem = `No máximo ${MAX_ALIASES} apelidos.`;
         break;
       }
       next = [...next, alias];

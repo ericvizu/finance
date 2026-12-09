@@ -29,6 +29,7 @@ import {
   type QuickDraft,
 } from "./quickDraftStore";
 import { useSaveTransaction } from "./transactionsApi";
+import { useTagLookup } from "../tags/tagLookup";
 import styles from "./QuickAdd.module.css";
 
 interface QuickAddProps {
@@ -55,11 +56,13 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
   const items = draft.type === "Expense" ? draft.items : null;
   const accountExists = !draft.accountId || accounts.some((a) => a.id === draft.accountId);
   const parserCategories = categories.all.map((c) => ({ id: c.id, name: c.name, type: c.type, aliases: c.aliases }));
+  const tags = useTagLookup();
+  const tagId = draft.tagId ?? null;
   const example = useQuickExample(parserCategories, accounts);
 
   function changeText(next: string) {
     setLastSaved(null);
-    const parsed = parseQuick(next, parserCategories, accounts, todayIso());
+    const parsed = parseQuick(next, parserCategories, accounts, todayIso(), tags.all);
     const base = emptyDraft();
     setQuick((current) => {
       // Apagou o texto todo: começa de novo, e o próximo texto volta a preencher o que tinha sido mexido à mão
@@ -67,7 +70,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       const touched = restart ? current.touched.filter((field) => !CONTENT_FIELDS.includes(field)) : current.touched;
       const pick = <K extends DraftField>(field: K, value: QuickDraft[K]): QuickDraft[K] =>
         touched.includes(field) ? current.draft[field] : value;
-      const textItems = parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description)) : null;
+      const textItems = parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description, i.tagId)) : null;
       // Divisão feita pelo botão: fica enquanto o texto não traz os itens; quando traz, valem os do texto
       const split = current.split && !restart && !textItems;
       return {
@@ -78,6 +81,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
           type: pick("type", parsed.type ?? base.type),
           amount: pick("amount", parsed.amount),
           categoryId: pick("categoryId", parsed.categoryId),
+          tagId: pick("tagId", parsed.tagId),
           accountId: pick("accountId", parsed.accountId ?? base.accountId),
           date: pick("date", parsed.date ?? base.date),
           description: pick("description", parsed.description),
@@ -95,6 +99,8 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
         const next = { ...current.draft, [field]: value };
         // Trocar o tipo tira a categoria do outro tipo (os itens ficam guardados para a volta a Despesa)
         if (field === "type" && category && category.type !== value) next.categoryId = null;
+        // Marcador escolhido sem categoria: vale a categoria padrão dele
+        if (field === "tagId" && !next.categoryId) next.categoryId = tags.get(value as string | null)?.defaultCategoryId ?? null;
         return {
           draft: next,
           touched: current.touched.includes(field) ? current.touched : [...current.touched, field],
@@ -128,6 +134,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       type: draft.type,
       accountId: draft.accountId!,
       categoryId: items ? null : draft.categoryId,
+      tagId: items || draft.type !== "Expense" ? null : tagId,
       amount: draft.amount!,
       description: draft.description,
       date: draft.date!,
@@ -204,6 +211,15 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                   errorMessage={submitted ? errors.category : undefined}
                 />
               )}
+              {draft.type === "Expense" && !items && tags.all.length > 0 && (
+                <ComboBox
+                  label="Marcador"
+                  options={tags.options}
+                  value={tagId}
+                  onChange={edit("tagId")}
+                  placeholder="Opcional (ex.: Coca)"
+                />
+              )}
               <ComboBox
                 label="Conta"
                 options={accountOptions}
@@ -229,6 +245,8 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                 items={items}
                 total={draft.amount}
                 categoryOptions={categories.options("Expense")}
+                tagOptions={tags.options}
+                tagDefaultCategory={(id) => tags.get(id)?.defaultCategoryId ?? null}
                 onChange={edit("items")}
                 // Mudar a forma do lançamento não é editar os itens: o texto continua preenchendo
                 onRemoveAll={() =>
@@ -252,10 +270,16 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                       setQuick((current) => ({
                         draft: {
                           ...current.draft,
-                          items: [newItem(current.draft.categoryId, current.draft.amount), newItem()],
+                          items: [
+                            newItem(current.draft.categoryId, current.draft.amount, "", current.draft.tagId ?? null),
+                            newItem(),
+                          ],
                           categoryId: null,
+                          tagId: null,
                         },
-                        touched: current.touched.filter((field) => field !== "items" && field !== "categoryId"),
+                        touched: current.touched.filter(
+                          (field) => field !== "items" && field !== "categoryId" && field !== "tagId",
+                        ),
                         split: true,
                       }));
                     }}

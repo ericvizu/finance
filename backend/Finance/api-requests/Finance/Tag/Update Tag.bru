@@ -1,0 +1,37 @@
+meta {
+  name: Update Tag
+  type: http
+  seq: 9
+  tags: [
+    Tag
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Tag/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idTagMonster}}
+}
+
+body:json {
+  {
+    "name": "Monster editado {{tagStamp}}",
+    "aliases": []
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("replaces name, aliases and default", function () {
+    expect(res.body.name).to.equal("Monster editado " + bru.getGlobalEnvVar("tagStamp"));
+    expect(res.body.aliases).to.deep.equal([]);
+    expect(res.body.defaultCategoryId).to.equal(null);
+  });
+}

@@ -505,15 +505,17 @@ A busca pela descrição da 3ª rodada.
 
 ### `feat/tags`
 Marcadores: o que é a compra (Coca, Monster), além da categoria (para onde vai o dinheiro).
-- [ ] `feat: tag entity`
-- [ ] `feat: tag crud`
-- [ ] `feat: tags on expenses and items`
-- [ ] `feat: convert subcategory into tag`
-- [ ] `feat: tags page`
-- [ ] `feat: tag field on transactions and items`
-- [ ] `feat: quick entry recognizes tags`
-- [ ] `misc: bruno files updated`
-- [ ] `misc: roadmap updated`
+- [x] `feat: tag entity`
+- [x] `feat: tag crud`
+- [x] `feat: tags on expenses and items`
+- [x] `feat: convert subcategory into tag` (entrou junto no `feat: tag crud`: a conversão usa o mesmo repositório e serviço)
+- [x] `feat: tags page`
+- [x] `feat: tag field on transactions and items`
+- [x] `feat: quick entry recognizes tags`
+- [x] `misc: bruno files updated`
+- [x] `misc: roadmap updated`
+
+> Feito: marcadores (`api/Tag`): nome, apelidos e categoria padrão opcional; nome e apelidos não podem repetir os de outro marcador nem os de uma categoria (e vice-versa), para o lançamento rápido saber o que foi digitado. `api/Tag/totals?from&to` soma o gasto de cada marcador no período (despesas com ele + itens com ele). `POST api/Tag/from-category/{id}` transforma uma subcategoria de despesa em marcador: os lançamentos dela vão para a categoria de destino com o marcador, os apelidos passam para ele, despesas fixas e parcelados vão para o destino, e a subcategoria é excluída (tudo numa transação). Despesas e itens ganharam `tagId` (uma despesa com itens não tem marcador próprio, cada item tem o seu); a lista de lançamentos traz `tagId`/`tagName` e filtra por `tagIds` (vários juntos), e numa compra mista a soma conta só os itens com esses marcadores, combinando com a busca. Excluir um marcador deixa os lançamentos, sem ele. Tela: Cadastros › Marcadores (gasto do mês em cada um), "Virar marcador…" no painel de uma subcategoria de despesa, campo Marcador no painel do lançamento, em cada item e no lançamento rápido (escolher um sem categoria põe a padrão dele), selo do marcador na lista e filtro "Marcadores" com chips (URL `tags=a,b`). Lançamento rápido: `5 coca` → marcador Coca na categoria padrão dele, descrição "Coca"; `5 coca delivery` → Delivery; nos itens vale a categoria escrita no item, senão a padrão do marcador, senão a de antes do "=". Correções no caminho: a busca não escapava `%` e `_` (o Npgsql usa `ESCAPE ''` por padrão; agora o escape vai explícito), e a lista de marcadores não atualizava quando os totais chegavam. Testado: 425 testes unitários, Bruno completo na dev API (242 requests, 494 testes, pasta Tag nova), `has-pending-model-changes` limpo, build de produção, e no navegador da dev: conversão de uma subcategoria pela tela, os três jeitos do lançamento rápido, filtro por marcador (soma só o item da compra mista) e editar e salvar sem perder o marcador.
 
 ---
 

@@ -220,6 +220,9 @@ namespace Finance.Migrations
                     b.Property<Guid?>("RecurringExpenseId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TagId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -233,6 +236,8 @@ namespace Finance.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("InstallmentId");
+
+                    b.HasIndex("TagId");
 
                     b.HasIndex("UserId");
 
@@ -267,11 +272,16 @@ namespace Finance.Migrations
                     b.Property<Guid>("ExpenseId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("TagId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("ExpenseId");
+
+                    b.HasIndex("TagId");
 
                     b.ToTable("ExpenseItems");
                 });
@@ -759,6 +769,75 @@ namespace Finance.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Finance.Entities.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid?>("DefaultCategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefaultCategoryId");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("Finance.Entities.TagAlias", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<string>("Alias")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TagId");
+
+                    b.HasIndex("UserId", "Alias")
+                        .IsUnique();
+
+                    b.ToTable("TagAliases");
+                });
+
             modelBuilder.Entity("Finance.Entities.Transfer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -938,6 +1017,11 @@ namespace Finance.Migrations
                         .HasForeignKey("RecurringExpenseId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Finance.Entities.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Finance.Entities.User", "User")
                         .WithMany("Expenses")
                         .HasForeignKey("UserId")
@@ -951,6 +1035,8 @@ namespace Finance.Migrations
                     b.Navigation("Installment");
 
                     b.Navigation("RecurringExpense");
+
+                    b.Navigation("Tag");
 
                     b.Navigation("User");
                 });
@@ -968,9 +1054,16 @@ namespace Finance.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Finance.Entities.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Category");
 
                     b.Navigation("Expense");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("Finance.Entities.Income", b =>
@@ -1202,6 +1295,41 @@ namespace Finance.Migrations
                     b.Navigation("Account");
                 });
 
+            modelBuilder.Entity("Finance.Entities.Tag", b =>
+                {
+                    b.HasOne("Finance.Entities.Category", "DefaultCategory")
+                        .WithMany()
+                        .HasForeignKey("DefaultCategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Finance.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DefaultCategory");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Finance.Entities.TagAlias", b =>
+                {
+                    b.HasOne("Finance.Entities.Tag", "Tag")
+                        .WithMany("Aliases")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("Finance.Entities.Transfer", b =>
                 {
                     b.HasOne("Finance.Entities.Account", "FromAccount")
@@ -1275,6 +1403,11 @@ namespace Finance.Migrations
             modelBuilder.Entity("Finance.Entities.Salary", b =>
                 {
                     b.Navigation("Payslips");
+                });
+
+            modelBuilder.Entity("Finance.Entities.Tag", b =>
+                {
+                    b.Navigation("Aliases");
                 });
 
             modelBuilder.Entity("Finance.Entities.User", b =>

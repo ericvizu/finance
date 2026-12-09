@@ -11,6 +11,14 @@ export interface ParserCategory {
   aliases: readonly string[];
 }
 
+// Marcador (Coca, Monster): o que foi comprado. Sem categoria escrita, vale a categoria padrão dele
+export interface ParserTag {
+  id: string;
+  name: string;
+  aliases: readonly string[];
+  defaultCategoryId: string | null;
+}
+
 export interface ParserAccount {
   id: string;
   name: string;
@@ -19,6 +27,7 @@ export interface ParserAccount {
 // Item de uma compra mista escrita depois do "=" ("10 monster + 5 pdq")
 export interface ParsedItem {
   categoryId: string | null;
+  tagId: string | null;
   /** Centavos */
   amount: number | null;
   description: string;
@@ -29,6 +38,8 @@ export interface ParsedQuick {
   /** Centavos */
   amount: number | null;
   categoryId: string | null;
+  /** Só despesa sem itens (numa compra mista, cada item tem o seu) */
+  tagId: string | null;
   accountId: string | null;
   date: string | null;
   description: string;
@@ -75,6 +86,31 @@ const remove = (tokens: Token[], start: number, length: number) => [
   ...tokens.slice(start + length),
 ];
 
+type Hit = { kind: "category"; value: ParserCategory } | { kind: "tag"; value: ParserTag };
+
+// Categoria e marcador escritos no texto ("5 coca delivery": Coca e Delivery). A frase mais longa entre os dois
+// vence primeiro (um apelido de marcador não come metade do nome de uma categoria); depois, o outro tipo no que sobrou
+function findCategoryAndTag(tokens: Token[], categories: readonly ParserCategory[], tags: readonly ParserTag[]) {
+  const categoryPhrases = categories.flatMap((c) =>
+    [c.name, ...c.aliases].map((phrase) => ({ phrase, value: { kind: "category", value: c } as Hit })),
+  );
+  const tagPhrases = tags.flatMap((t) =>
+    [t.name, ...t.aliases].map((phrase) => ({ phrase, value: { kind: "tag", value: t } as Hit })),
+  );
+  let category: ParserCategory | null = null;
+  let tag: ParserTag | null = null;
+  const take = (hit: { start: number; length: number; value: Hit } | null) => {
+    if (!hit) return;
+    tokens = remove(tokens, hit.start, hit.length);
+    if (hit.value.kind === "category") category = hit.value.value;
+    else tag = hit.value.value;
+  };
+  const first = findPhrase(tokens, [...categoryPhrases, ...tagPhrases]);
+  take(first);
+  if (first) take(findPhrase(tokens, first.value.kind === "category" ? tagPhrases : categoryPhrases));
+  return { category: category as ParserCategory | null, tag: tag as ParserTag | null, tokens };
+}
+
 // "7", "7,5", "7,50", "7.50", "1.234,56", "r$7" → centavos
 export function parseAmount(text: string): number | null {
   const t = text.toLowerCase().replace(/^r\$/, "");
@@ -102,16 +138,15 @@ function parseDateWord(word: string, today: string): string | null {
   return toIsoDate(year, month, day);
 }
 
-// Um item: valor, categoria (nome ou apelido) e o resto vira a descrição do item, em qualquer ordem
-function parseItem(text: string, categories: readonly ParserCategory[]): ParsedItem {
-  let tokens = tokenize(text);
-  const category = findPhrase(
-    tokens,
-    categories
-      .filter((c) => c.type === "Expense")
-      .flatMap((c) => [c.name, ...c.aliases].map((phrase) => ({ phrase, value: c }))),
+// Um item: valor, categoria e marcador (nome ou apelido) e o resto vira a descrição do item, em qualquer ordem.
+// Categoria do item: a escrita nele, senão a padrão do marcador (a do "=" entra depois, em parseQuick)
+function parseItem(text: string, categories: readonly ParserCategory[], tags: readonly ParserTag[]): ParsedItem {
+  const found = findCategoryAndTag(
+    tokenize(text),
+    categories.filter((c) => c.type === "Expense"),
+    tags,
   );
-  if (category) tokens = remove(tokens, category.start, category.length);
+  const { category, tag, tokens } = found;
   let amount: number | null = null;
   const rest: Token[] = [];
   for (const token of tokens) {
@@ -124,29 +159,36 @@ function parseItem(text: string, categories: readonly ParserCategory[]): ParsedI
     }
     if (!FILLERS.has(token.norm)) rest.push(token);
   }
-  return { categoryId: category?.value.id ?? null, amount, description: rest.map((t) => t.raw).join(" ") };
+  return {
+    categoryId: category?.id ?? tag?.defaultCategoryId ?? null,
+    tagId: tag?.id ?? null,
+    amount,
+    description: rest.map((t) => t.raw).join(" "),
+  };
 }
 
 // "15 comida picpay = 10 monster + 5 pdq": antes do "=", o lançamento (total, conta, data, descrição);
 // depois, os itens separados por "+". Sem total, vale a soma dos itens. Uma categoria escrita antes do "="
 // vira a descrição e vale para os itens que não têm a sua ("10 bebidas picpay = 5 coca + 5 monster": os dois
-// itens em Bebidas, com as descrições "coca" e "monster").
+// itens em Bebidas, com as descrições "coca" e "monster"). Com marcadores, a categoria do item é a escrita nele,
+// senão a padrão do marcador, senão a de antes do "=" ("15 comida picpay = 10 monster + 5 pdq": Monster em Bebidas).
 export function parseQuick(
   text: string,
   categories: readonly ParserCategory[],
   accounts: readonly ParserAccount[],
   today: string,
+  tags: readonly ParserTag[] = [],
 ): ParsedQuick {
   const split = text.indexOf("=");
-  if (split < 0) return parseSingle(text, categories, accounts, today);
+  if (split < 0) return parseSingle(text, categories, accounts, tags, today);
 
-  const head = parseSingle(text.slice(0, split), categories, accounts, today);
+  const head = parseSingle(text.slice(0, split), categories, accounts, tags, today);
   const items = text
     .slice(split + 1)
     .split("+")
     .map((part) => part.trim())
     .filter(Boolean)
-    .map((part) => parseItem(part, categories));
+    .map((part) => parseItem(part, categories, tags));
   const headCategory = categories.find((c) => c.id === head.categoryId);
   const inherited = headCategory?.type === "Expense" ? headCategory.id : null;
   for (const item of items) item.categoryId ??= inherited;
@@ -156,6 +198,7 @@ export function parseQuick(
     type: "Expense",
     amount: head.amount ?? (items.length ? itemsTotal : null),
     categoryId: null,
+    tagId: null,
     accountId: head.accountId,
     date: head.date,
     description: head.description || headCategory?.name || "",
@@ -167,16 +210,15 @@ function parseSingle(
   text: string,
   categories: readonly ParserCategory[],
   accounts: readonly ParserAccount[],
+  tags: readonly ParserTag[],
   today: string,
 ): ParsedQuick {
-  let tokens = tokenize(text);
-
-  // Categoria: nome ou apelido, inteiro e seguido; o mais longo vence
-  const category = findPhrase(
-    tokens,
-    categories.flatMap((c) => [c.name, ...c.aliases].map((phrase) => ({ phrase, value: c }))),
-  );
-  if (category) tokens = remove(tokens, category.start, category.length);
+  // Categoria e marcador: nome ou apelido, inteiro e seguido; o mais longo vence
+  const found = findCategoryAndTag(tokenize(text), categories, tags);
+  const category = found.category;
+  let tokens = found.tokens;
+  // Marcador é só de despesa: com uma categoria de receita escrita, ele não vale
+  const tag = category && category.type !== "Expense" ? null : found.tag;
 
   // Conta: pelo nome, do mesmo jeito
   const account = findPhrase(
@@ -208,13 +250,15 @@ function parseSingle(
     rest.push(token);
   }
 
-  // O que sobrou é a descrição; sem sobra, vale o nome da categoria ("pdq 7" → "Pão de queijo")
-  const description = rest.map((t) => t.raw).join(" ") || (category ? category.value.name : "");
+  // O que sobrou é a descrição; sem sobra, vale o nome do marcador ou o da categoria ("pdq 7" → "Pão de queijo")
+  const description = rest.map((t) => t.raw).join(" ") || tag?.name || category?.name || "";
 
   return {
-    type: category ? category.value.type : null,
+    type: category ? category.type : tag ? "Expense" : null,
     amount,
-    categoryId: category?.value.id ?? null,
+    // A escrita vence; sem ela, a padrão do marcador ("5 coca" → Bebidas, "5 coca delivery" → Delivery)
+    categoryId: category?.id ?? tag?.defaultCategoryId ?? null,
+    tagId: tag?.id ?? null,
     accountId: account?.value.id ?? null,
     date,
     description,

@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<ExpenseItem> ExpenseItems { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<CategoryAlias> CategoryAliases { get; set; }
+    public DbSet<Tag> Tags { get; set; }
+    public DbSet<TagAlias> TagAliases { get; set; }
     public DbSet<Income> Incomes { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<Payslip> Payslips { get; set; }
@@ -188,6 +190,12 @@ public class AppDbContext : DbContext
                 .HasForeignKey(e => e.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            // Optional tag; deleting it keeps the expenses, just without tag
+            entity.HasOne(e => e.Tag)
+                .WithMany()
+                .HasForeignKey(e => e.TagId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // An installment belongs to its purchase: deleting the purchase removes the installments
             entity.HasOne(e => e.Installment)
                 .WithMany(i => i.Expenses)
@@ -234,6 +242,12 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Deleting the tag keeps the item, without it
+            entity.HasOne(i => i.Tag)
+                .WithMany()
+                .HasForeignKey(i => i.TagId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<Category>(entity =>
         {
@@ -276,6 +290,62 @@ public class AppDbContext : DbContext
             entity.HasOne(c => c.User)
                 .WithMany(u => u.Categories)
                 .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Tag>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(t => t.Name)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.HasIndex(t => new { t.UserId, t.Name })
+                .IsUnique();
+
+            entity.Property(t => t.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Deleting the category keeps the tag, without a default
+            entity.HasOne(t => t.DefaultCategory)
+                .WithMany()
+                .HasForeignKey(t => t.DefaultCategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TagAlias>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(a => a.Alias)
+                .IsRequired()
+                .HasMaxLength(30);
+
+            entity.HasIndex(a => new { a.UserId, a.Alias })
+                .IsUnique();
+
+            entity.Property(a => a.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Deleting the tag removes its aliases
+            entity.HasOne(a => a.Tag)
+                .WithMany(t => t.Aliases)
+                .HasForeignKey(a => a.TagId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<CategoryAlias>(entity =>

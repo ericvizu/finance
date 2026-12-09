@@ -14,6 +14,7 @@ import { formatDateTime, todayIso } from "../../lib/date";
 import type { CategoryLookup } from "./categoryLookup";
 import { signedText, TYPE_OPTIONS } from "./format";
 import { itemsError, newItem, toItemInputs, type ItemDraft } from "./itemsDraft";
+import { useTagLookup } from "../tags/tagLookup";
 import { ItemsEditor, SplitLink } from "./ItemsEditor";
 import { RefundSection } from "./RefundPanel";
 import {
@@ -84,13 +85,15 @@ function EditForm({
   const [description, setDescription] = useState(detail.description);
   const [amount, setAmount] = useState<number | null>(detail.amount);
   const [categoryId, setCategoryId] = useState<string | null>(detail.categoryId);
+  const [tagId, setTagId] = useState<string | null>(detail.tagId);
+  const tags = useTagLookup();
   const [accountId, setAccountId] = useState<string | null>(detail.accountId);
   const suggestion = useCategorySuggestion(categories.options(type), categoryId, setCategoryId);
   const [date, setDate] = useState<string | null>(detail.date);
   // Compra mista: null = lançamento comum (com categoria própria)
   const [draftItems, setDraftItems] = useState<ItemDraft[] | null>(() =>
     detail.items.length > 0
-      ? detail.items.map((i) => ({ ...newItem(i.categoryId, i.amount, i.description ?? ""), key: i.id }))
+      ? detail.items.map((i) => ({ ...newItem(i.categoryId, i.amount, i.description ?? "", i.tagId), key: i.id }))
       : null,
   );
   const [datePending, setDatePending] = useState(false);
@@ -134,6 +137,8 @@ function EditForm({
     amount: amount!,
     description,
     date: date!,
+    // Numa compra mista o marcador fica em cada item
+    tagId: items || type !== "Expense" ? null : tagId,
   });
 
   // Itens a enviar ao salvar: os editados; [] tira os que existiam; undefined = sem itens
@@ -221,6 +226,20 @@ function EditForm({
             errorMessage={submitted ? errors.category : undefined}
           />
         )}
+        {type === "Expense" && !items && (
+          <ComboBox
+            label="Marcador"
+            options={tags.options}
+            value={tagId}
+            onChange={edit((next: string | null) => {
+              setTagId(next);
+              // Sem categoria ainda: vale a categoria padrão do marcador
+              const fallback = tags.get(next)?.defaultCategoryId;
+              if (!categoryId && fallback) setCategoryId(fallback);
+            })}
+            placeholder="Opcional (ex.: Coca)"
+          />
+        )}
         <ComboBox
           label="Conta"
           options={accountOptions}
@@ -245,6 +264,8 @@ function EditForm({
           items={items}
           total={amount}
           categoryOptions={categories.options("Expense")}
+          tagOptions={tags.options}
+          tagDefaultCategory={(id) => tags.get(id)?.defaultCategoryId ?? null}
           onChange={edit(setDraftItems)}
           onRemoveAll={() => edit(setDraftItems)(null)}
           errorMessage={submitted ? errors.items : undefined}
@@ -254,8 +275,9 @@ function EditForm({
           <SplitLink
             onPress={() => {
               // Começa com a categoria que já estava escolhida
-              edit(setDraftItems)([newItem(categoryId, amount), newItem()]);
+              edit(setDraftItems)([newItem(categoryId, amount, "", tagId), newItem()]);
               setCategoryId(null);
+              setTagId(null);
             }}
           />
         )

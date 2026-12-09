@@ -3,6 +3,7 @@ using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Expenses;
+using Finance.Features.Tags;
 using Finance.Shared;
 using NSubstitute;
 
@@ -13,6 +14,7 @@ public class ExpenseServiceTests
     private readonly IExpenseRepository _expenseRepository = Substitute.For<IExpenseRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly ITagRepository _tagRepository = Substitute.For<ITagRepository>();
     private readonly ExpenseService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _account;
@@ -21,7 +23,7 @@ public class ExpenseServiceTests
 
     public ExpenseServiceTests()
     {
-        _service = new ExpenseService(_expenseRepository, _accountRepository, _categoryRepository);
+        _service = new ExpenseService(_expenseRepository, _accountRepository, _categoryRepository, _tagRepository);
         _account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank" };
         _accountRepository.GetByIdAsync(_account.Id, _userId).Returns(_account);
 
@@ -391,5 +393,64 @@ public class ExpenseServiceTests
         Assert.Equal(installment.Id, result!.InstallmentId);
         Assert.Equal(4, result.InstallmentNumber);
         Assert.Equal(6, result.InstallmentCount);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesTheTag_WhenItIsTheUsers()
+    {
+        var coca = new Tag { Id = Guid.NewGuid(), UserId = _userId, Name = "Coca" };
+        _tagRepository.GetByIdAsync(coca.Id, _userId).Returns(coca);
+        var request = new CreateExpenseRequest(
+            _account.Id, 5m, new DateOnly(2026, 6, 1), "Coca", _expenseCategory.Id, null, coca.Id);
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Equal(coca.Id, result.TagId);
+        _expenseRepository.Received(1).Add(Arg.Is<Expense>(e => e.TagId == coca.Id));
+    }
+
+    [Fact]
+    public async Task CreateAsync_Throws_WhenTheTagIsNotTheUsers()
+    {
+        var request = new CreateExpenseRequest(
+            _account.Id, 5m, new DateOnly(2026, 6, 1), "Coca", _expenseCategory.Id, null, Guid.NewGuid());
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+        _expenseRepository.DidNotReceive().Add(Arg.Any<Expense>());
+    }
+
+    // On a mixed purchase the tags go on the items
+    [Fact]
+    public async Task CreateAsync_Throws_WhenAnExpenseWithItemsHasItsOwnTag()
+    {
+        var coca = new Tag { Id = Guid.NewGuid(), UserId = _userId, Name = "Coca" };
+        _tagRepository.GetByIdAsync(coca.Id, _userId).Returns(coca);
+        var items = new List<ExpenseItemRequest>
+        {
+            new(_expenseCategory.Id, 5m, null, coca.Id),
+            new(_expenseCategory.Id, 10m)
+        };
+        var request = new CreateExpenseRequest(
+            _account.Id, 15m, new DateOnly(2026, 6, 1), "Mercado", null, items, coca.Id);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesTheTagOfEachItem()
+    {
+        var coca = new Tag { Id = Guid.NewGuid(), UserId = _userId, Name = "Coca" };
+        _tagRepository.GetByIdAsync(coca.Id, _userId).Returns(coca);
+        var items = new List<ExpenseItemRequest>
+        {
+            new(_expenseCategory.Id, 5m, null, coca.Id),
+            new(_expenseCategory.Id, 10m)
+        };
+        var request = new CreateExpenseRequest(_account.Id, 15m, new DateOnly(2026, 6, 1), "Mercado", null, items);
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Equal(coca.Id, result.Items[0].TagId);
+        Assert.Null(result.Items[1].TagId);
     }
 }

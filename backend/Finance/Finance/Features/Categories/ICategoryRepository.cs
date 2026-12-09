@@ -10,6 +10,8 @@ public interface ICategoryRepository
     Task<bool> ExistsByNameAsync(string name, CategoryType type, Guid userId);
     Task<IReadOnlyList<CategoryAlias>> GetAliasesInUseAsync(IEnumerable<string> aliases, Guid userId, Guid? exceptCategoryId = null);
     Task<bool> HasChildrenAsync(Guid categoryId);
+    // The user's tag whose name or alias is one of these (normalized) names; null when none is
+    Task<Tag?> FindTagByNameAsync(IReadOnlyList<string> names, Guid userId);
     void Add(Category category);
     void Remove(Category category);
 

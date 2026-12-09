@@ -15,6 +15,7 @@ import {
   Repeat,
   Sun,
   Tag,
+  Tags,
   Users,
   Wallet,
   type LucideIcon,
@@ -41,6 +42,7 @@ const main: NavItem[] = [
 const registers: NavItem[] = [
   { to: "/accounts", label: "Contas", icon: Wallet },
   { to: "/categories", label: "Categorias", icon: Tag },
+  { to: "/tags", label: "Marcadores", icon: Tags },
   { to: "/people", label: "Pessoas", icon: Users },
   { to: "/salary", label: "Salário", icon: BriefcaseBusiness },
   { to: "/recurring-incomes", label: "Receitas fixas", icon: Repeat },

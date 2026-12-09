@@ -17,6 +17,7 @@ using Finance.Features.RecurringIncomes;
 using Finance.Features.Salaries;
 using Finance.Features.Summary;
 using Finance.Features.Transactions;
+using Finance.Features.Tags;
 using Finance.Features.Transfers;
 using Finance.Features.Users;
 using Finance.Shared;
@@ -149,6 +150,8 @@ public class Program
 
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
         builder.Services.AddScoped<ICategoryService, CategoryService>();
+        builder.Services.AddScoped<ITagRepository, TagRepository>();
+        builder.Services.AddScoped<ITagService, TagService>();
 
         builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();
         builder.Services.AddScoped<IIncomeService, IncomeService>();

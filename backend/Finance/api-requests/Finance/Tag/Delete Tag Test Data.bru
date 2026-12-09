@@ -1,0 +1,40 @@
+meta {
+  name: Delete Tag Test Data
+  type: http
+  seq: 11
+  tags: [
+    Tag
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Tag/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idTagCoca}}
+}
+
+docs {
+  Removes what this folder created: the converted tag here and, in the script below, the expenses, the categories
+  and the account.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagExpense"), headers);
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagCocaExpense"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idTagBebidas"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idTagGroup"), headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idTagAccount"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

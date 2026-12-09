@@ -2523,6 +2523,242 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Tag": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagResponse"][];
+                        "application/json": components["schemas"]["TagResponse"][];
+                        "text/json": components["schemas"]["TagResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveTagRequest"];
+                    "text/json": components["schemas"]["SaveTagRequest"];
+                    "application/*+json": components["schemas"]["SaveTagRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagResponse"];
+                        "application/json": components["schemas"]["TagResponse"];
+                        "text/json": components["schemas"]["TagResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Tag/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagResponse"];
+                        "application/json": components["schemas"]["TagResponse"];
+                        "text/json": components["schemas"]["TagResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveTagRequest"];
+                    "text/json": components["schemas"]["SaveTagRequest"];
+                    "application/*+json": components["schemas"]["SaveTagRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagResponse"];
+                        "application/json": components["schemas"]["TagResponse"];
+                        "text/json": components["schemas"]["TagResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Tag/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagTotalResponse"][];
+                        "application/json": components["schemas"]["TagTotalResponse"][];
+                        "text/json": components["schemas"]["TagTotalResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Tag/from-category/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    categoryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ConvertCategoryToTagRequest"];
+                    "text/json": components["schemas"]["ConvertCategoryToTagRequest"];
+                    "application/*+json": components["schemas"]["ConvertCategoryToTagRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TagResponse"];
+                        "application/json": components["schemas"]["TagResponse"];
+                        "text/json": components["schemas"]["TagResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Transaction": {
         parameters: {
             query?: never;
@@ -2535,6 +2771,7 @@ export interface paths {
                 query?: {
                     Type?: components["schemas"]["TransactionType"];
                     Search?: string;
+                    TagIds?: string[];
                     From?: string;
                     To?: string;
                     AccountId?: string;
@@ -2581,6 +2818,7 @@ export interface paths {
                 query?: {
                     Type?: components["schemas"]["TransactionType"];
                     Search?: string;
+                    TagIds?: string[];
                     From?: string;
                     To?: string;
                     AccountId?: string;
@@ -3166,6 +3404,11 @@ export interface components {
         };
         /** @enum {string} */
         CategoryType: "Expense" | "Income";
+        ConvertCategoryToTagRequest: {
+            /** Format: uuid */
+            targetCategoryId?: string | null;
+            name?: string | null;
+        };
         CreateAccountRequest: {
             name?: string | null;
             /** Format: double */
@@ -3192,6 +3435,8 @@ export interface components {
             /** Format: uuid */
             categoryId?: string | null;
             items?: components["schemas"]["ExpenseItemRequest"][] | null;
+            /** Format: uuid */
+            tagId?: string | null;
         };
         CreateIncomeRequest: {
             /** Format: uuid */
@@ -3304,6 +3549,8 @@ export interface components {
             /** Format: double */
             amount?: number | null;
             description?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
         };
         ExpenseItemResponse: {
             /** Format: uuid */
@@ -3313,6 +3560,8 @@ export interface components {
             /** Format: double */
             amount?: number;
             description?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
         };
         ExpenseResponse: {
             /** Format: uuid */
@@ -3337,6 +3586,8 @@ export interface components {
             installmentCount?: number | null;
             /** Format: double */
             refundedAmount?: number;
+            /** Format: uuid */
+            tagId?: string | null;
         };
         ExpenseResponsePagedResponse: {
             items?: components["schemas"]["ExpenseResponse"][] | null;
@@ -3885,6 +4136,12 @@ export interface components {
             /** Format: date */
             targetDate?: string | null;
         };
+        SaveTagRequest: {
+            name?: string | null;
+            aliases?: string[] | null;
+            /** Format: uuid */
+            defaultCategoryId?: string | null;
+        };
         SavingsGoalResponse: {
             /** Format: uuid */
             accountId?: string;
@@ -3908,6 +4165,24 @@ export interface components {
             monthlyNeeded?: number | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        TagResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            /** Format: uuid */
+            defaultCategoryId?: string | null;
+            aliases?: string[] | null;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        TagTotalResponse: {
+            /** Format: uuid */
+            tagId?: string;
+            /** Format: double */
+            amount?: number;
+            /** Format: int32 */
+            count?: number;
         };
         TransactionResponse: {
             /** Format: uuid */
@@ -3941,6 +4216,9 @@ export interface components {
             refundOfExpenseId?: string | null;
             /** Format: double */
             refundedAmount?: number;
+            /** Format: uuid */
+            tagId?: string | null;
+            tagName?: string | null;
         };
         TransactionResponsePagedResponse: {
             items?: components["schemas"]["TransactionResponse"][] | null;
@@ -4022,6 +4300,8 @@ export interface components {
             /** Format: uuid */
             categoryId?: string | null;
             items?: components["schemas"]["ExpenseItemRequest"][] | null;
+            /** Format: uuid */
+            tagId?: string | null;
         };
         UpdateIncomeRequest: {
             /** Format: uuid */

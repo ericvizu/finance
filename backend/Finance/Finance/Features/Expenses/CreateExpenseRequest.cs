@@ -20,5 +20,8 @@ public record CreateExpenseRequest(
     Guid? CategoryId = null,
 
     // Optional split of a mixed purchase: 2 to 20 items that add up exactly to the amount
-    IReadOnlyList<ExpenseItemRequest>? Items = null
+    IReadOnlyList<ExpenseItemRequest>? Items = null,
+
+    // Optional tag (what was bought, e.g. Coca). Leave empty when using items: each item has its own
+    Guid? TagId = null
 );

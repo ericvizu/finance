@@ -32,7 +32,8 @@ public class TransactionRepository : ITransactionRepository
             .Select(t => new TransactionResponse(
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
                 t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName,
-                t.InstallmentId, t.InstallmentNumber, t.InstallmentCount, t.RefundOfExpenseId, t.RefundedAmount))
+                t.InstallmentId, t.InstallmentNumber, t.InstallmentCount, t.RefundOfExpenseId, t.RefundedAmount,
+                t.TagId, t.TagName))
             .ToListAsync();
 
         return (items, totalCount);
@@ -60,7 +61,8 @@ public class TransactionRepository : ITransactionRepository
     // The rows of the list with the period and account filters (the account matches either side of a transfer)
     private IQueryable<TransactionRow> Filtered(Guid userId, TransactionListFilter filter)
     {
-        var query = Rows(userId, filter.Type, filter.CategoryId, filter.SearchPattern());
+        var tagIds = filter.TagIds is { Count: > 0 } ? filter.TagIds : null;
+        var query = Rows(userId, filter.Type, filter.CategoryId, filter.SearchPattern(), tagIds);
 
         if (filter.From.HasValue)
             query = query.Where(t => t.Date >= filter.From.Value);
@@ -77,7 +79,8 @@ public class TransactionRepository : ITransactionRepository
     // and an expense matches when one of its items is in the category. Transfers have no category,
     // so filtering by one leaves them out. The search (an ILIKE pattern) looks at the description without
     // accents, and on an expense also at the descriptions of its items
-    private IQueryable<TransactionRow> Rows(Guid userId, TransactionType? type, Guid? categoryId, string? search)
+    private IQueryable<TransactionRow> Rows(
+        Guid userId, TransactionType? type, Guid? categoryId, string? search, List<Guid>? tagIds)
     {
         var expenseQuery = _context.Expenses
             .AsNoTracking()
@@ -97,18 +100,26 @@ public class TransactionRepository : ITransactionRepository
 
         var transferQuery = _context.Transfers
             .AsNoTracking()
-            .Where(t => t.UserId == userId && !categoryId.HasValue);
+            .Where(t => t.UserId == userId && !categoryId.HasValue && tagIds == null);
+
+        if (tagIds is not null)
+        {
+            expenseQuery = expenseQuery.Where(e =>
+                (e.TagId != null && tagIds.Contains(e.TagId.Value))
+                || e.Items.Any(item => item.TagId != null && tagIds.Contains(item.TagId.Value)));
+            incomeQuery = incomeQuery.Where(_ => false);
+        }
 
         if (search is not null)
         {
             expenseQuery = expenseQuery.Where(e =>
-                EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search))
+                EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search), "\\")
                 || e.Items.Any(item =>
-                    EF.Functions.ILike(EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search))));
+                    EF.Functions.ILike(EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search), "\\")));
             incomeQuery = incomeQuery.Where(i =>
-                EF.Functions.ILike(EF.Functions.Unaccent(i.Description), EF.Functions.Unaccent(search)));
+                EF.Functions.ILike(EF.Functions.Unaccent(i.Description), EF.Functions.Unaccent(search), "\\"));
             transferQuery = transferQuery.Where(t =>
-                EF.Functions.ILike(EF.Functions.Unaccent(t.Description), EF.Functions.Unaccent(search)));
+                EF.Functions.ILike(EF.Functions.Unaccent(t.Description), EF.Functions.Unaccent(search), "\\"));
         }
 
         var expenses = expenseQuery
@@ -132,15 +143,19 @@ public class TransactionRepository : ITransactionRepository
                 InstallmentCount = e.Installment != null ? e.Installment.Count : null,
                 RefundOfExpenseId = null,
                 RefundedAmount = e.Refunds.Sum(r => r.Amount),
-                // What counts in the total: the whole expense, or only the items the search found
-                // (Mercado 15,00 = Coca 5,00 + arroz 10,00: "coca" counts 5,00)
-                FilteredAmount = search == null
-                    || !e.Items.Any()
-                    || EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search))
+                TagId = e.TagId,
+                TagName = e.Tag != null ? e.Tag.Name : null,
+                // What counts in the total: the whole expense, or only the items found by the tags and the search
+                // (Mercado 15,00 = Coca 5,00 + arroz 10,00: "coca" or the tag Coca count 5,00). A search that
+                // finds the purchase's own description leaves every item in
+                FilteredAmount = (search == null && tagIds == null) || !e.Items.Any()
                     ? e.Amount
                     : e.Items
-                        .Where(item => EF.Functions.ILike(
-                            EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search)))
+                        .Where(item => tagIds == null || (item.TagId != null && tagIds.Contains(item.TagId.Value)))
+                        .Where(item => search == null
+                            || EF.Functions.ILike(EF.Functions.Unaccent(e.Description), EF.Functions.Unaccent(search), "\\")
+                            || EF.Functions.ILike(
+                                EF.Functions.Unaccent(item.Description ?? ""), EF.Functions.Unaccent(search), "\\"))
                         .Sum(item => item.Amount)
             });
 
@@ -165,6 +180,8 @@ public class TransactionRepository : ITransactionRepository
                 InstallmentCount = null,
                 RefundOfExpenseId = i.RefundOfExpenseId,
                 RefundedAmount = 0m,
+                TagId = null,
+                TagName = null,
                 FilteredAmount = i.Amount
             });
 
@@ -189,6 +206,8 @@ public class TransactionRepository : ITransactionRepository
                 InstallmentCount = null,
                 RefundOfExpenseId = null,
                 RefundedAmount = 0m,
+                TagId = null,
+                TagName = null,
                 FilteredAmount = t.Amount
             });
 
@@ -222,6 +241,8 @@ public class TransactionRepository : ITransactionRepository
         public int? InstallmentCount { get; init; }
         public Guid? RefundOfExpenseId { get; init; }
         public decimal RefundedAmount { get; init; }
+        public Guid? TagId { get; init; }
+        public string? TagName { get; init; }
         public decimal FilteredAmount { get; init; }
     }
 }
