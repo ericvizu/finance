@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
 import { Panel } from "../../components/ui/Panel";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { ComboBox } from "../../components/ui/ComboBox";
 import { Select } from "../../components/ui/Select";
 import { PanelActions, PanelNote, SidePanel, SidePanelLayout } from "../../components/ui/SidePanel";
 import { FormGrid, TextField } from "../../components/ui/TextField";
@@ -25,6 +26,8 @@ import {
 import { finishQuickCreate, readQuickCreate } from "../transactions/quickDraftStore";
 import { finishFormCreate } from "../../lib/formDraft";
 import { QuickCreateBanner } from "../transactions/QuickCreateBanner";
+import { useCategoryLookup } from "../transactions/categoryLookup";
+import { useConvertCategoryToTag } from "../tags/tagsApi";
 import styles from "./CategoriesPage.module.css";
 
 const TYPES = [
@@ -329,6 +332,7 @@ function CategoryPanel({
   const [saved, setSaved] = useState(false);
   const save = useSaveCategory();
   const remove = useDeleteCategory();
+  const navigate = useNavigate();
 
   const isNewSub = !category && kind === "sub";
   const isNewGroup = !category && kind === "group";
@@ -457,6 +461,9 @@ function CategoryPanel({
           )}
         </PanelActions>
         {remove.isError && <InlineError>{errorMessage(remove.error)}</InlineError>}
+        {category && type === "Expense" && childCount === 0 && (
+          <ConvertToTag category={category} onConverted={() => navigate("/tags")} />
+        )}
         {category && (
           <PanelNote>
             {childCount > 0
@@ -466,5 +473,75 @@ function CategoryPanel({
         )}
       </form>
     </SidePanel>
+  );
+}
+
+// Subcategoria que na verdade é um item (Coca-Cola, Pão de queijo) vira marcador: os lançamentos vão para a
+// categoria escolhida (Bebidas), com o marcador, os apelidos passam para ele e a subcategoria some
+function ConvertToTag({ category, onConverted }: { category: Category; onConverted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(category.name);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const lookup = useCategoryLookup();
+  const convert = useConvertCategoryToTag();
+  const options = lookup.options("Expense").filter((o) => o.id !== category.id);
+  const errors = { name: nameError(name, 2), target: targetId ? undefined : "Escolha para onde vão os lançamentos." };
+
+  if (!open) {
+    return (
+      <PanelActions>
+        <Button size="sm" onPress={() => setOpen(true)}>
+          Virar marcador…
+        </Button>
+      </PanelActions>
+    );
+  }
+
+  return (
+    <div className={styles.form}>
+      <PanelNote>
+        Os lançamentos de {category.name} vão para a categoria escolhida, marcados como “{name.trim() || category.name}”.
+        Os apelidos passam para o marcador e a subcategoria é excluída.
+      </PanelNote>
+      <FormGrid>
+        <TextField
+          label="Nome do marcador"
+          value={name}
+          onChange={setName}
+          isRequired
+          maxLength={50}
+          errorMessage={submitted ? errors.name : undefined}
+        />
+        <ComboBox
+          label="Categoria dos lançamentos"
+          options={options}
+          value={targetId}
+          onChange={setTargetId}
+          placeholder="Ex.: Bebidas"
+          isRequired
+          description="Também fica como a categoria padrão do marcador."
+          errorMessage={submitted ? errors.target : undefined}
+        />
+      </FormGrid>
+      {convert.isError && <InlineError>{errorMessage(convert.error)}</InlineError>}
+      <PanelActions>
+        <Button
+          size="sm"
+          variant="primary"
+          isPending={convert.isPending}
+          onPress={() => {
+            setSubmitted(true);
+            if (errors.name || !targetId) return;
+            convert.mutate({ categoryId: category.id, targetCategoryId: targetId, name }, { onSuccess: onConverted });
+          }}
+        >
+          Virar marcador
+        </Button>
+        <Button size="sm" onPress={() => setOpen(false)}>
+          Cancelar
+        </Button>
+      </PanelActions>
+    </div>
   );
 }

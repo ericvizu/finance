@@ -1,0 +1,70 @@
+/* Lista dos marcadores: nome, apelidos, categoria padrão e o gasto no mês */
+.list {
+  border-top: 1px solid var(--line);
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 160px) 100px;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  outline: none;
+}
+
+.list > :first-child {
+  border-top: 0;
+}
+
+.row[data-hovered] {
+  background: var(--hover);
+}
+
+.row[data-selected] {
+  background: var(--accent-soft);
+}
+
+.row[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--faint));
+}
+
+.total {
+  font: 500 13px var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.total[data-zero] {
+  color: var(--faint);
+}
