@@ -38,7 +38,7 @@ export default function MonthPage() {
   return (
     <>
       <PageHeader
-        section="Mês"
+        section="Início"
         title={label}
         actions={
           <div className={styles.headerActions}>

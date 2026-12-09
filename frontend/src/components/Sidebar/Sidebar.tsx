@@ -30,7 +30,7 @@ interface NavItem {
 }
 
 const main: NavItem[] = [
-  { to: "/", label: "Mês", icon: House },
+  { to: "/", label: "Início", icon: House },
   { to: "/transactions", label: "Lançamentos", icon: List },
   { to: "/year", label: "Ano", icon: CalendarDays },
   { to: "/invoices", label: "Faturas", icon: CreditCard },
