@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "../../components/ui/Button";
+import { useCategorySuggestion } from "./categorySuggestion";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { DateField } from "../../components/ui/DateField";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
@@ -84,6 +85,7 @@ function EditForm({
   const [amount, setAmount] = useState<number | null>(detail.amount);
   const [categoryId, setCategoryId] = useState<string | null>(detail.categoryId);
   const [accountId, setAccountId] = useState<string | null>(detail.accountId);
+  const suggestion = useCategorySuggestion(categories.options(type), categoryId, setCategoryId);
   const [date, setDate] = useState<string | null>(detail.date);
   // Compra mista: null = lançamento comum (com categoria própria)
   const [draftItems, setDraftItems] = useState<ItemDraft[] | null>(() =>
@@ -190,7 +192,10 @@ function EditForm({
         <TextField
           label="Descrição"
           value={description}
-          onChange={edit(setDescription)}
+          onChange={edit((text: string) => {
+            setDescription(text);
+            if (!items) suggestion.describe(text);
+          })}
           errorMessage={submitted ? errors.description : undefined}
         />
         <MoneyField
@@ -212,6 +217,7 @@ function EditForm({
             value={categoryId}
             onChange={edit(setCategoryId)}
             placeholder="Buscar categoria ou grupo…"
+            description={suggestion.note}
             errorMessage={submitted ? errors.category : undefined}
           />
         )}

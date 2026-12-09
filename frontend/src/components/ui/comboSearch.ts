@@ -60,3 +60,25 @@ export function isGroupName(options: readonly ComboOption[], text: string): bool
   const q = normalizeSearch(text);
   return options.some((o) => o.group !== undefined && normalizeSearch(o.group) === q);
 }
+
+// Categoria sugerida por uma descrição: a opção cujo nome ou apelido aparece na descrição como palavra (ou palavras)
+// inteira, ex.: "Spotify" → Streaming (apelido "spotify"), "aluguel mãe" → Aluguel. Vale o trecho mais longo que bate;
+// no empate, uma subcategoria (com grupo) antes de um grupo. Nada com menos de 3 letras, para não sugerir à toa.
+export function suggestOption(options: readonly ComboOption[], description: string): ComboOption | null {
+  const text = ` ${normalizeSearch(description)
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+  if (text.trim().length < 3) return null;
+  let best: { option: ComboOption; size: number } | null = null;
+  for (const option of options) {
+    for (const raw of [option.name, ...(option.aliases ?? [])]) {
+      const candidate = normalizeSearch(raw)
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      if (candidate.length < 3 || !text.includes(` ${candidate} `)) continue;
+      const size = candidate.length + (option.group ? 0.5 : 0);
+      if (!best || size > best.size) best = { option, size };
+    }
+  }
+  return best?.option ?? null;
+}

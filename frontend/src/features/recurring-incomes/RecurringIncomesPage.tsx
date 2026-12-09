@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
+import { useCategorySuggestion } from "../transactions/categorySuggestion";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
 import { MoneyField } from "../../components/ui/MoneyField";
@@ -197,6 +198,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
   const [day, setDay] = useState<number>(recurring?.dayOfMonth ?? 5);
   const [accountId, setAccountId] = useState<string | null>(recurring?.accountId ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(recurring?.categoryId ?? null);
+  const suggestion = useCategorySuggestion(categories.options("Income"), categoryId, setCategoryId);
   // Mês e ano juntos ("aaaa-mm-01"): o início já vem no mês atual; o fim vazio é "Sem fim"
   const [start, setStart] = useState<string | null>(recurring?.startMonth ?? currentMonthIso());
   const [end, setEnd] = useState<string | null>(recurring?.endMonth ?? null);
@@ -271,7 +273,10 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
           <TextField
             label="Descrição"
             value={description}
-            onChange={edit(setDescription)}
+            onChange={edit((text: string) => {
+              setDescription(text);
+              suggestion.describe(text);
+            })}
             isRequired
             autoFocus={!recurring}
             maxLength={255}
@@ -319,6 +324,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
             value={categoryId}
             onChange={edit(setCategoryId)}
             placeholder="Opcional"
+            description={suggestion.note}
           />
         </FormGrid>
         <FormGrid>

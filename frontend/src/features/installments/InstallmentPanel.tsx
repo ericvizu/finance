@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
+import { useCategorySuggestion } from "../transactions/categorySuggestion";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { DateField } from "../../components/ui/DateField";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
@@ -86,6 +87,7 @@ function InstallmentForm({
   const [total, setTotal] = useState<number | null>(installment?.totalAmount ?? null);
   const [count, setCount] = useState(installment?.count ?? 2);
   const [categoryId, setCategoryId] = useState<string | null>(installment?.categoryId ?? null);
+  const suggestion = useCategorySuggestion(categories.options("Expense"), categoryId, setCategoryId);
   const [accountId, setAccountId] = useState<string | null>(installment?.accountId ?? null);
   const [date, setDate] = useState<string | null>(installment?.firstDate ?? todayIso());
   const [datePending, setDatePending] = useState(false);
@@ -158,7 +160,10 @@ function InstallmentForm({
         <TextField
           label="Descrição"
           value={description}
-          onChange={edit(setDescription)}
+          onChange={edit((text: string) => {
+            setDescription(text);
+            suggestion.describe(text);
+          })}
           autoFocus={!installment}
           errorMessage={submitted ? errors.description : undefined}
         />
@@ -186,6 +191,7 @@ function InstallmentForm({
           value={categoryId}
           onChange={edit(setCategoryId)}
           placeholder="Buscar categoria ou grupo…"
+          description={suggestion.note}
         />
         <ComboBox
           label="Conta"
