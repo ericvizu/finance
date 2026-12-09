@@ -1,0 +1,79 @@
+meta {
+  name: Search Transaction Total by Item
+  type: http
+  seq: 8
+  tags: [
+    Transaction
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Transaction/total?search=pao&from=2026-07-10&to=2026-07-10
+  body: none
+  auth: inherit
+}
+
+params:query {
+  search: pao
+  from: 2026-07-10
+  to: 2026-07-10
+}
+
+docs {
+  A mixed purchase "Mercado da semana" (Coca Zero 5.00 + Pão de queijo 10.00), created in the script below and
+  removed after the tests. "pao" (no accent) finds it by the item "Pão de queijo", and the total counts only that
+  item: 10.00, not the 15.00 of the purchase.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const expense = await axios.post(baseUrl + "/api/Expense", {
+    accountId: bru.getGlobalEnvVar("idAccount"),
+    amount: 15,
+    date: "2026-07-10",
+    description: "Mercado da semana",
+    items: [
+      { categoryId: bru.getGlobalEnvVar("idCategory"), amount: 5, description: "Coca Zero" },
+      { categoryId: bru.getGlobalEnvVar("idCategory"), amount: 10, description: "Pão de queijo" }
+    ]
+  }, headers);
+  bru.setVar("idSearchExpense", expense.data.id);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const list = await axios.get(baseUrl + "/api/Transaction?search=" + encodeURIComponent("MERCADO DA") + "&from=2026-07-10&to=2026-07-10", headers);
+  bru.setVar("searchByExpense", list.data.items.map(i => i.id).join(","));
+  const total = await axios.get(baseUrl + "/api/Transaction/total?search=coca&from=2026-07-10&to=2026-07-10", headers);
+  bru.setVar("searchCocaTotal", total.data.expense);
+  const wildcard = await axios.get(baseUrl + "/api/Transaction/total?search=" + encodeURIComponent("%") + "&from=2026-07-10&to=2026-07-10", headers);
+  bru.setVar("searchWildcardCount", wildcard.data.count);
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getVar("idSearchExpense"), headers);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("finds the item without the accent and counts only it", function () {
+    expect(res.body.expense).to.equal(10);
+    expect(res.body.count).to.equal(1);
+  });
+
+  test("another item counts only its own amount", function () {
+    expect(bru.getVar("searchCocaTotal")).to.equal(5);
+  });
+
+  test("the purchase description brings the whole purchase", function () {
+    expect(bru.getVar("searchByExpense").split(",")).to.include(bru.getVar("idSearchExpense"));
+  });
+
+  test("% is a plain character, not a wildcard", function () {
+    expect(bru.getVar("searchWildcardCount")).to.equal(0);
+  });
+}
