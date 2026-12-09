@@ -1,6 +1,7 @@
 namespace Finance.Features.Installments;
 
-// How a purchase splits into installments: equal values, the cents that don't split evenly in the first one.
+// How a purchase splits into installments: all of the same value, rounded down to the cent, as the banks do
+// (6299.99 in 12 = 12 x 524.99, so the purchase costs 6299.88).
 // The dates are given for a card (one installment per invoice, see InvoiceCalendar.InstallmentDates); for any
 // other account, one per month from the purchase date (day 31 falls on the last day of shorter months)
 public static class InstallmentPlan
@@ -14,13 +15,9 @@ public static class InstallmentPlan
             throw new ArgumentException("Total amount must be at least one cent per installment.");
         }
 
-        var each = cents / count;
-        var first = each + cents % count;
+        var each = cents / count / 100m;
         return Enumerable.Range(1, count)
-            .Select(number => (
-                number,
-                dates?[number - 1] ?? firstDate.AddMonths(number - 1),
-                (number == 1 ? first : each) / 100m))
+            .Select(number => (number, dates?[number - 1] ?? firstDate.AddMonths(number - 1), each))
             .ToList();
     }
 }

@@ -90,6 +90,20 @@ public class InstallmentServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_KeepsTheTotalReallyPaid_WhenTheValueDoesNotSplitEvenly()
+    {
+        Installment? saved = null;
+        _repository.Add(Arg.Do<Installment>(i => saved = i));
+
+        var result = await _service.CreateAsync(Request(total: 6299.99m, count: 12), _userId);
+
+        Assert.NotNull(saved);
+        Assert.All(saved.Expenses, e => Assert.Equal(524.99m, e.Amount));
+        Assert.Equal(6299.88m, saved.TotalAmount);
+        Assert.Equal(6299.88m, result.TotalAmount);
+    }
+
+    [Fact]
     public async Task CreateAsync_ShowsWhereThePurchaseStandsToday()
     {
         var result = await _service.CreateAsync(Request(), _userId);

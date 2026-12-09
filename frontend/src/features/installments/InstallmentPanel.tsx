@@ -175,7 +175,9 @@ function InstallmentForm({
           value={String(count)}
           onChange={(value) => value && edit(setCount)(Number(value))}
           description={
-            split && split.first !== split.each ? `A primeira fica com ${formatCents(split.first)}.` : undefined
+            split && split.total !== total
+              ? `Total pago: ${formatCents(split.total)} (parcelas arredondadas).`
+              : undefined
           }
         />
         <ComboBox

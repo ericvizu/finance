@@ -19,12 +19,23 @@ public class InstallmentPlanTests
     }
 
     [Fact]
-    public void Build_PutsTheLeftoverCentsInTheFirstInstallment()
+    public void Build_RoundsEveryInstallmentDown_ToTheSameValue()
     {
-        var plan = InstallmentPlan.Build(100m, 3, new DateOnly(2026, 12, 7));
+        // The video card: 6299.99 in 12 is 12 x 524.99 = 6299.88
+        var plan = InstallmentPlan.Build(6299.99m, 12, new DateOnly(2026, 11, 28));
 
-        Assert.Equal([33.34m, 33.33m, 33.33m], plan.Select(p => p.Amount));
-        Assert.Equal(100m, plan.Sum(p => p.Amount));
+        Assert.All(plan, p => Assert.Equal(524.99m, p.Amount));
+        Assert.Equal(6299.88m, plan.Sum(p => p.Amount));
+    }
+
+    [Fact]
+    public void Build_UsesTheDatesGiven_ForACard()
+    {
+        DateOnly[] dates = [new(2026, 11, 28), new(2026, 12, 29), new(2027, 1, 29)];
+
+        var plan = InstallmentPlan.Build(90m, 3, dates[0], dates);
+
+        Assert.Equal(dates, plan.Select(p => p.Date));
     }
 
     [Fact]

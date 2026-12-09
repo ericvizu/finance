@@ -87,10 +87,11 @@ export const installmentKeys = {
   detail: (id: string) => ["installments", id] as const,
 };
 
-// Mesma divisão da API: parcelas iguais, os centavos que sobram na primeira
-export function splitInstallments(totalCents: number, count: number): { first: number; each: number } {
+// Mesma divisão da API: todas as parcelas iguais, arredondadas para baixo, como fazem os bancos
+// (6.299,99 em 12 = 12 x 524,99); o total pago é parcela x quantidade
+export function splitInstallments(totalCents: number, count: number): { each: number; total: number } {
   const each = Math.floor(totalCents / count);
-  return { first: each + (totalCents % count), each };
+  return { each, total: each * count };
 }
 
 // As que ainda correm primeiro, depois as que acabaram

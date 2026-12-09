@@ -132,7 +132,7 @@ public class InstallmentService : IInstallmentService
         installment.CategoryId = category?.Id;
         installment.Category = category;
         installment.Description = description;
-        installment.TotalAmount = request.TotalAmount!.Value;
+        installment.TotalAmount = plan.Sum(p => p.Amount); // what is really paid: installment x count
         installment.Count = request.Count!.Value;
         installment.FirstDate = request.FirstDate!.Value;
         installment.Expenses = plan.Select(p => new Expense
