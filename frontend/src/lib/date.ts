@@ -134,6 +134,12 @@ export function periodLabel(from: string, to: string): string {
   return `${formatDate(from)} – ${formatDate(to)}`;
 }
 
+// "2026-11-28", "2026-12-28" → "28/11 a 28/12" (dia e mês, para o período de uma fatura)
+export function shortPeriod(from: string, to: string): string {
+  const short = (iso: string) => formatDate(iso).slice(0, 5);
+  return `${short(from)} a ${short(to)}`;
+}
+
 // "2026-11-30" → "Segunda, 30 de novembro"
 export function dayLabel(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);

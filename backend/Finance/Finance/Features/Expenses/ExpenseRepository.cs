@@ -1,5 +1,6 @@
 using Finance.Data;
 using Finance.Entities;
+using Finance.Features.Invoices;
 using Finance.Features.Summary;
 using Finance.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -91,18 +92,20 @@ public class ExpenseRepository : IExpenseRepository
 
     // Grouped in the database: regular expenses by their own category, mixed purchases by the category
     // of each item (the items add up to the expense, so the account totals stay right)
-    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to)
+    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, MonthScope scope)
     {
         var regular = await _context.Expenses
             .AsNoTracking()
-            .Where(e => e.UserId == userId && e.Date >= from && e.Date <= to && !e.Items.Any())
+            .Where(e => e.UserId == userId && !e.Items.Any())
+            .InScope(scope, e => e.AccountId, e => e.Date)
             .GroupBy(e => new { e.AccountId, e.CategoryId })
             .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(e => e.Amount), g.Count()))
             .ToListAsync();
 
         var items = await _context.ExpenseItems
             .AsNoTracking()
-            .Where(i => i.Expense.UserId == userId && i.Expense.Date >= from && i.Expense.Date <= to)
+            .Where(i => i.Expense.UserId == userId)
+            .InScope(scope, i => i.Expense.AccountId, i => i.Expense.Date)
             .GroupBy(i => new { i.Expense.AccountId, i.CategoryId })
             .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(i => i.Amount), g.Count()))
             .ToListAsync();

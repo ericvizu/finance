@@ -4,6 +4,7 @@ using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
+using Finance.Features.Invoices;
 using Finance.Features.Summary;
 using NSubstitute;
 
@@ -15,6 +16,7 @@ public class SummaryServiceTests
     private readonly IIncomeRepository _incomeRepository = Substitute.For<IIncomeRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IInvoicePeriodService _invoicePeriodService = Substitute.For<IInvoicePeriodService>();
     private readonly SummaryService _service;
     private readonly Guid _userId = Guid.NewGuid();
 
@@ -33,19 +35,40 @@ public class SummaryServiceTests
         _paoDeQueijo = new Category { Id = Guid.NewGuid(), Name = "Pão de queijo", Type = CategoryType.Expense, ParentId = _comida.Id };
         _accountRepository.GetAllByUserIdAsync(_userId).Returns([_nubank, _picpay, _mae]);
         _categoryRepository.GetAllByUserIdAsync(_userId).Returns([_comida, _mercado, _paoDeQueijo, _transporte, _salario]);
-        _service = new SummaryService(_expenseRepository, _incomeRepository, _accountRepository, _categoryRepository);
+        _invoicePeriodService.GetCalendarAsync(_userId).Returns(InvoiceCalendar.Empty);
+        _service = new SummaryService(
+            _expenseRepository, _incomeRepository, _accountRepository, _categoryRepository, _invoicePeriodService);
+    }
+
+    private static MonthScope Scope(DateOnly from, DateOnly to) => Arg.Is<MonthScope>(s => s.From == from && s.To == to);
+
+    // Nubank due on the 12th, closing 7 days before: its December invoice goes from 05/12 to 04/01
+    [Fact]
+    public async Task GetMonthlyAsync_CountsACardByItsInvoiceOfTheMonth()
+    {
+        Totals([new(_nubank.Id, _mercado.Id, 243.99m, 1)], []);
+        _invoicePeriodService.GetCalendarAsync(_userId)
+            .Returns(new InvoiceCalendar([new InvoiceCalendar.Card(_nubank.Id, 12, 7, [])]));
+
+        var result = await _service.GetMonthlyAsync(_userId, 2026, 12);
+
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Arg.Is<MonthScope>(s =>
+            s.From == new DateOnly(2026, 12, 1) && s.To == new DateOnly(2026, 12, 31) && s.IsCard(_nubank.Id)
+            && s.Periods.Single() == new CardPeriod(_nubank.Id, new DateOnly(2026, 12, 5), new DateOnly(2027, 1, 4))));
+        var nubank = Assert.Single(result.Accounts);
+        Assert.Equal((new DateOnly(2026, 12, 5), new DateOnly(2027, 1, 4)), (nubank.PeriodFrom!.Value, nubank.PeriodTo!.Value));
     }
 
     private void Totals(IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes)
     {
-        _expenseRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(expenses);
-        _incomeRepository.GetTotalsAsync(_userId, default, default).ReturnsForAnyArgs(incomes);
-        _incomeRepository.GetRefundsAsync(_userId, default, default).ReturnsForAnyArgs([]);
+        _expenseRepository.GetTotalsAsync(_userId, default!).ReturnsForAnyArgs(expenses);
+        _incomeRepository.GetTotalsAsync(_userId, default!).ReturnsForAnyArgs(incomes);
+        _incomeRepository.GetRefundsAsync(_userId, default!).ReturnsForAnyArgs([]);
         _accountRepository.GetPeopleLedgerAsync(_userId, default, default).ReturnsForAnyArgs([]);
     }
 
     private void Refunds(IReadOnlyList<RefundRow> refunds) =>
-        _incomeRepository.GetRefundsAsync(_userId, default, default).ReturnsForAnyArgs(refunds);
+        _incomeRepository.GetRefundsAsync(_userId, default!).ReturnsForAnyArgs(refunds);
 
     [Fact]
     public async Task GetMonthlyAsync_RefundsDeductFromTheExpenses_NotIncome()
@@ -86,7 +109,7 @@ public class SummaryServiceTests
     {
         Totals([], []);
         MonthTotals(2026, 3, [new(_nubank.Id, _mercado.Id, 100m, 1)], []);
-        _incomeRepository.GetRefundsAsync(_userId, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30))
+        _incomeRepository.GetRefundsAsync(_userId, Scope(new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30)))
             .Returns([new RefundRow(_nubank.Id, 25m, 100m, _mercado.Id, [])]);
 
         var result = await _service.GetYearlyAsync(_userId, 2026);
@@ -107,8 +130,8 @@ public class SummaryServiceTests
 
         await _service.GetMonthlyAsync(_userId, year, month);
 
-        await _expenseRepository.Received(1).GetTotalsAsync(_userId, DateOnly.Parse(from), DateOnly.Parse(to));
-        await _incomeRepository.Received(1).GetTotalsAsync(_userId, DateOnly.Parse(from), DateOnly.Parse(to));
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Scope(DateOnly.Parse(from), DateOnly.Parse(to)));
+        await _incomeRepository.Received(1).GetTotalsAsync(_userId, Scope(DateOnly.Parse(from), DateOnly.Parse(to)));
     }
 
     [Theory]
@@ -281,7 +304,7 @@ public class SummaryServiceTests
 
         Assert.Empty(result.People);
         Assert.Equal(0m, result.Total);
-        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28));
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Scope(new DateOnly(2026, 2, 1), new DateOnly(2026, 2, 28)));
     }
 
     [Fact]
@@ -294,8 +317,8 @@ public class SummaryServiceTests
     {
         var from = new DateOnly(year, month, 1);
         var to = from.AddMonths(1).AddDays(-1);
-        _expenseRepository.GetTotalsAsync(_userId, from, to).Returns(expenses);
-        _incomeRepository.GetTotalsAsync(_userId, from, to).Returns(incomes);
+        _expenseRepository.GetTotalsAsync(_userId, Scope(from, to)).Returns(expenses);
+        _incomeRepository.GetTotalsAsync(_userId, Scope(from, to)).Returns(incomes);
     }
 
     [Fact]
@@ -380,10 +403,10 @@ public class SummaryServiceTests
 
         await _service.GetYearlyAsync(_userId, 2028);
 
-        await _expenseRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default, default);
-        await _incomeRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default, default);
-        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2028, 2, 1), new DateOnly(2028, 2, 29));
-        await _expenseRepository.Received(1).GetTotalsAsync(_userId, new DateOnly(2028, 12, 1), new DateOnly(2028, 12, 31));
+        await _expenseRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default!);
+        await _incomeRepository.ReceivedWithAnyArgs(12).GetTotalsAsync(default, default!);
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Scope(new DateOnly(2028, 2, 1), new DateOnly(2028, 2, 29)));
+        await _expenseRepository.Received(1).GetTotalsAsync(_userId, Scope(new DateOnly(2028, 12, 1), new DateOnly(2028, 12, 31)));
     }
 
     [Theory]

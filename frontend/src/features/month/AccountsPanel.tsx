@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { LoadingState } from "../../components/ui/Feedback";
 import { Panel } from "../../components/ui/Panel";
 import { formatCents } from "../../lib/money";
+import { shortPeriod } from "../../lib/date";
 import { accountTypeLabel } from "../accounts/accountsApi";
 import type { CategoryLookup } from "../transactions/categoryLookup";
 import { useExpenseItems, useTransactions } from "../transactions/transactionsApi";
@@ -21,7 +22,8 @@ interface AccountsPanelProps {
   children?: ReactNode;
 }
 
-// "Por conta": quanto saiu (e entrou) em cada cartão ou conta no mês; abrir mostra para onde foi
+// "Por conta": quanto saiu (e entrou) em cada cartão ou conta no mês; abrir mostra para onde foi. Um cartão
+// conta pela fatura do mês (ex.: Picpay de dezembro = 26/11 a 28/12), como na planilha
 export function AccountsPanel({ accounts, from, to, categories, children }: AccountsPanelProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
@@ -57,11 +59,22 @@ export function AccountsPanel({ accounts, from, to, categories, children }: Acco
               <span className="num pos">+{formatCents(account.income)}</span>
             )
           }
-          note={account.expense > 0 && account.income > 0 ? `entrou +${formatCents(account.income)}` : undefined}
+          note={[
+            account.periodFrom && account.periodTo && `fatura ${shortPeriod(account.periodFrom, account.periodTo)}`,
+            account.expense > 0 && account.income > 0 && `entrou +${formatCents(account.income)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           open={open.has(account.accountId)}
           onToggle={() => toggle(account.accountId)}
         >
-          <AccountDetails accountId={account.accountId} from={from} to={to} categories={categories} />
+          <AccountDetails
+            accountId={account.accountId}
+            from={account.periodFrom ?? from}
+            to={account.periodTo ?? to}
+            invoice={account.periodFrom !== null}
+            categories={categories}
+          />
         </AccountRow>
       ))}
       {children}
@@ -102,11 +115,14 @@ function AccountDetails({
   accountId,
   from,
   to,
+  invoice,
   categories,
 }: {
   accountId: string;
   from: string;
   to: string;
+  /** Período da fatura do cartão, não o mês do calendário */
+  invoice: boolean;
   categories: CategoryLookup;
 }) {
   const transactions = useTransactions({ from, to, type: null, accountId, categoryId: null }, 1, 100);
@@ -154,7 +170,7 @@ function AccountDetails({
         </div>
       )}
       <Link to={`/transactions?from=${from}&to=${to}&account=${accountId}`} className={styles.more}>
-        {count} {count === 1 ? "lançamento" : "lançamentos"} no mês
+        {count} {count === 1 ? "lançamento" : "lançamentos"} {invoice ? "na fatura" : "no mês"}
         {count > lines.length && ` (detalhe dos ${lines.length} mais recentes)`} <ArrowRight size={12} aria-hidden />
       </Link>
     </>

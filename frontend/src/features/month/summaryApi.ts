@@ -13,6 +13,9 @@ export interface AccountSummary {
   type: AccountType;
   income: number;
   expense: number;
+  /** Cartão com vencimento e fechamento: o período da fatura do mês (null nas outras contas: o mês do calendário) */
+  periodFrom: string | null;
+  periodTo: string | null;
 }
 
 export interface CategorySummary {
@@ -116,6 +119,8 @@ export function useMonthlySummary(year: number, month: number) {
           type: a.type ?? "Bank",
           income: toCents(a.income ?? 0),
           expense: toCents(a.expense ?? 0),
+          periodFrom: a.periodFrom ?? null,
+          periodTo: a.periodTo ?? null,
         })),
         expenseCategories: (r.expenseCategories ?? []).map(toCategory),
         incomeCategories: (r.incomeCategories ?? []).map(toCategory),

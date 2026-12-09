@@ -1,5 +1,6 @@
 using Finance.Data;
 using Finance.Entities;
+using Finance.Features.Invoices;
 using Finance.Features.Summary;
 using Finance.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -83,21 +84,23 @@ public class IncomeRepository : IIncomeRepository
         _context.Incomes.Remove(income);
     }
 
-    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to)
+    public async Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, MonthScope scope)
     {
         return await _context.Incomes
             .AsNoTracking()
-            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to && i.RefundOfExpenseId == null)
+            .Where(i => i.UserId == userId && i.RefundOfExpenseId == null)
+            .InScope(scope, i => i.AccountId, i => i.Date)
             .GroupBy(i => new { i.AccountId, i.CategoryId })
             .Select(g => new SummaryRow(g.Key.AccountId, g.Key.CategoryId, g.Sum(i => i.Amount), g.Count()))
             .ToListAsync();
     }
 
-    public async Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, DateOnly from, DateOnly to)
+    public async Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, MonthScope scope)
     {
         return await _context.Incomes
             .AsNoTracking()
-            .Where(i => i.UserId == userId && i.Date >= from && i.Date <= to && i.RefundOfExpenseId != null)
+            .Where(i => i.UserId == userId && i.RefundOfExpenseId != null)
+            .InScope(scope, i => i.AccountId, i => i.Date)
             .Select(i => new RefundRow(
                 i.AccountId,
                 i.Amount,

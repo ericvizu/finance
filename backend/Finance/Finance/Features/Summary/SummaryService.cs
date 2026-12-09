@@ -4,36 +4,43 @@ using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
+using Finance.Features.Invoices;
 
 namespace Finance.Features.Summary;
 
 // Summaries for the Month and Year screens: totals of the month by account and by category, what is settled
-// with each person, and the year month by month
+// with each person, and the year month by month. A "month" is the calendar month for most accounts and, for
+// each card with due day and closing, its invoice of the month (see InvoiceMonths): Picpay in December is the
+// invoice from 26/11 to 28/12, the way the spreadsheet counts it
 public class SummaryService : ISummaryService
 {
     private readonly IExpenseRepository _expenseRepository;
     private readonly IIncomeRepository _incomeRepository;
     private readonly IAccountRepository _accountRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IInvoicePeriodService _invoicePeriodService;
 
     public SummaryService(
         IExpenseRepository expenseRepository,
         IIncomeRepository incomeRepository,
         IAccountRepository accountRepository,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        IInvoicePeriodService invoicePeriodService)
     {
         _expenseRepository = expenseRepository;
         _incomeRepository = incomeRepository;
         _accountRepository = accountRepository;
         _categoryRepository = categoryRepository;
+        _invoicePeriodService = invoicePeriodService;
     }
 
     public async Task<MonthlySummaryResponse> GetMonthlyAsync(Guid userId, int year, int month)
     {
-        var (from, to) = MonthBounds(year, month);
+        MonthBounds(year, month);
+        var scope = (await _invoicePeriodService.GetCalendarAsync(userId)).Month(year, month);
 
-        var expenses = await ExpensesAsync(userId, from, to);
-        var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+        var expenses = await ExpensesAsync(userId, scope);
+        var incomes = await _incomeRepository.GetTotalsAsync(userId, scope);
         var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
         var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToDictionary(c => c.Id);
 
@@ -49,7 +56,7 @@ public class SummaryService : ISummaryService
             totalExpense,
             peopleDeduction,
             totalIncome - totalExpense,
-            ByAccount(expenses, incomes, accounts),
+            ByAccount(expenses, incomes, accounts, scope),
             expenseCategories,
             incomeCategories,
             ByGroup(expenseCategories, categories),
@@ -57,14 +64,15 @@ public class SummaryService : ISummaryService
     }
 
     // Expense in a Person account = she paid for you; income = you paid for her. Every Person account comes in,
-    // the biggest balances (either way) first
+    // the biggest balances (either way) first. People are never cards: the calendar month
     public async Task<PeopleBalanceResponse> GetPeopleBalanceAsync(Guid userId, int year, int month)
     {
         var (from, to) = MonthBounds(year, month);
 
         var people = await _accountRepository.GetAllByUserIdAsync(userId, AccountType.Person);
-        var expenses = await ExpensesAsync(userId, from, to);
-        var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+        var scope = MonthScope.Calendar(from, to);
+        var expenses = await ExpensesAsync(userId, scope);
+        var incomes = await _incomeRepository.GetTotalsAsync(userId, scope);
         var ledger = (await _accountRepository.GetPeopleLedgerAsync(userId, from, to)).ToDictionary(r => r.AccountId);
 
         var balances = people
@@ -96,6 +104,7 @@ public class SummaryService : ISummaryService
     public async Task<YearlySummaryResponse> GetYearlyAsync(Guid userId, int year)
     {
         MonthBounds(year, 1);
+        var calendar = await _invoicePeriodService.GetCalendarAsync(userId);
         var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToDictionary(a => a.Id);
         var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToDictionary(c => c.Id);
 
@@ -104,9 +113,9 @@ public class SummaryService : ISummaryService
         var spentByAccount = new Dictionary<Guid, decimal>();
         for (var month = 1; month <= 12; month++)
         {
-            var (from, to) = MonthBounds(year, month);
-            var expenses = await ExpensesAsync(userId, from, to);
-            var incomes = await _incomeRepository.GetTotalsAsync(userId, from, to);
+            var scope = calendar.Month(year, month);
+            var expenses = await ExpensesAsync(userId, scope);
+            var incomes = await _incomeRepository.GetTotalsAsync(userId, scope);
             var (income, expense, deduction) = Totals(expenses, incomes, accounts);
 
             var byAccount = expenses
@@ -140,10 +149,10 @@ public class SummaryService : ISummaryService
 
     // The expenses of the period with the refunds already deducted: each refund becomes a negative row in the
     // category of what it refunds (Count 0: it is not one more expense)
-    private async Task<IReadOnlyList<SummaryRow>> ExpensesAsync(Guid userId, DateOnly from, DateOnly to)
+    private async Task<IReadOnlyList<SummaryRow>> ExpensesAsync(Guid userId, MonthScope scope)
     {
-        var expenses = await _expenseRepository.GetTotalsAsync(userId, from, to);
-        var refunds = await _incomeRepository.GetRefundsAsync(userId, from, to);
+        var expenses = await _expenseRepository.GetTotalsAsync(userId, scope);
+        var refunds = await _incomeRepository.GetRefundsAsync(userId, scope);
         return refunds.Count == 0 ? expenses : [.. expenses, .. refunds.SelectMany(RefundRows)];
     }
 
@@ -194,10 +203,12 @@ public class SummaryService : ISummaryService
         return (from, from.AddMonths(1).AddDays(-1));
     }
 
-    // Accounts with some movement in the month, the ones that spent the most first
+    // Accounts with some movement in the month, the ones that spent the most first; a card with its invoice period
     private static List<AccountSummaryResponse> ByAccount(
-        IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes, Dictionary<Guid, Account> accounts)
+        IReadOnlyList<SummaryRow> expenses, IReadOnlyList<SummaryRow> incomes, Dictionary<Guid, Account> accounts,
+        MonthScope scope)
     {
+        var periods = scope.Periods.ToDictionary(p => p.AccountId);
         return expenses.Select(r => r.AccountId)
             .Concat(incomes.Select(r => r.AccountId))
             .Distinct()
@@ -207,7 +218,9 @@ public class SummaryService : ISummaryService
                 accounts[id].Name,
                 accounts[id].Type,
                 incomes.Where(r => r.AccountId == id).Sum(r => r.Total),
-                expenses.Where(r => r.AccountId == id).Sum(r => r.Total)))
+                expenses.Where(r => r.AccountId == id).Sum(r => r.Total),
+                periods.GetValueOrDefault(id)?.From,
+                periods.GetValueOrDefault(id)?.To))
             .OrderByDescending(a => a.Expense)
             .ThenBy(a => a.Name)
             .ToList();

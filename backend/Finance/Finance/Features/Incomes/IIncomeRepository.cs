@@ -1,4 +1,5 @@
 using Finance.Entities;
+using Finance.Features.Invoices;
 using Finance.Features.Summary;
 using Finance.Shared;
 
@@ -17,9 +18,9 @@ public interface IIncomeRepository
     void Add(Income income);
     void Remove(Income income);
     // Totals by account and category in the period (refunds left out: they are not income)
-    Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, DateOnly from, DateOnly to);
+    Task<IReadOnlyList<SummaryRow>> GetTotalsAsync(Guid userId, MonthScope scope);
     // Refunds dated in the period, with what they refund
-    Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, DateOnly from, DateOnly to);
+    Task<IReadOnlyList<RefundRow>> GetRefundsAsync(Guid userId, MonthScope scope);
 
     Task<bool> SaveChangesAsync();
 }

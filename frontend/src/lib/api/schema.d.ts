@@ -3073,6 +3073,10 @@ export interface components {
             income?: number;
             /** Format: double */
             expense?: number;
+            /** Format: date */
+            periodFrom?: string | null;
+            /** Format: date */
+            periodTo?: string | null;
         };
         /** @enum {string} */
         AccountType: "Bank" | "CreditCard" | "Cash" | "Person";
