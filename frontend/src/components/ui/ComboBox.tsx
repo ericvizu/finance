@@ -41,7 +41,8 @@ export interface ComboBoxProps extends FieldBaseProps {
 
 // Lista com busca: acha pelo nome, pelo grupo (digitar "Comida" mostra tudo dele) ou pelo começo de um apelido.
 // Ao confirmar (Enter ou sair do campo), um nome ou apelido digitado por inteiro vira a opção (ex.: "pdq" → Pão de queijo);
-// Esc desiste do que foi digitado.
+// Esc desiste do que foi digitado. Só vale o que está na lista: um texto que não leva a nenhuma opção não é salvo
+// (o campo volta para a opção escolhida e avisa), e o Enter com ele não chega ao formulário.
 export function ComboBox({
   label,
   description,
@@ -60,6 +61,8 @@ export function ComboBox({
   // null = mostrar tudo (acabou de abrir ou escolher); texto = filtrar pelo que foi digitado
   const [query, setQuery] = useState<string | null>(null);
   const [closeSignal, setCloseSignal] = useState(0);
+  // Texto que foi digitado e não estava na lista: fica o aviso no campo até mexer de novo
+  const [rejected, setRejected] = useState<string | null>(null);
 
   // Valor trocado por fora (ou opções que chegaram depois): o texto acompanha a opção escolhida
   const syncKey = `${value}|${selected?.name ?? ""}`;
@@ -68,6 +71,7 @@ export function ComboBox({
     setLastSync(syncKey);
     setInput(selected?.name ?? "");
     setQuery(null);
+    setRejected(null);
   }
 
   const matches = searchOptions(options, query ?? "");
@@ -94,6 +98,12 @@ export function ComboBox({
     return selected;
   }
 
+  // O texto digitado não leva a nenhuma opção (vai voltar para a escolhida): o que avisar
+  function unresolvedText(target: ComboOption | null): string | null {
+    const text = input.trim();
+    return text && target === selected && text !== (selected?.name ?? "") ? text : null;
+  }
+
   function handleSelectionChange(key: Key | null) {
     if (key === CREATE) {
       onCreate?.(typed);
@@ -103,7 +113,9 @@ export function ComboBox({
     const chosen = key === null ? null : (options.find((o) => o.id === key) ?? null);
     if (chosen && chosen.id !== value) return pick(chosen);
     // Mesmo valor: o campo perdeu o foco ou clicou na opção já escolhida
-    pick(resolveTyped());
+    const target = resolveTyped();
+    setRejected(unresolvedText(target));
+    pick(target);
   }
 
   // Enter e Esc com texto editado são resolvidos aqui, antes do React Aria: pelo caminho dele a lista fecha
@@ -112,6 +124,16 @@ export function ComboBox({
     const highlighted = inputRef.current?.getAttribute("aria-activedescendant");
     if (e.key === "Enter" && !highlighted) {
       const target = resolveTyped();
+      const unresolved = unresolvedText(target);
+      if (unresolved) {
+        // Não salva o formulário com um texto que não é opção: avisa e fica no campo
+        e.preventDefault();
+        e.stopPropagation();
+        setRejected(unresolved);
+        pick(target);
+        setCloseSignal((n) => n + 1);
+        return;
+      }
       if ((target?.id ?? null) !== value) {
         e.preventDefault();
         e.stopPropagation();
@@ -135,6 +157,7 @@ export function ComboBox({
       inputValue={input}
       onInputChange={(text) => {
         setInput(text);
+        setRejected(null);
         setQuery(text === selected?.name ? null : text);
       }}
       onOpenChange={(isOpen, trigger) => {
@@ -142,7 +165,7 @@ export function ComboBox({
       }}
       menuTrigger="focus"
       allowsEmptyCollection
-      isInvalid={errorMessage ? true : undefined}
+      isInvalid={errorMessage || rejected ? true : undefined}
       className={styles.field}
     >
       <CloseMenu signal={closeSignal} />
@@ -156,7 +179,15 @@ export function ComboBox({
           <ChevronDown size={16} />
         </AriaButton>
       </Group>
-      <FieldHelp description={description} errorMessage={errorMessage} />
+      <FieldHelp
+        description={description}
+        errorMessage={
+          errorMessage ??
+          (rejected
+            ? `“${rejected}” não está na lista: escolha uma opção${onCreate ? " ou crie pelo “Criar”" : ""}.`
+            : undefined)
+        }
+      />
       <Popover className={styles.popover} offset={6} placement="bottom start">
         <ListBox<Item>
           className={styles.listbox}
