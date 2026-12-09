@@ -379,6 +379,17 @@ Pedidos durante o uso, depois da rodada de correções. Branch `fix/usability-ad
 
 > Feito: componente `Currency` com o "R$" menor e mais claro que o número, sem quebrar a linha ("R$ 1.500,00", "+R$ 1.377,80" na sobra), nos indicadores da Início e do Ano e nos totais de Receitas fixas, Despesas fixas, Parcelados e Faturas (tabelas e listas continuam sem o símbolo); o valor dos indicadores encolhe com o card (container query, de 18 a 22 px) para caber em janela estreita. Menu e caminho do topo dizem Início, e a página não encontrada leva para o início. O exemplo do lançamento rápido sai das despesas dos últimos 6 meses (até 50): a categoria mais lançada, escrita pelo menor apelido ou nome, com o valor e a conta da última vez ("mkt 15,90 picpay"), mais uma compra mista: a última de verdade com os itens dela, ou duas categorias da mesma conta ("22,90 picpay = 7 pdq + 15,90 mkt"). Parcelas, estornos e categorias apagadas ficam de fora, e um exemplo só aparece se o próprio lançamento rápido entende o texto de volta com a mesma categoria, conta e valor; sem despesas fica o padrão. O aviso "Lançamento rápido em andamento" também some na Início, que já mostra o lançamento rápido. Testado no navegador (indicadores da Início e do Ano, Despesas fixas, exemplo "mkt 15,90 picpay" com os dados de teste, aviso só fora da Início e de Lançamentos) e com dados simulados (sem despesas, só receitas, uma e duas categorias, conta de duas palavras, compra mista real e ainda carregando, parcela e categoria apagada); tsc e lint passam; a imagem Docker do front compila.
 
+## Correções anotadas (2ª rodada)
+
+Pedidas durante o uso, depois dos ajustes de usabilidade (sem ordem definida; vêm mais).
+
+- **Categorias, criar seguido:** depois de salvar uma subcategoria nova, o formulário tem que voltar limpo para a próxima (mantendo o mesmo grupo escolhido). Hoje ele continua com a que acabou de ser criada: preencher outro nome e salvar sobrescreve a anterior em vez de criar outra. O mesmo para grupo.
+- **Categorias, "+" no grupo:** um botão "+" ao lado de cada grupo cadastrado na lista, para criar uma subcategoria dele direto, sem passar por "Nova subcategoria".
+- **Despesa fixa, dia do mês:** dá para criar sem escolher o dia do mês, mas, depois de criada, a edição não deixa tirar o dia. Decidir: ou o dia é opcional e a edição permite limpar, ou é obrigatório e falta o "*" (e a validação ao criar).
+- **Sugestão de categoria pela descrição:** ao digitar a descrição, sugerir a categoria cujo nome, subcategoria ou apelido bate (ex.: despesa fixa "Spotify" → categoria Streaming, que tem o apelido "spotify"), em vez de ter que buscar de novo no campo Categoria. Valer em todos os lugares onde se lança: despesas fixas, receitas fixas, parcelados, lançamentos.
+- **Preenchimento parcial conservado:** formulários de parcelado, receitas e despesas (fixas e lançamentos) têm que guardar o que já foi preenchido. Ex.: começar a preencher, ver que a categoria não existe, ir em Categorias (ou usar um "+" ali mesmo para criar a categoria), cadastrar e voltar sem perder os dados, como o lançamento rápido já faz.
+- **Parcelamento, número de parcelas:** a lista vai até 12x, com uma opção "Outro" para digitar um número inteiro (até 72), e o valor da parcela é calculado do mesmo jeito; em vez da lista com as 72 opções.
+
 ---
 
 ## Próximas implementações
