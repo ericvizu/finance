@@ -389,6 +389,7 @@ Pedidas durante o uso, depois dos ajustes de usabilidade (sem ordem definida; v�
 - **Sugestão de categoria pela descrição:** ao digitar a descrição, sugerir a categoria cujo nome, subcategoria ou apelido bate (ex.: despesa fixa "Spotify" → categoria Streaming, que tem o apelido "spotify"), em vez de ter que buscar de novo no campo Categoria. Valer em todos os lugares onde se lança: despesas fixas, receitas fixas, parcelados, lançamentos.
 - **Preenchimento parcial conservado:** formulários de parcelado, receitas e despesas (fixas e lançamentos) têm que guardar o que já foi preenchido. Ex.: começar a preencher, ver que a categoria não existe, ir em Categorias (ou usar um "+" ali mesmo para criar a categoria), cadastrar e voltar sem perder os dados, como o lançamento rápido já faz.
 - **Parcelamento, número de parcelas:** a lista vai até 12x, com uma opção "Outro" para digitar um número inteiro (até 72), e o valor da parcela é calculado do mesmo jeito; em vez da lista com as 72 opções.
+- **Exemplo do lançamento rápido sem despesas fixas:** o exemplo montado com os lançamentos da pessoa não pode usar uma categoria ou subcategoria que tem uma despesa fixa em vigência (ex.: hoje sugere "aluguel mãe" e "celular", que já entram sozinhos pela despesa fixa e ninguém lança à mão). Vale para a parte comum e para a compra mista do exemplo.
 
 ---
 
