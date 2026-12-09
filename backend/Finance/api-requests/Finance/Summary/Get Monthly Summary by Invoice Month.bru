@@ -1,0 +1,66 @@
+meta {
+  name: Get Monthly Summary by Invoice Month
+  type: http
+  seq: 9
+  tags: [
+    Summary
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Summary/monthly?year=2099&month=12
+  body: none
+  auth: inherit
+}
+
+params:query {
+  year: 2099
+  month: 12
+}
+
+docs {
+  A card counts by its invoice of the month, not the calendar month: due on the 12th and closing 7 days before,
+  its December invoice goes from 05/12 to 04/01 (most of it in December). The purchases of 04/12 (November's
+  invoice) and 05/01 (January's) stay out; those of 05/12 and 04/01 are in. The card and its purchases are
+  removed at the end.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const card = await axios.post(baseUrl + "/api/Account", { name: "Cartao mes fatura " + Date.now(), type: "CreditCard", initialBalance: 0 }, headers);
+  await axios.put(baseUrl + "/api/CreditCard/" + card.data.id, { creditLimit: 5000, dueDay: 12, closingDaysBeforeDue: 7 }, headers);
+  const ids = [];
+  for (const [date, amount] of [["2099-12-04", 1], ["2099-12-05", 10], ["2100-01-04", 20], ["2100-01-05", 100]]) {
+    const expense = await axios.post(baseUrl + "/api/Expense", { accountId: card.data.id, amount, date, description: "fatura " + date }, headers);
+    ids.push(expense.data.id);
+  }
+  bru.setGlobalEnvVar("idInvoiceMonthCard", card.data.id);
+  bru.setGlobalEnvVar("idsInvoiceMonthExpenses", ids.join(","));
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const card = bru.getGlobalEnvVar("idInvoiceMonthCard");
+  for (const id of bru.getGlobalEnvVar("idsInvoiceMonthExpenses").split(",")) {
+    await axios.delete(baseUrl + "/api/Expense/" + id, headers);
+  }
+  await axios.delete(baseUrl + "/api/CreditCard/" + card, headers);
+  await axios.delete(baseUrl + "/api/Account/" + card, headers);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the card counts its December invoice: 05/12 to 04/01", function () {
+    const card = res.body.accounts.find(a => a.accountId === bru.getGlobalEnvVar("idInvoiceMonthCard"));
+    expect(card.expense).to.equal(30);
+    expect(card.periodFrom).to.equal("2099-12-05");
+    expect(card.periodTo).to.equal("2100-01-04");
+  });
+}

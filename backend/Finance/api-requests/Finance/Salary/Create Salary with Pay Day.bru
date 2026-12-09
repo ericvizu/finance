@@ -1,0 +1,78 @@
+meta {
+  name: Create Salary with Pay Day
+  type: http
+  seq: 7
+  tags: [
+    Salary
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Salary
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Salario com recebimento",
+    "grossAmount": 5000.00,
+    "netAmount": 4000.00,
+    "startDate": "2099-02-10",
+    "endDate": "2099-08-31",
+    "accountId": "{{idSalaryAccount}}",
+    "payDay": 5
+  }
+}
+
+docs {
+  With the account and the pay day the salary keeps its own recurring income, which generates each month's
+  payslip and income (the net). It starts with the salary (a salary starting in the past would start this month,
+  so past months don't get payslips all at once) and ends with it. The salary, its recurring income and the
+  account are removed at the end (nothing was generated: the salary has no payslip).
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta salario " + Date.now(), type: "Bank", initialBalance: 0 }, headers);
+  bru.setGlobalEnvVar("idSalaryAccount", account.data.id);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const recurring = (await axios.get(baseUrl + "/api/RecurringIncome", headers)).data
+    .find(r => res.body && r.salaryId === res.body.id);
+  bru.setVar("salaryRecurring", recurring ? JSON.stringify(recurring) : "");
+  if (res.body && res.body.id) await axios.delete(baseUrl + "/api/Salary/" + res.body.id, headers);
+  const left = (await axios.get(baseUrl + "/api/RecurringIncome", headers)).data.filter(r => res.body && r.salaryId === res.body.id);
+  bru.setVar("salaryRecurringLeft", String(left.length));
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idSalaryAccount"), headers);
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns how the net is received", function () {
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idSalaryAccount"));
+    expect(res.body.payDay).to.equal(5);
+    expect(res.body.categoryId).to.equal(null);
+  });
+
+  test("made the salary's recurring income, from February to August", function () {
+    const recurring = JSON.parse(bru.getVar("salaryRecurring"));
+    expect(recurring.amount).to.equal(null);
+    expect(recurring.dayOfMonth).to.equal(5);
+    expect(recurring.startMonth).to.equal("2099-02-01");
+    expect(recurring.endMonth).to.equal("2099-08-01");
+  });
+
+  test("deleting the salary removed its recurring income", function () {
+    expect(bru.getVar("salaryRecurringLeft")).to.equal("0");
+  });
+}

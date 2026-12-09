@@ -25,7 +25,8 @@ body:json {
 }
 
 docs {
-  The cents that don't split evenly go to the first installment; day 31 falls on the last day of February.
+  All installments are equal, rounded down to the cent like the banks do: 100.00 in 3 is 3 x 33.33 and the
+  purchase costs 99.99. Day 31 falls on the last day of February (a card without due day: one per month).
   A purchase still ahead has no current installment.
 }
 
@@ -39,9 +40,10 @@ tests {
     expect(res.status).to.equal(201);
   });
   
-  test("33.34 + 33.33 + 33.33", function () {
-    expect(res.body.installments.map(i => i.amount)).to.eql([33.34, 33.33, 33.33]);
+  test("3 x 33.33, the total really paid is 99.99", function () {
+    expect(res.body.installments.map(i => i.amount)).to.eql([33.33, 33.33, 33.33]);
     expect(res.body.installmentAmount).to.equal(33.33);
+    expect(res.body.totalAmount).to.equal(99.99);
   });
   
   test("31/01, 28/02 and 31/03", function () {
@@ -50,6 +52,6 @@ tests {
   
   test("nothing current yet", function () {
     expect(res.body.currentNumber).to.equal(0);
-    expect(res.body.remaining).to.equal(100);
+    expect(res.body.remaining).to.equal(99.99);
   });
 }
