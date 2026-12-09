@@ -1,0 +1,34 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.month {
+  padding: 8px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: 12px var(--font);
+  cursor: pointer;
+  outline: none;
+}
+
+.month[data-hovered] {
+  background: var(--surface-2);
+}
+
+.month[data-current] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.month[data-selected] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.month[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

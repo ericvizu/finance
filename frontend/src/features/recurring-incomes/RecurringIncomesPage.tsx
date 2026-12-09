@@ -14,6 +14,7 @@ import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../comp
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
 import { monthName, toIsoDate } from "../../lib/date";
+import { MonthField } from "../../components/ui/MonthField";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
 import { useAccounts } from "../accounts/accountsApi";
@@ -176,15 +177,6 @@ const KINDS = [
   { value: "salary" as const, label: "Salário" },
 ];
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `dia ${i + 1}` }));
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: monthName(i + 1) }));
-const NO_END = "none";
-const END_MONTHS = [{ value: NO_END, label: "Sem fim" }, ...MONTHS];
-
-const yearOptions = (selected: number) => {
-  const now = new Date().getFullYear();
-  const years = new Set([now - 2, now - 1, now, now + 1, now + 2, selected]);
-  return [...years].sort().map((y) => ({ value: String(y), label: String(y) }));
-};
 
 interface RecurringIncomePanelProps {
   /** Sem receita: criação */
@@ -198,7 +190,6 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const salaries = useSalaries();
-  const [today] = useState(() => new Date());
   const [kind, setKind] = useState<Kind>(recurring?.salaryId ? "salary" : "amount");
   const [description, setDescription] = useState(recurring?.description ?? "");
   const [amount, setAmount] = useState<number | null>(recurring?.amount ?? null);
@@ -206,19 +197,14 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
   const [day, setDay] = useState<number>(recurring?.dayOfMonth ?? 5);
   const [accountId, setAccountId] = useState<string | null>(recurring?.accountId ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(recurring?.categoryId ?? null);
-  const [startYear, setStartYear] = useState(Number(recurring?.startMonth.slice(0, 4) ?? today.getFullYear()));
-  const [startMonth, setStartMonth] = useState(Number(recurring?.startMonth.slice(5, 7) ?? today.getMonth() + 1));
-  const [endYear, setEndYear] = useState(Number(recurring?.endMonth?.slice(0, 4) ?? today.getFullYear()));
-  const [endMonth, setEndMonth] = useState<number | null>(
-    recurring?.endMonth ? Number(recurring.endMonth.slice(5, 7)) : null,
-  );
+  // Mês e ano juntos ("aaaa-mm-01"): o início já vem no mês atual; o fim vazio é "Sem fim"
+  const [start, setStart] = useState<string | null>(recurring?.startMonth ?? currentMonthIso());
+  const [end, setEnd] = useState<string | null>(recurring?.endMonth ?? null);
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
   const save = useSaveRecurringIncome();
   const remove = useDeleteRecurringIncome();
 
-  const start = toIsoDate(startYear, startMonth, 1);
-  const end = endMonth ? toIsoDate(endYear, endMonth, 1) : null;
   const accountOptions: ComboOption[] = (accounts.data ?? [])
     .filter((a) => a.type !== "Person")
     .map((a) => ({ id: a.id, name: a.name }));
@@ -230,7 +216,8 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
     amount: kind === "salary" || amount ? undefined : "Informe o valor.",
     salary: kind === "amount" || salaryId ? undefined : "Escolha o salário.",
     account: accountId ? undefined : "Escolha a conta onde a receita cai.",
-    end: end && end < start ? "O fim não pode ser antes do início." : undefined,
+    start: start ? undefined : "Informe o mês de início.",
+    end: end && start && end < start ? "O fim não pode ser antes do início." : undefined,
   };
   const edit =
     <T,>(setter: (value: T) => void) =>
@@ -248,7 +235,7 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
     e.preventDefault();
     setSubmitted(true);
     remove.reset();
-    if (Object.values(errors).some(Boolean) || !accountId) return;
+    if (Object.values(errors).some(Boolean) || !start || !accountId) return;
     save.mutate(
       {
         id: recurring?.id,
@@ -335,33 +322,20 @@ function RecurringIncomePanel({ recurring, onClose, onSaved, onDeleted }: Recurr
           />
         </FormGrid>
         <FormGrid>
-          <Select
+          <MonthField
             label="Começa em"
-            options={MONTHS}
-            value={String(startMonth)}
-            onChange={(value) => value && edit(setStartMonth)(Number(value))}
+            value={start}
+            onChange={edit(setStart)}
+            isRequired
+            errorMessage={submitted ? errors.start : undefined}
           />
-          <Select
-            label="Ano"
-            options={yearOptions(startYear)}
-            value={String(startYear)}
-            onChange={(value) => value && edit(setStartYear)(Number(value))}
-          />
-          <Select
+          <MonthField
             label="Termina em"
-            options={END_MONTHS}
-            value={endMonth ? String(endMonth) : NO_END}
-            onChange={(value) => edit(setEndMonth)(value && value !== NO_END ? Number(value) : null)}
+            value={end}
+            onChange={edit(setEnd)}
+            emptyLabel="Sem fim"
             errorMessage={submitted ? errors.end : undefined}
           />
-          {endMonth !== null && (
-            <Select
-              label="Ano"
-              options={yearOptions(endYear)}
-              value={String(endYear)}
-              onChange={(value) => value && edit(setEndYear)(Number(value))}
-            />
-          )}
         </FormGrid>
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
         <PanelActions>
