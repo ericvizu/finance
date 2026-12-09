@@ -2568,6 +2568,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Transaction/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Type?: components["schemas"]["TransactionType"];
+                    From?: string;
+                    To?: string;
+                    AccountId?: string;
+                    CategoryId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TransactionTotalResponse"];
+                        "application/json": components["schemas"]["TransactionTotalResponse"];
+                        "text/json": components["schemas"]["TransactionTotalResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Transfer": {
         parameters: {
             query?: never;
@@ -3905,6 +3948,20 @@ export interface components {
             totalCount?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        TransactionTotalResponse: {
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
+            /** Format: double */
+            transfersIn?: number;
+            /** Format: double */
+            transfersOut?: number;
+            /** Format: double */
+            total?: number;
+            /** Format: int32 */
+            count?: number;
         };
         /** @enum {string} */
         TransactionType: "Expense" | "Income" | "Transfer";

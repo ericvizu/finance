@@ -5,6 +5,7 @@ import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button, IconButton } from "../../components/ui/Button";
 import type { ComboOption } from "../../components/ui/ComboBox";
 import { ErrorState, LoadingState } from "../../components/ui/Feedback";
+import { Currency } from "../../components/ui/Currency";
 import { Panel } from "../../components/ui/Panel";
 import { Select } from "../../components/ui/Select";
 import { SidePanelLayout } from "../../components/ui/SidePanel";
@@ -21,6 +22,7 @@ import { TransactionTable } from "./TransactionTable";
 import {
   useExpenseItems,
   useTransactions,
+  useTransactionTotal,
   type EntryType,
   type TransactionFilters,
   type TransactionLine,
@@ -40,6 +42,7 @@ const SIZE_OPTIONS = PAGE_SIZES.map((size) => ({ value: String(size), label: `${
 export default function TransactionsPage() {
   const { filters, page, pageSize, update, setPage, clear, hasFilters } = useTransactionFilters();
   const transactions = useTransactions(filters, page, pageSize);
+  const total = useTransactionTotal(filters);
   const accounts = useAccounts();
   const invoices = useInvoices();
   const categories = useCategoryLookup();
@@ -233,7 +236,21 @@ export default function TransactionsPage() {
         />
         <Panel
           title={periodLabel(filters.from, filters.to)}
-          subtitle={data && `${data.totalCount} ${data.totalCount === 1 ? "lançamento" : "lançamentos"}`}
+          subtitle={
+            data && (
+              <>
+                {data.totalCount} {data.totalCount === 1 ? "lançamento" : "lançamentos"}
+                {total.data && data.totalCount > 0 && (
+                  <>
+                    {" · soma "}
+                    <span className={`num ${total.data.total < 0 ? "neg" : total.data.total > 0 ? "pos" : ""}`}>
+                      <Currency cents={total.data.total} signed />
+                    </span>
+                  </>
+                )}
+              </>
+            )
+          }
           actions={<ViewSwitcher value={view} onChange={changeView} />}
         >
           <TransactionFiltersBar

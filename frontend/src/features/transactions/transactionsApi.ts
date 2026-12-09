@@ -103,6 +103,7 @@ export const transactionKeys = {
   list: (filters: TransactionFilters, page: number, pageSize: number) =>
     ["transactions", "list", filters, page, pageSize] as const,
   expense: (id: string) => ["transactions", "expense", id] as const,
+  total: (filters: TransactionFilters) => ["transactions", "total", filters] as const,
   detail: (type: TransactionType, id: string) => ["transactions", "detail", type, id] as const,
 };
 
@@ -127,6 +128,30 @@ export function useExpenseItems(lines: TransactionLine[]): Record<string, Expens
       queryFn: async () => toItems(await fetchExpense(id)),
     })),
     combine: (results) => Object.fromEntries(ids.map((id, i) => [id, results[i].data])),
+  });
+}
+
+// A soma do que os filtros trazem, em todas as páginas (centavos): receitas somam, despesas subtraem; transferência
+// só conta com uma conta no filtro (entrando soma, saindo subtrai)
+export function useTransactionTotal(filters: TransactionFilters) {
+  return useQuery({
+    queryKey: transactionKeys.total(filters),
+    queryFn: async () => {
+      const result = await unwrap(
+        api.GET("/api/Transaction/total", {
+          params: {
+            query: {
+              From: filters.from,
+              To: filters.to,
+              Type: filters.type ?? undefined,
+              AccountId: filters.accountId ?? undefined,
+              CategoryId: filters.categoryId ?? undefined,
+            },
+          },
+        }),
+      );
+      return { total: toCents(result.total ?? 0), count: result.count ?? 0 };
+    },
   });
 }
 
