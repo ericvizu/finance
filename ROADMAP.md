@@ -401,6 +401,21 @@ Pedidas durante o uso, depois dos ajustes de usabilidade (sem ordem definida; v�
 - **Limpar cada filtro:** os campos de filtro (Conta, Categoria, datas, Tipo) não têm como limpar um só; hoje é apagar o texto à mão ou "Limpar filtros" para todos. Pôr um "×" nos campos opcionais. Como os filtros usam os mesmos componentes de campo (ComboBox, DateField, Select) do resto do app, o "×" entra no componente e vale em todo lugar onde o campo é opcional.
 - **Início com o que importa primeiro:** a Início tem que mostrar logo o que se olha na planilha, nesta ordem: quanto sobra ou falta no mês (o "Restante"), o valor da fatura do mês de cada cartão (ex.: Picpay) e, no começo do mês seguinte, quanto mandar de pix para a Mãe (o acerto, que antes era calculado à mão).
 
+### Bloco A — valores batendo com a planilha (`fix/invoice-month`)
+Os itens acima que mudam os números da Início: mês da fatura, parcela por fatura, parcelas iguais, salário entrando sozinho, intervalo da fatura em Lançamentos e a Início com o que importa primeiro.
+- [x] `feat: invoice month rule implemented`
+- [x] `fix: card installments follow the invoice`
+- [x] `fix: installments split in equal amounts`
+- [x] `feat: monthly summary by invoice month`
+- [x] `feat: yearly summary and projection by invoice month`
+- [x] `feat: transactions filter by invoice period`
+- [x] `feat: salary income generated from the salary`
+- [x] `feat: home page shows remaining, invoices and pix first`
+- [x] `misc: bruno files updated`
+- [x] `misc: roadmap updated`
+
+> Feito: `InvoiceMonths` monta os períodos de fatura de cada cartão com vencimento e fechamento (as faturas já criadas, cada uma do fechamento anterior até a véspera do seu, e as estimadas antes e depois delas) e dá o "mês" de cada uma: o mês com mais dias do período (empate fica com o seguinte). `InvoicePeriodService`/`InvoiceCalendar` carregam os cartões e as faturas uma vez e respondem o `MonthScope` do mês (mês do calendário + o período da fatura do mês de cada cartão), aplicado no banco por `MonthScopeQuery.InScope` nas consultas de despesas, receitas e estornos do resumo. Resumo do mês e do ano contam o cartão pela fatura do mês (`accounts[].periodFrom/periodTo` na resposta; o painel Por conta mostra "fatura 26/11 a 28/12" e abre os lançamentos da fatura); Pessoas segue pelo mês do calendário (pessoa não é cartão). Próximos meses: a despesa fixa no cartão conta no mês da fatura da sua data (dia 29 no Picpay é a fatura do mês seguinte). Parcelado no cartão com vencimento: a 1ª parcela na data da compra e cada uma das seguintes no 1º dia da fatura seguinte (o fechamento), uma por fatura; nas outras contas continua uma por mês. Parcelas todas iguais, arredondadas para baixo, e o total salvo é parcela × quantidade (6.299,99 em 12x = 12 × 524,99 = 6.299,88); as compras já lançadas não mudam sozinhas, só ao salvar de novo. Lançamentos: campo "Fatura" nos filtros (as 6 últimas de cada cartão, "Picpay · dez/2026 (26/11 a 28/12)") que preenche o período e o cartão. Salário: o cadastro ganhou "Dia do pagamento", "Recebe em" e categoria; com dia e conta ele mantém sozinho a receita fixa ligada (que gera o holerite e a receita do líquido no dia), começando no mês atual (ou no início do salário, se for depois) para não gerar meses passados de uma vez; salvar já gera o mês. Salário que já tinha a receita fixa aparece com ela preenchida. Início: Restante (ou Negativo) primeiro, depois um cartão "Fatura <cartão>" por cartão com o período, um "Pix para <pessoa>" por pessoa com pendência (com o que veio de antes e a chave pix) e só depois Entrou e Saiu. Bruno: parcelas iguais, parcelas por fatura, salário com recebimento (e só com o dia: 400), resumo pelo mês da fatura; dois requests antigos tinham o filtro só em `params:query` e não na URL (passavam por acaso) e foram corrigidos. Testado: 385 testes unitários, Bruno completo na dev API (226 requests, 455 testes), nenhuma mudança no modelo do EF, navegador na dev (filtro da fatura, salário gerando o holerite e a receita de 05/12, Início com fatura e pix), imagens Docker compilam. Conferido no banco real (só leitura): com o fechamento da fatura de novembro do Picpay em 26/11 e a placa salva de novo, dezembro fica Entrou 1.897,03, Saiu 1.885,70, Restante 11,33, igual à planilha.
+
 ---
 
 ## Próximas implementações
