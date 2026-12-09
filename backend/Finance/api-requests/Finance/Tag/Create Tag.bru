@@ -1,0 +1,64 @@
+meta {
+  name: Create Tag
+  type: http
+  seq: 1
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Tag
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Monster {{tagStamp}}",
+    "aliases": ["MSTR  {{tagStamp}}"],
+    "defaultCategoryId": "{{idTagBebidas}}"
+  }
+}
+
+docs {
+  This folder creates its own account and categories (removed at the end by "Delete Tag Test Data"):
+  a group, its subcategory Bebidas (the tag's default) and a subcategory Coca-Cola, later turned into a tag.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const stamp = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta tags " + stamp, initialBalance: 0, type: "Bank" }, headers);
+  const group = await axios.post(baseUrl + "/api/Category", { name: "Comida tags " + stamp, type: "Expense" }, headers);
+  const bebidas = await axios.post(baseUrl + "/api/Category", { name: "Bebidas " + stamp, type: "Expense", parentId: group.data.id }, headers);
+  const coca = await axios.post(baseUrl + "/api/Category", { name: "Coca-Cola " + stamp, type: "Expense", parentId: group.data.id, aliases: ["coca " + stamp] }, headers);
+  bru.setGlobalEnvVar("tagStamp", String(stamp));
+  bru.setGlobalEnvVar("idTagAccount", account.data.id);
+  bru.setGlobalEnvVar("idTagGroup", group.data.id);
+  bru.setGlobalEnvVar("idTagBebidas", bebidas.data.id);
+  bru.setGlobalEnvVar("idTagCocaCategory", coca.data.id);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idTagMonster", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns the tag with the default category", function () {
+    expect(res.body.name).to.match(/^Monster /);
+    expect(res.body.defaultCategoryId).to.equal(bru.getGlobalEnvVar("idTagBebidas"));
+  });
+
+  test("aliases are stored in lowercase with single spaces", function () {
+    expect(res.body.aliases).to.deep.equal(["mstr " + bru.getGlobalEnvVar("tagStamp")]);
+  });
+}

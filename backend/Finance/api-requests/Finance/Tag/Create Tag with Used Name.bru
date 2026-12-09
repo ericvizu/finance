@@ -1,0 +1,34 @@
+meta {
+  name: Create Tag with Used Name
+  type: http
+  seq: 2
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Tag
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Coca {{tagStamp}}"
+  }
+}
+
+docs {
+  "coca <stamp>" is already an alias of the category Coca-Cola: the quick entry would not know which one was typed.
+}
+
+tests {
+  test("status is 409", function () {
+    expect(res.status).to.equal(409);
+  });
+
+  test("says who uses the name", function () {
+    expect(JSON.stringify(res.body)).to.contain("Coca-Cola");
+  });
+}

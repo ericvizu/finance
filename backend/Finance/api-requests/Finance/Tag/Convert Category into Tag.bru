@@ -1,0 +1,83 @@
+meta {
+  name: Convert Category into Tag
+  type: http
+  seq: 8
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Tag/from-category/:categoryId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  categoryId: {{idTagCocaCategory}}
+}
+
+body:json {
+  {
+    "targetCategoryId": "{{idTagBebidas}}",
+    "name": "Coca tag {{tagStamp}}"
+  }
+}
+
+docs {
+  The subcategory Coca-Cola (alias "coca <stamp>", with a 7.00 expense made in the script below) becomes the tag
+  "Coca tag <stamp>": the expense goes to Bebidas with the tag, the alias moves to the tag, and the subcategory is
+  deleted.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const expense = await axios.post(baseUrl + "/api/Expense", {
+    accountId: bru.getGlobalEnvVar("idTagAccount"),
+    categoryId: bru.getGlobalEnvVar("idTagCocaCategory"),
+    amount: 7,
+    date: "2026-08-16",
+    description: "Coca lata"
+  }, headers);
+  bru.setGlobalEnvVar("idTagCocaExpense", expense.data.id);
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idTagCoca", res.body.id);
+  }
+  const expense = await axios.get(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagCocaExpense"), headers);
+  bru.setVar("convertedCategoryId", expense.data.categoryId);
+  bru.setVar("convertedTagId", expense.data.tagId);
+  try {
+    const category = await axios.get(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idTagCocaCategory"), headers);
+    bru.setVar("convertedCategoryStatus", category.status);
+  } catch (error) {
+    bru.setVar("convertedCategoryStatus", error.response.status);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("the tag takes the alias and the target as default", function () {
+    expect(res.body.aliases).to.deep.equal(["coca " + bru.getGlobalEnvVar("tagStamp")]);
+    expect(res.body.defaultCategoryId).to.equal(bru.getGlobalEnvVar("idTagBebidas"));
+  });
+
+  test("the expense moves to the target with the tag", function () {
+    expect(bru.getVar("convertedCategoryId")).to.equal(bru.getGlobalEnvVar("idTagBebidas"));
+    expect(bru.getVar("convertedTagId")).to.equal(res.body.id);
+  });
+
+  test("the subcategory is gone", function () {
+    expect(bru.getVar("convertedCategoryStatus")).to.equal(404);
+  });
+}

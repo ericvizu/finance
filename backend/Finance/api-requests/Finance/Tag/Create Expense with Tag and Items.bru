@@ -1,0 +1,38 @@
+meta {
+  name: Create Expense with Tag and Items
+  type: http
+  seq: 5
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Expense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idTagAccount}}",
+    "amount": 15.00,
+    "date": "2026-08-15",
+    "description": "Mercado",
+    "tagId": "{{idTagMonster}}",
+    "items": [
+      { "categoryId": "{{idTagBebidas}}", "amount": 5.00 },
+      { "categoryId": "{{idTagBebidas}}", "amount": 10.00 }
+    ]
+  }
+}
+
+docs {
+  On a mixed purchase the tags go on the items, not on the expense.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

@@ -1,0 +1,45 @@
+meta {
+  name: Create Expense with Item Tags
+  type: http
+  seq: 4
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Expense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idTagAccount}}",
+    "amount": 15.00,
+    "date": "2026-08-15",
+    "description": "Mercado",
+    "items": [
+      { "categoryId": "{{idTagBebidas}}", "amount": 5.00, "tagId": "{{idTagMonster}}" },
+      { "categoryId": "{{idTagBebidas}}", "amount": 10.00, "description": "Água" }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idTagExpense", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("each item keeps its tag", function () {
+    expect(res.body.items[0].tagId).to.equal(bru.getGlobalEnvVar("idTagMonster"));
+    expect(res.body.items[1].tagId).to.equal(null);
+    expect(res.body.tagId).to.equal(null);
+  });
+}
