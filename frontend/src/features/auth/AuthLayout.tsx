@@ -17,7 +17,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           <span className={styles.mark} aria-hidden>
             F
           </span>
-          finance
+          Finance
         </div>
         <div className={styles.heading}>
           <h1 className={styles.title}>{title}</h1>

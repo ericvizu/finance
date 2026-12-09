@@ -70,7 +70,7 @@ export function Sidebar() {
   return (
     <aside className={styles.sidebar}>
       <div className={styles.brand}>
-        <span className={styles.mark}>F</span>finance
+        <span className={styles.mark}>F</span>Finance
       </div>
 
       <nav className={styles.nav} aria-label="Principal">
