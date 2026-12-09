@@ -9,7 +9,7 @@ import { PanelNote, SidePanel, SidePanelLayout } from "../../components/ui/SideP
 import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../components/ui/Table";
 import { errorMessage } from "../../lib/api/errors";
 import { formatDate } from "../../lib/date";
-import { formatCents } from "../../lib/money";
+import { formatBRL, formatCents } from "../../lib/money";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "../transactions/categoryLookup";
 import { InstallmentEditPanel, NewInstallmentPanel } from "./InstallmentPanel";
@@ -89,11 +89,11 @@ export default function InstallmentsPage() {
               <div className={styles.totals}>
                 <div>
                   <small>Falta pagar</small>
-                  <b className="num neg">{formatCents(remaining)}</b>
+                  <b className="num neg">{formatBRL(remaining)}</b>
                 </div>
                 <div>
                   <small>Parcelas por mês</small>
-                  <b className="num">{formatCents(monthly)}</b>
+                  <b className="num">{formatBRL(monthly)}</b>
                 </div>
               </div>
             </Panel>

@@ -12,7 +12,7 @@ import { Cell, Column, DataTable, Row, TableBody, TableHeader } from "../../comp
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
 import { monthName, toIsoDate } from "../../lib/date";
-import { formatCents } from "../../lib/money";
+import { formatBRL, formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
 import { accountTypeLabel, useAccounts } from "../accounts/accountsApi";
 import { useCategoryLookup } from "../transactions/categoryLookup";
@@ -111,7 +111,7 @@ export default function RecurringExpensesPage() {
               <div className={styles.total}>
                 <div>
                   <small>Total do mês</small>
-                  <b className="num neg">{formatCents(total)}</b>
+                  <b className="num neg">{formatBRL(total)}</b>
                 </div>
                 <div>
                   <small>Despesas</small>

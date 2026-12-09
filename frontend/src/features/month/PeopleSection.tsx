@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatCents } from "../../lib/money";
+import { formatBRL, formatCents } from "../../lib/money";
 import type { CategoryLookup } from "../transactions/categoryLookup";
 import { PersonStatement } from "../people/PersonStatement";
 import { BalanceText } from "../people/BalanceText";
@@ -22,12 +22,12 @@ export function PeopleStat({ people }: { people: PersonBalance[] }) {
           <div>
             <small>a enviar</small>
             <span className={`${pageStyles.statValue} num`} style={{ color: "var(--accent)" }}>
-              {formatCents(send)}
+              {formatBRL(send)}
             </span>
           </div>
           <div>
             <small>a receber</small>
-            <span className={`${pageStyles.statValue} num pos`}>{formatCents(receive)}</span>
+            <span className={`${pageStyles.statValue} num pos`}>{formatBRL(receive)}</span>
           </div>
         </div>
         <div className={pageStyles.statSub}>

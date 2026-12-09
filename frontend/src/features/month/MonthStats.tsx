@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatCents } from "../../lib/money";
+import { formatBRL, formatCents } from "../../lib/money";
 import { Ring } from "./Ring";
 import type { MonthlySummary } from "./summaryApi";
 import styles from "./MonthPage.module.css";
@@ -25,7 +25,7 @@ export function MonthStats({ summary, expenseCount, children }: MonthStatsProps)
     .slice(0, 2)
     .map((c) => c.name ?? "Sem categoria")
     .join(" · ");
-  const value = (cents: number) => (summary ? formatCents(cents) : "—");
+  const value = (cents: number) => (summary ? formatBRL(cents) : "—");
 
   return (
     <div className={styles.stats}>
@@ -51,7 +51,7 @@ export function MonthStats({ summary, expenseCount, children }: MonthStatsProps)
         <div>
           <div className={styles.statLabel}>Sobra</div>
           <div className={`${styles.statValue} num ${remaining < 0 ? "neg" : ""}`}>
-            {summary ? `${remaining > 0 ? "+" : ""}${formatCents(remaining)}` : "—"}
+            {summary ? formatBRL(remaining, true) : "—"}
           </div>
           <div className={styles.statSub}>
             {spent !== null
