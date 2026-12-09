@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight } from "lucide-react";
+import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { ErrorState, LoadingState } from "../../components/ui/Feedback";
 import { Panel } from "../../components/ui/Panel";
 import { errorMessage } from "../../lib/api/errors";
@@ -18,17 +19,26 @@ interface MonthTransactionsProps {
   from: string;
   to: string;
   categories: CategoryLookup;
+  accountOptions: ComboOption[];
 }
 
-// Os lançamentos mais recentes do mês; clicar num abre a tela de Lançamentos com ele escolhido para editar
-export function MonthTransactions({ from, to, categories }: MonthTransactionsProps) {
-  const transactions = useTransactions({ from, to, type: null, accountId: null, categoryId: null }, 1, SHOWN);
+// Os lançamentos mais recentes do mês, filtráveis por conta e categoria (um grupo traz as subcategorias);
+// clicar num abre a tela de Lançamentos com ele escolhido para editar, com os mesmos filtros
+export function MonthTransactions({ from, to, categories, accountOptions }: MonthTransactionsProps) {
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const transactions = useTransactions({ from, to, type: null, accountId, categoryId }, 1, SHOWN);
   const lines = transactions.data?.lines ?? [];
   const items = useExpenseItems(lines);
   const [view, setView] = useState<TransactionView>(loadView);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const navigate = useNavigate();
-  const listUrl = `/transactions?from=${from}&to=${to}`;
+  const listUrl =
+    `/transactions?from=${from}&to=${to}` +
+    (accountId ? `&account=${accountId}` : "") +
+    (categoryId ? `&category=${categoryId}` : "");
+  const filtered = accountId !== null || categoryId !== null;
+  const emptyText = filtered ? "Nenhum lançamento com esses filtros." : "Nada lançado neste mês.";
   const open = (key: string) => navigate(listUrl, { state: { select: key } });
   const total = transactions.data?.totalCount ?? 0;
 
@@ -60,6 +70,22 @@ export function MonthTransactions({ from, to, categories }: MonthTransactionsPro
         </>
       }
     >
+      <div className={styles.listFilters} role="group" aria-label="Filtros dos lançamentos">
+        <ComboBox
+          label="Conta"
+          options={accountOptions}
+          value={accountId}
+          onChange={setAccountId}
+          placeholder="Todas"
+        />
+        <ComboBox
+          label="Categoria"
+          options={categories.options()}
+          value={categoryId}
+          onChange={setCategoryId}
+          placeholder="Todas"
+        />
+      </div>
       {transactions.isPending ? (
         <LoadingState />
       ) : transactions.isError ? (
@@ -77,7 +103,7 @@ export function MonthTransactions({ from, to, categories }: MonthTransactionsPro
             const [key] = keys;
             if (key) open(key);
           }}
-          emptyText="Nada lançado neste mês."
+          emptyText={emptyText}
         />
       ) : (
         <TransactionDays
@@ -87,7 +113,7 @@ export function MonthTransactions({ from, to, categories }: MonthTransactionsPro
           categories={categories}
           selected={new Set()}
           onSelect={open}
-          emptyText="Nada lançado neste mês."
+          emptyText={emptyText}
         />
       )}
     </Panel>

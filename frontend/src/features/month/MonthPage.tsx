@@ -65,7 +65,7 @@ export default function MonthPage() {
       )}
       <div className={styles.grid}>
         <div className={styles.col}>
-          <MonthTransactions from={from} to={to} categories={categories} />
+          <MonthTransactions from={from} to={to} categories={categories} accountOptions={accountOptions} />
         </div>
         <div className={styles.col}>
           <QuickAdd
