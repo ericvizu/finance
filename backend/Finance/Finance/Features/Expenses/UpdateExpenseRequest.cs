@@ -21,5 +21,8 @@ public record UpdateExpenseRequest(
 
     // Replaces the items ([] removes them all); when null, the current items are kept
     // (and must still add up to the amount)
-    IReadOnlyList<ExpenseItemRequest>? Items = null
+    IReadOnlyList<ExpenseItemRequest>? Items = null,
+
+    // Optional tag (what was bought, e.g. Coca). Leave empty when the expense has items: each item has its own
+    Guid? TagId = null
 );

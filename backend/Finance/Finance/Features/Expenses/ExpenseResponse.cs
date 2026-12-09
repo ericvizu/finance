@@ -12,5 +12,6 @@ public record ExpenseResponse(
     Guid? InstallmentId = null, // only an installment of a purchase: the purchase,
     int? InstallmentNumber = null, // which installment this is
     int? InstallmentCount = null, // and how many there are ("4 de 6")
-    decimal RefundedAmount = 0 // refunds already given back for it (estornos)
+    decimal RefundedAmount = 0, // refunds already given back for it (estornos)
+    Guid? TagId = null // what was bought (Coca); null on an expense with items (each item has its own)
 );

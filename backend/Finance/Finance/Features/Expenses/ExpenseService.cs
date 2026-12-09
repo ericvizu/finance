@@ -3,6 +3,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
+using Finance.Features.Tags;
 using Finance.Shared;
 
 namespace Finance.Features.Expenses;
@@ -16,15 +17,18 @@ public class ExpenseService : IExpenseService
     private readonly IExpenseRepository _expenseRepository;
     private readonly IAccountRepository _accountRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly ITagRepository _tagRepository;
 
     public ExpenseService(
         IExpenseRepository expenseRepository,
         IAccountRepository accountRepository,
-        ICategoryRepository categoryRepository)
+        ICategoryRepository categoryRepository,
+        ITagRepository tagRepository)
     {
         _expenseRepository = expenseRepository;
         _accountRepository = accountRepository;
         _categoryRepository = categoryRepository;
+        _tagRepository = tagRepository;
     }
 
     // DTO value types are nullable only so [Required] can reject missing fields;
@@ -34,13 +38,16 @@ public class ExpenseService : IExpenseService
         // Invalid account or category -> ArgumentException -> 400 via GlobalExceptionHandler
         await EnsureAccountBelongsToUserAsync(request.AccountId!.Value, userId);
         await EnsureValidCategoryAsync(request.CategoryId, userId);
+        await EnsureValidTagAsync(request.TagId, userId);
         var items = await PrepareItemsAsync(request.Items ?? [], request.Amount!.Value, request.CategoryId, userId);
+        EnsureNoTagWithItems(request.TagId, items.Count);
 
         var expense = new Expense
         {
             UserId = userId,
             AccountId = request.AccountId!.Value,
             CategoryId = request.CategoryId,
+            TagId = request.TagId,
             Amount = request.Amount!.Value,
             Date = request.Date!.Value,
             Description = request.Description,
@@ -98,6 +105,11 @@ public class ExpenseService : IExpenseService
             await EnsureValidCategoryAsync(request.CategoryId, userId);
         }
 
+        if (expense.TagId != request.TagId)
+        {
+            await EnsureValidTagAsync(request.TagId, userId);
+        }
+
         if (request.Items != null)
         {
             // The list replaces the current items ([] turns it back into a regular expense)
@@ -115,6 +127,8 @@ public class ExpenseService : IExpenseService
             EnsureItemsMatch(expense.Items.Sum(i => i.Amount), request.Amount!.Value, request.CategoryId);
         }
 
+        EnsureNoTagWithItems(request.TagId, expense.Items.Count);
+
         var refunded = expense.Refunds.Sum(r => r.Amount);
         if (request.Amount!.Value < refunded)
         {
@@ -124,6 +138,7 @@ public class ExpenseService : IExpenseService
 
         expense.AccountId = request.AccountId!.Value;
         expense.CategoryId = request.CategoryId;
+        expense.TagId = request.TagId;
         expense.Amount = request.Amount!.Value;
         expense.Date = request.Date!.Value;
         expense.Description = request.Description;
@@ -209,6 +224,11 @@ public class ExpenseService : IExpenseService
             await EnsureValidCategoryAsync(itemCategoryId, userId);
         }
 
+        foreach (var itemTagId in items.Select(i => i.TagId).Distinct())
+        {
+            await EnsureValidTagAsync(itemTagId, userId);
+        }
+
         // Ids are set here, not by the database: EF Core sorts batched inserts by key, so ids made by
         // uuidv7() would not follow the entry order. Sorted v7 ids keep MapToResponse's order by id right
         var ids = items.Select(_ => Guid.CreateVersion7()).Order().ToList();
@@ -217,9 +237,28 @@ public class ExpenseService : IExpenseService
         {
             Id = ids[index],
             CategoryId = i.CategoryId,
+            TagId = i.TagId,
             Amount = i.Amount!.Value,
             Description = string.IsNullOrWhiteSpace(i.Description) ? null : i.Description.Trim()
         }).ToList();
+    }
+
+    // The tag is optional, but when informed it must be one of the user's
+    private async Task EnsureValidTagAsync(Guid? tagId, Guid userId)
+    {
+        if (tagId is not null && await _tagRepository.GetByIdAsync(tagId.Value, userId) is null)
+        {
+            throw new ArgumentException("Tag not found.");
+        }
+    }
+
+    // On a mixed purchase each item has its own tag (Coca + pão de queijo): the expense itself has none
+    private static void EnsureNoTagWithItems(Guid? tagId, int itemCount)
+    {
+        if (tagId is not null && itemCount > 0)
+        {
+            throw new ArgumentException("An expense with items can't have its own tag; each item has one.");
+        }
     }
 
     private static void EnsureItemsMatch(decimal itemsTotal, decimal amount, Guid? categoryId)
@@ -249,12 +288,13 @@ public class ExpenseService : IExpenseService
             // UUID v7 ids grow with time: ordering by id keeps the items in the order they were entered
             expense.Items
                 .OrderBy(i => i.Id)
-                .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description))
+                .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description, i.TagId))
                 .ToList(),
             expense.InstallmentId,
             expense.InstallmentNumber,
             expense.Installment?.Count,
-            expense.Refunds.Sum(r => r.Amount)
+            expense.Refunds.Sum(r => r.Amount),
+            expense.TagId
         );
     }
 

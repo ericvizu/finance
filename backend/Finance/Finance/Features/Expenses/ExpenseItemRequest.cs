@@ -13,5 +13,8 @@ public record ExpenseItemRequest(
     decimal? Amount,
 
     [StringLength(255, ErrorMessage = "Item description cannot exceed 255 characters.")]
-    string? Description = null
+    string? Description = null,
+
+    // Optional tag of the item (Coca), one of the user's tags
+    Guid? TagId = null
 );

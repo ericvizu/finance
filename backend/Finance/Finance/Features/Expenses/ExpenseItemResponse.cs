@@ -4,5 +4,6 @@ public record ExpenseItemResponse(
     Guid Id,
     Guid? CategoryId, // null only when the category was deleted after the item was saved
     decimal Amount,
-    string? Description
+    string? Description,
+    Guid? TagId = null
 );
