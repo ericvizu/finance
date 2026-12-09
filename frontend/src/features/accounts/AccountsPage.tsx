@@ -37,6 +37,11 @@ const CLOSING_DAYS = Array.from({ length: 28 }, (_, i) => ({
   value: String(i + 1),
   label: `${i + 1} ${i === 0 ? "dia" : "dias"} antes do vencimento`,
 }));
+// Como contar esses dias: corridos (todo dia conta) ou úteis (sem sábados, domingos e feriados bancários)
+const CLOSING_COUNT = [
+  { value: "calendar", label: "Dias corridos" },
+  { value: "business", label: "Dias úteis" },
+];
 
 // Cadastro de contas e cartões: lista com saldo atual à esquerda, edição no painel à direita
 export default function AccountsPage() {
@@ -204,6 +209,7 @@ function AccountPanel({
   const [creditLimit, setCreditLimit] = useState<number | null>(card?.creditLimit ?? null);
   const [dueDay, setDueDay] = useState<number | null>(card?.dueDay ?? null);
   const [closingDays, setClosingDays] = useState<number | null>(card?.closingDaysBeforeDue ?? null);
+  const [businessDays, setBusinessDays] = useState(card?.closingInBusinessDays ?? false);
   const [submitted, setSubmitted] = useState(false);
   const [saved, setSaved] = useState(false);
   const save = useSaveAccount();
@@ -239,7 +245,7 @@ function AccountPanel({
     if (hasErrors || !type) return;
     const cardInput =
       creditLimit !== null && dueDay !== null && closingDays !== null
-        ? { creditLimit, dueDay, closingDaysBeforeDue: closingDays }
+        ? { creditLimit, dueDay, closingDaysBeforeDue: closingDays, closingInBusinessDays: businessDays }
         : null;
     save.mutate(
       {
@@ -321,6 +327,18 @@ function AccountPanel({
                 isDisabled={cardPending}
                 description="Quantos dias antes do vencimento a fatura fecha. Ex.: vence dia 5 e fecha 7 dias antes. A data real se ajusta em Faturas."
                 errorMessage={submitted ? errors.closingDays : undefined}
+              />
+              <Select
+                label="Contados em"
+                options={CLOSING_COUNT}
+                value={businessDays ? "business" : "calendar"}
+                onChange={(value) => value && edit(setBusinessDays)(value === "business")}
+                isDisabled={cardPending}
+                description={
+                  businessDays
+                    ? "Pula sábados, domingos e feriados bancários. Ex.: vence terça 05/01 e fecha 4 dias úteis antes = 29/12."
+                    : undefined
+                }
               />
             </FormGrid>
             {card && (

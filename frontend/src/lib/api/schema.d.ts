@@ -3290,6 +3290,7 @@ export interface components {
             dueDay?: number;
             /** Format: int32 */
             closingDaysBeforeDue?: number;
+            closingInBusinessDays?: boolean;
             /** Format: date */
             estimatedClosingDate?: string;
             /** Format: date */
@@ -3846,6 +3847,7 @@ export interface components {
             dueDay?: number | null;
             /** Format: int32 */
             closingDaysBeforeDue?: number | null;
+            closingInBusinessDays?: boolean | null;
         };
         SaveInstallmentRequest: {
             /** Format: uuid */

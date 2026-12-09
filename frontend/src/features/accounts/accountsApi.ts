@@ -33,12 +33,17 @@ export interface CreditCard {
   creditLimit: number;
   dueDay: number;
   closingDaysBeforeDue: number;
+  /** Os dias do fechamento contam só os úteis (sem fins de semana e feriados bancários) */
+  closingInBusinessDays: boolean;
   /** Fatura aberta hoje (onde cai uma compra de hoje): fechamento e vencimento estimados */
   estimatedClosingDate: string;
   estimatedDueDate: string;
 }
 
-export type CreditCardInput = Pick<CreditCard, "creditLimit" | "dueDay" | "closingDaysBeforeDue">;
+export type CreditCardInput = Pick<
+  CreditCard,
+  "creditLimit" | "dueDay" | "closingDaysBeforeDue" | "closingInBusinessDays"
+>;
 
 // Tipos que aparecem em Contas; "Person" é cadastrado na tela Pessoas (F15)
 export const ACCOUNT_TYPES: { value: Exclude<AccountType, "Person">; label: string }[] = [
@@ -80,6 +85,7 @@ const toCreditCard = (r: CreditCardResponse): CreditCard => ({
   creditLimit: toCents(r.creditLimit ?? 0),
   dueDay: r.dueDay ?? 1,
   closingDaysBeforeDue: r.closingDaysBeforeDue ?? 1,
+  closingInBusinessDays: r.closingInBusinessDays ?? false,
   estimatedClosingDate: r.estimatedClosingDate ?? "",
   estimatedDueDate: r.estimatedDueDate ?? "",
 });
