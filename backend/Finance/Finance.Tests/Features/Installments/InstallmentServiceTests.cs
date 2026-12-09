@@ -3,6 +3,7 @@ using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Installments;
+using Finance.Features.Invoices;
 using Finance.Shared;
 using Finance.Tests.Features.RecurringIncomes;
 using NSubstitute;
@@ -14,6 +15,7 @@ public class InstallmentServiceTests
     private readonly IInstallmentRepository _repository = Substitute.For<IInstallmentRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly ICategoryRepository _categoryRepository = Substitute.For<ICategoryRepository>();
+    private readonly IInvoicePeriodService _invoicePeriodService = Substitute.For<IInvoicePeriodService>();
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _card;
     private readonly Category _category;
@@ -23,11 +25,12 @@ public class InstallmentServiceTests
     {
         // 08/12/2026 at 02h UTC is still 07/12 in Brasília
         _service = new InstallmentService(
-            _repository, _accountRepository, _categoryRepository, new FixedTimeProvider(new DateTime(2026, 12, 8, 2, 0, 0)));
+            _repository, _accountRepository, _categoryRepository, _invoicePeriodService, new FixedTimeProvider(new DateTime(2026, 12, 8, 2, 0, 0)));
         _card = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", Type = AccountType.CreditCard };
         _category = new Category { Id = Guid.NewGuid(), UserId = _userId, Name = "Eletrônicos", Type = CategoryType.Expense };
         _accountRepository.GetByIdAsync(_card.Id, _userId).Returns(_card);
         _categoryRepository.GetByIdAsync(_category.Id, _userId).Returns(_category);
+        _invoicePeriodService.GetCalendarAsync(_userId).Returns(InvoiceCalendar.Empty);
     }
 
     // Bought on 07/10/2026 in 6: on 07/12 (today) the third installment is the current one
@@ -63,6 +66,27 @@ public class InstallmentServiceTests
         Assert.Equal("Eletrônicos", result.CategoryName);
         Assert.Equal(100m, result.InstallmentAmount);
         Assert.Equal(new DateOnly(2027, 3, 7), result.LastDate);
+    }
+
+    [Fact]
+    public async Task CreateAsync_PutsOneInstallmentPerInvoice_OnACardWithDueDay()
+    {
+        // Due on the 5th, closing 7 days before, the December invoice closing on 26/11 and the next on 29/12
+        _invoicePeriodService.GetCalendarAsync(_userId).Returns(new InvoiceCalendar([
+            new InvoiceCalendar.Card(_card.Id, 5, 7, [
+                (new DateOnly(2026, 11, 26), new DateOnly(2026, 12, 5)),
+                (new DateOnly(2026, 12, 29), new DateOnly(2027, 1, 5)),
+            ]),
+        ]));
+        Installment? saved = null;
+        _repository.Add(Arg.Do<Installment>(i => saved = i));
+
+        await _service.CreateAsync(Request(count: 3, date: "2026-11-28"), _userId);
+
+        Assert.NotNull(saved);
+        Assert.Equal(
+            [new DateOnly(2026, 11, 28), new DateOnly(2026, 12, 29), new DateOnly(2027, 1, 29)],
+            saved.Expenses.Select(e => e.Date));
     }
 
     [Fact]

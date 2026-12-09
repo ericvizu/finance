@@ -2,6 +2,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
+using Finance.Features.Invoices;
 using Finance.Shared;
 
 namespace Finance.Features.Installments;
@@ -11,17 +12,20 @@ public class InstallmentService : IInstallmentService
     private readonly IInstallmentRepository _repository;
     private readonly IAccountRepository _accountRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IInvoicePeriodService _invoicePeriodService;
     private readonly TimeProvider _timeProvider;
 
     public InstallmentService(
         IInstallmentRepository repository,
         IAccountRepository accountRepository,
         ICategoryRepository categoryRepository,
+        IInvoicePeriodService invoicePeriodService,
         TimeProvider timeProvider)
     {
         _repository = repository;
         _accountRepository = accountRepository;
         _categoryRepository = categoryRepository;
+        _invoicePeriodService = invoicePeriodService;
         _timeProvider = timeProvider;
     }
 
@@ -31,7 +35,7 @@ public class InstallmentService : IInstallmentService
     {
         var (account, category) = await ValidateAsync(request, userId);
         var installment = new Installment { UserId = userId };
-        Apply(installment, request, account, category);
+        Apply(installment, request, account, category, await DatesAsync(request, userId));
 
         _repository.Add(installment);
         await _repository.SaveChangesAsync();
@@ -64,7 +68,7 @@ public class InstallmentService : IInstallmentService
         var (account, category) = await ValidateAsync(request, userId);
 
         _repository.RemoveExpenses(installment.Expenses.ToList());
-        Apply(installment, request, account, category);
+        Apply(installment, request, account, category, await DatesAsync(request, userId));
         installment.UpdatedAt = DateTime.UtcNow;
 
         await _repository.SaveChangesAsync();
@@ -105,12 +109,23 @@ public class InstallmentService : IInstallmentService
         return (account, category);
     }
 
+    // On a card with due day and closing, one installment per invoice: the first on the purchase date and the
+    // others on the first day of the following invoices (the real dates of the invoices already created, the
+    // card's estimate beyond them). Null for any other account: one per month on the same day
+    private async Task<IReadOnlyList<DateOnly>?> DatesAsync(SaveInstallmentRequest request, Guid userId)
+    {
+        var calendar = await _invoicePeriodService.GetCalendarAsync(userId);
+        return calendar.InstallmentDates(request.AccountId!.Value, request.FirstDate!.Value, request.Count!.Value);
+    }
+
     // Copies the values and makes the installments: expenses with the purchase's account, category and
     // description, each with its number
-    private static void Apply(Installment installment, SaveInstallmentRequest request, Account account, Category? category)
+    private static void Apply(
+        Installment installment, SaveInstallmentRequest request, Account account, Category? category,
+        IReadOnlyList<DateOnly>? dates)
     {
         var description = request.Description?.Trim() ?? string.Empty;
-        var plan = InstallmentPlan.Build(request.TotalAmount!.Value, request.Count!.Value, request.FirstDate!.Value);
+        var plan = InstallmentPlan.Build(request.TotalAmount!.Value, request.Count!.Value, request.FirstDate!.Value, dates);
 
         installment.AccountId = account.Id;
         installment.Account = account;
