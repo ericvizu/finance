@@ -279,4 +279,18 @@ public class CategoryServiceTests
         Assert.False(result);
         _repository.DidNotReceive().Remove(Arg.Any<Category>());
     }
+
+    // The quick entry finds tags and categories by name: one name can't be both
+    [Fact]
+    public async Task CreateAsync_ThrowsConflict_WhenAnAliasIsATag()
+    {
+        _repository.FindTagByNameAsync(Arg.Is<IReadOnlyList<string>>(n => n.Contains("coca")), _userId)
+            .Returns(new Tag { Name = "Coca" });
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => _service.CreateAsync(
+            new CreateCategoryRequest("Bebidas", CategoryType.Expense, ["coca"]), _userId));
+
+        Assert.Contains("Coca", error.Message);
+        _repository.DidNotReceive().Add(Arg.Any<Category>());
+    }
 }

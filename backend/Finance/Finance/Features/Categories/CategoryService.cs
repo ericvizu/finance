@@ -23,6 +23,7 @@ public class CategoryService : ICategoryService
             throw new ConflictException("Category with this name and type already exists.");
         }
 
+        await EnsureNotATagAsync([AliasNormalizer.Normalize(request.Name)], userId);
         await ValidateParentAsync(request.ParentId, type, userId);
         var aliases = await PrepareAliasesAsync(request.Aliases ?? [], userId);
 
@@ -65,6 +66,11 @@ public class CategoryService : ICategoryService
         if (category.Name != request.Name && await _repository.ExistsByNameAsync(request.Name, category.Type, userId))
         {
             throw new ConflictException("Category with this name and type already exists.");
+        }
+
+        if (category.Name != request.Name)
+        {
+            await EnsureNotATagAsync([AliasNormalizer.Normalize(request.Name)], userId);
         }
 
         if (request.ParentId != category.ParentId)
@@ -155,7 +161,18 @@ public class CategoryService : ICategoryService
             throw new ConflictException($"Alias '{first.Alias}' is already used by category '{first.Category.Name}'.");
         }
 
+        await EnsureNotATagAsync(normalized, userId);
         return normalized;
+    }
+
+    // A name or alias of a tag can't also be a category's: the quick entry would not know which one was typed
+    private async Task EnsureNotATagAsync(IReadOnlyList<string> names, Guid userId)
+    {
+        var tag = await _repository.FindTagByNameAsync(names, userId);
+        if (tag != null)
+        {
+            throw new ConflictException($"This name is already used by the tag '{tag.Name}'.");
+        }
     }
 
     // Keeps the aliases that are still wanted, removes the others and adds the new ones
