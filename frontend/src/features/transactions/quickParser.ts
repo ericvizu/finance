@@ -129,7 +129,8 @@ function parseItem(text: string, categories: readonly ParserCategory[]): ParsedI
 
 // "15 comida picpay = 10 monster + 5 pdq": antes do "=", o lançamento (total, conta, data, descrição);
 // depois, os itens separados por "+". Sem total, vale a soma dos itens. Uma categoria escrita antes do "="
-// vira a descrição: com itens, a categoria fica em cada item.
+// vira a descrição e vale para os itens que não têm a sua ("10 bebidas picpay = 5 coca + 5 monster": os dois
+// itens em Bebidas, com as descrições "coca" e "monster").
 export function parseQuick(
   text: string,
   categories: readonly ParserCategory[],
@@ -146,8 +147,10 @@ export function parseQuick(
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => parseItem(part, categories));
-  const itemsTotal = items.every((i) => i.amount !== null) ? items.reduce((sum, i) => sum + (i.amount ?? 0), 0) : null;
   const headCategory = categories.find((c) => c.id === head.categoryId);
+  const inherited = headCategory?.type === "Expense" ? headCategory.id : null;
+  for (const item of items) item.categoryId ??= inherited;
+  const itemsTotal = items.every((i) => i.amount !== null) ? items.reduce((sum, i) => sum + (i.amount ?? 0), 0) : null;
 
   return {
     type: "Expense",
