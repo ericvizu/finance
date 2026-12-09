@@ -2534,6 +2534,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Type?: components["schemas"]["TransactionType"];
+                    Search?: string;
                     From?: string;
                     To?: string;
                     AccountId?: string;
@@ -2579,6 +2580,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Type?: components["schemas"]["TransactionType"];
+                    Search?: string;
                     From?: string;
                     To?: string;
                     AccountId?: string;

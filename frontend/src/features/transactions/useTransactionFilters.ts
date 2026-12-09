@@ -24,6 +24,7 @@ export function useTransactionFilters() {
     type: rawType === "Expense" || rawType === "Income" || rawType === "Transfer" ? (rawType as TransactionType) : null,
     accountId: params.get("account"),
     categoryId: params.get("category"),
+    search: params.get("q"),
   };
   const page = Math.max(1, Number(params.get("page")) || 1);
   const sizeParam = Number(params.get("size"));
@@ -43,6 +44,7 @@ export function useTransactionFilters() {
         if ("type" in changes) set("type", changes.type);
         if ("accountId" in changes) set("account", changes.accountId);
         if ("categoryId" in changes) set("category", changes.categoryId);
+        if ("search" in changes) set("q", changes.search);
         if ("pageSize" in changes) set("size", changes.pageSize === DEFAULT_PAGE_SIZE ? null : changes.pageSize);
         next.delete("page");
         return next;
@@ -60,12 +62,13 @@ export function useTransactionFilters() {
     });
   }
 
-  // Limpa tipo, conta e categoria; o período continua
+  // Limpa tipo, conta, categoria e busca; o período continua
   function clear() {
-    update({ type: null, accountId: null, categoryId: null });
+    update({ type: null, accountId: null, categoryId: null, search: null });
   }
 
-  const hasFilters = filters.type !== null || filters.accountId !== null || filters.categoryId !== null;
+  const hasFilters =
+    filters.type !== null || filters.accountId !== null || filters.categoryId !== null || Boolean(filters.search);
 
   return { filters, page, pageSize, update, setPage, clear, hasFilters };
 }

@@ -46,6 +46,8 @@ export interface TransactionFilters {
   type: TransactionType | null;
   accountId: string | null;
   categoryId: string | null;
+  /** Texto na descrição (ou na de um item), sem diferenciar maiúsculas e acentos */
+  search?: string | null;
 }
 
 export interface TransactionPage {
@@ -146,6 +148,7 @@ export function useTransactionTotal(filters: TransactionFilters) {
               Type: filters.type ?? undefined,
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
+              Search: filters.search || undefined,
             },
           },
         }),
@@ -168,6 +171,7 @@ export function useTransactions(filters: TransactionFilters, page: number, pageS
               Type: filters.type ?? undefined,
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
+              Search: filters.search || undefined,
               Page: page,
               PageSize: pageSize,
             },

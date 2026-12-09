@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Finance.Enums;
 using Finance.Shared;
 
@@ -11,4 +12,23 @@ public class TransactionListFilter : TransactionFilter
 {
     // Only expenses, incomes or transfers; all of them when not informed
     public TransactionType? Type { get; set; }
+
+    // Text in the description of the transaction or of one of its items, ignoring case and accents
+    // ("coca" finds "Coca-Cola" and "COCA"). On a mixed purchase found by an item, the total counts only
+    // the items found
+    [StringLength(100)]
+    public string? Search { get; set; }
+
+    // The ILIKE pattern of Search ("%coca%"), with % and _ typed by the user taken literally; null without a search
+    public string? SearchPattern()
+    {
+        var text = Search?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        var escaped = text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+        return $"%{escaped}%";
+    }
 }

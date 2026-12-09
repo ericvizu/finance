@@ -51,16 +51,19 @@ export interface TextFieldProps
   placeholder?: string;
   /** Ícone no começo do campo */
   icon?: ReactNode;
+  /** No fim do campo, dentro da borda (ex.: o "×" de limpar) */
+  end?: ReactNode;
 }
 
 // Campo de texto: rótulo, controle e ajuda/erro ligados por acessibilidade
-export function TextField({ label, description, errorMessage, placeholder, icon, ...props }: TextFieldProps) {
+export function TextField({ label, description, errorMessage, placeholder, icon, end, ...props }: TextFieldProps) {
   return (
     <AriaTextField {...props} isInvalid={errorMessage ? true : undefined} className={styles.field}>
       <FieldLabel label={label} isRequired={props.isRequired} />
       <div className={styles.control}>
         {icon && <span className={styles.icon}>{icon}</span>}
         <Input className={styles.input} placeholder={placeholder} />
+        {end}
       </div>
       <FieldHelp description={description} errorMessage={errorMessage} />
     </AriaTextField>
