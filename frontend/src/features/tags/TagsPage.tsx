@@ -100,6 +100,8 @@ export default function TagsPage() {
             <GridList
               aria-label="Marcadores"
               items={tags.data}
+              // As linhas ficam em cache: totais e categorias que chegam depois precisam avisar que mudaram
+              dependencies={[totals.data, lookup.all.length]}
               selectionMode="single"
               selectionBehavior="replace"
               disallowEmptySelection
