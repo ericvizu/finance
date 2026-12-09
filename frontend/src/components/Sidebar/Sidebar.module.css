@@ -150,6 +150,13 @@
   gap: 6px;
 }
 
+.version {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Cada amostra mostra a própria cor de destaque (data-accent local redefine --accent) */
 .swatch {
   width: 18px;

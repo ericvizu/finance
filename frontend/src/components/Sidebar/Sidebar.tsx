@@ -121,6 +121,9 @@ export function Sidebar() {
               />
             ))}
           </div>
+          <span className={styles.version} title="Versão do app">
+            v{__APP_VERSION__}
+          </span>
         </div>
       </div>
     </aside>
