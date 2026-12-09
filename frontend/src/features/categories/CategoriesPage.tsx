@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { GridList, GridListItem } from "react-aria-components";
+import { Button as AriaButton, GridList, GridListItem } from "react-aria-components";
 import { Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
@@ -214,7 +214,16 @@ export default function CategoriesPage() {
               )}
               className={styles.tree}
             >
-              {(row) => <CategoryRow row={row} />}
+              {(row) => (
+                <CategoryRow
+                  row={row}
+                  onAddSub={(groupId) => {
+                    setNewParent(groupId);
+                    setCreated(null);
+                    setSelected(NEW_SUB);
+                  }}
+                />
+              )}
             </GridList>
           )}
         </Panel>
@@ -223,7 +232,7 @@ export default function CategoriesPage() {
   );
 }
 
-function CategoryRow({ row }: { row: TreeRow }) {
+function CategoryRow({ row, onAddSub }: { row: TreeRow; onAddSub: (groupId: string) => void }) {
   const { category, level, childCount } = row;
   const shown = category.aliases.slice(0, 2);
   const hidden = category.aliases.length - shown.length;
@@ -254,6 +263,18 @@ function CategoryRow({ row }: { row: TreeRow }) {
       <span className={styles.count}>
         {childCount === 0 ? "" : `${childCount} ${childCount === 1 ? "subcategoria" : "subcategorias"}`}
       </span>
+      {/* Só no topo: uma subcategoria não tem filhas */}
+      {level === 0 ? (
+        <AriaButton
+          className={styles.addSub}
+          aria-label={`Nova subcategoria em ${category.name}`}
+          onPress={() => onAddSub(category.id)}
+        >
+          <Plus size={14} aria-hidden />
+        </AriaButton>
+      ) : (
+        <span />
+      )}
     </GridListItem>
   );
 }
