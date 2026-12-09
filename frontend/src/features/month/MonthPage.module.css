@@ -52,16 +52,6 @@
   color: var(--faint);
 }
 
-.statLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-.statLink:hover {
-  color: var(--text);
-  text-decoration: underline;
-}
-
 /* Lançamentos à esquerda; lançamento rápido e painéis à direita */
 .grid {
   display: grid;
@@ -107,4 +97,19 @@
 .navlink:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.statWide {
+  width: 100%;
+}
+
+.pair {
+  display: flex;
+  gap: 18px;
+}
+
+.pair small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
 }
