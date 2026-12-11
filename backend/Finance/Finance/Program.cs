@@ -18,6 +18,7 @@ using Finance.Features.RecurringIncomes;
 using Finance.Features.Salaries;
 using Finance.Features.Summary;
 using Finance.Features.Transactions;
+using Finance.Features.QuickEntry;
 using Finance.Features.Shortcuts;
 using Finance.Features.Tags;
 using Finance.Features.Telegram;
@@ -160,6 +161,7 @@ public class Program
         builder.Services.AddScoped<ITagService, TagService>();
         builder.Services.AddScoped<IShortcutRepository, ShortcutRepository>();
         builder.Services.AddScoped<IShortcutService, ShortcutService>();
+        builder.Services.AddScoped<IQuickEntryService, QuickEntryService>();
 
         // Telegram bot: off without Telegram:BotToken. The token goes in the URL of each call, so this client logs no requests
         builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection(TelegramOptions.Section));
