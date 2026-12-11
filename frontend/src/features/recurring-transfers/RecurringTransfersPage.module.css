@@ -1,0 +1,46 @@
+/* Total do mês e quantas transferências entram nele */
+.total {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.total small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.total b {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.description {
+  font-weight: 500;
+}
+
+/* Transferência fixa que já acabou */
+.ended {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.detail {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.saved {
+  align-self: center;
+  font-size: 13px;
+  color: var(--pos);
+}

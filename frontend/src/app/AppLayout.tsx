@@ -5,7 +5,8 @@ import { useGenerateRecurringIncomesOnOpen } from "../features/recurring-incomes
 import { QuickDraftPill } from "../features/transactions/QuickDraftPill";
 import styles from "./AppLayout.module.css";
 
-// Estrutura das páginas logadas: menu lateral fixo + conteúdo (e as receitas e despesas fixas do mês lançadas ao abrir)
+// Estrutura das páginas logadas: menu lateral fixo + conteúdo (e as receitas, transferências e despesas fixas do mês
+// lançadas ao abrir)
 export function AppLayout() {
   useGenerateRecurringIncomesOnOpen();
   useGenerateRecurringExpensesOnOpen();

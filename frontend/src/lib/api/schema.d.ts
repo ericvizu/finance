@@ -1524,6 +1524,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/QuickEntry/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuickEntryParseRequest"];
+                    "text/json": components["schemas"]["QuickEntryParseRequest"];
+                    "application/*+json": components["schemas"]["QuickEntryParseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuickEntryPreview"];
+                        "application/json": components["schemas"]["QuickEntryPreview"];
+                        "text/json": components["schemas"]["QuickEntryPreview"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/RecurringExpense": {
         parameters: {
             query?: never;
@@ -1890,6 +1933,194 @@ export interface paths {
                         "text/plain": components["schemas"]["GenerateRecurringIncomesResponse"];
                         "application/json": components["schemas"]["GenerateRecurringIncomesResponse"];
                         "text/json": components["schemas"]["GenerateRecurringIncomesResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringTransfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringTransferResponse"][];
+                        "application/json": components["schemas"]["RecurringTransferResponse"][];
+                        "text/json": components["schemas"]["RecurringTransferResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRecurringTransferRequest"];
+                    "text/json": components["schemas"]["SaveRecurringTransferRequest"];
+                    "application/*+json": components["schemas"]["SaveRecurringTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringTransferResponse"];
+                        "application/json": components["schemas"]["RecurringTransferResponse"];
+                        "text/json": components["schemas"]["RecurringTransferResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringTransfer/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringTransferResponse"];
+                        "application/json": components["schemas"]["RecurringTransferResponse"];
+                        "text/json": components["schemas"]["RecurringTransferResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRecurringTransferRequest"];
+                    "text/json": components["schemas"]["SaveRecurringTransferRequest"];
+                    "application/*+json": components["schemas"]["SaveRecurringTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RecurringTransferResponse"];
+                        "application/json": components["schemas"]["RecurringTransferResponse"];
+                        "text/json": components["schemas"]["RecurringTransferResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/RecurringTransfer/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GenerateRecurringTransfersResponse"];
+                        "application/json": components["schemas"]["GenerateRecurringTransfersResponse"];
+                        "text/json": components["schemas"]["GenerateRecurringTransfersResponse"];
                     };
                 };
             };
@@ -3934,6 +4165,11 @@ export interface components {
             payslipsCreated?: number;
             items?: components["schemas"]["GeneratedRecurringIncomeResponse"][] | null;
         };
+        GenerateRecurringTransfersResponse: {
+            /** Format: int32 */
+            transfersCreated?: number;
+            items?: components["schemas"]["GeneratedRecurringTransferResponse"][] | null;
+        };
         GeneratedRecurringExpenseResponse: {
             /** Format: uuid */
             recurringExpenseId?: string;
@@ -3959,6 +4195,19 @@ export interface components {
             incomeId?: string | null;
             /** Format: uuid */
             payslipId?: string | null;
+            /** Format: double */
+            amount?: number;
+        };
+        GeneratedRecurringTransferResponse: {
+            /** Format: uuid */
+            recurringTransferId?: string;
+            description?: string | null;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            month?: number;
+            /** Format: uuid */
+            transferId?: string;
             /** Format: double */
             amount?: number;
         };
@@ -4323,6 +4572,42 @@ export interface components {
             /** Format: double */
             totalRemaining?: number;
         };
+        QuickEntryItemPreview: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            categoryName?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
+            tagName?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            description?: string | null;
+        };
+        QuickEntryParseRequest: {
+            text?: string | null;
+            /** Format: date */
+            date?: string | null;
+        };
+        QuickEntryPreview: {
+            type?: components["schemas"]["CategoryType"];
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            accountId?: string | null;
+            accountName?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            categoryName?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
+            tagName?: string | null;
+            /** Format: date */
+            date?: string;
+            description?: string | null;
+            items?: components["schemas"]["QuickEntryItemPreview"][] | null;
+            missing?: string[] | null;
+            readonly ready?: boolean;
+        };
         RecurringExpenseResponse: {
             /** Format: uuid */
             id?: string;
@@ -4362,6 +4647,33 @@ export interface components {
             /** Format: uuid */
             salaryId?: string | null;
             salaryName?: string | null;
+            /** Format: date */
+            startMonth?: string;
+            /** Format: date */
+            endMonth?: string | null;
+            /** Format: date */
+            lastGeneratedMonth?: string | null;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        RecurringTransferResponse: {
+            /** Format: uuid */
+            id?: string;
+            description?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            recurringIncomeId?: string | null;
+            recurringIncomeDescription?: string | null;
+            /** Format: double */
+            estimatedAmount?: number;
+            /** Format: int32 */
+            dayOfMonth?: number;
+            /** Format: uuid */
+            fromAccountId?: string;
+            /** Format: uuid */
+            toAccountId?: string;
             /** Format: date */
             startMonth?: string;
             /** Format: date */
@@ -4448,6 +4760,23 @@ export interface components {
             startMonth?: string | null;
             /** Format: uuid */
             categoryId?: string | null;
+            /** Format: date */
+            endMonth?: string | null;
+        };
+        SaveRecurringTransferRequest: {
+            description?: string | null;
+            /** Format: int32 */
+            dayOfMonth?: number | null;
+            /** Format: uuid */
+            fromAccountId?: string | null;
+            /** Format: uuid */
+            toAccountId?: string | null;
+            /** Format: date */
+            startMonth?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            /** Format: uuid */
+            recurringIncomeId?: string | null;
             /** Format: date */
             endMonth?: string | null;
         };
