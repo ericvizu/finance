@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Finance.Features.Telegram;
 
-// The texts the bot sends, in Telegram's HTML. Money like the app: 1.234,56 (and −12,00 for negatives)
+// The texts the bot sends, in Telegram's HTML. Money in reais: R$ 1.234,56 (and −R$ 12,00 for negatives)
 public static class TelegramSummaryFormatter
 {
     private static readonly string[] MonthNames =
@@ -122,12 +122,12 @@ public static class TelegramSummaryFormatter
         return html[..(cut > 0 ? cut : MaxLength - 2)] + "\n…";
     }
 
-    // 1234.5 -> "1.234,50"; -12 -> "−12,00" (minus sign, like the app)
+    // 1234.5 -> "R$ 1.234,50"; -12 -> "−R$ 12,00" (minus sign, like the app)
     public static string Money(decimal value)
     {
         var text = Math.Abs(value).ToString("#,##0.00", CultureInfo.InvariantCulture)
             .Replace(",", "#").Replace(".", ",").Replace("#", ".");
-        return value < 0 ? "−" + text : text;
+        return value < 0 ? "−R$ " + text : "R$ " + text;
     }
 
     private static string Day(DateOnly date) => date.ToString("dd/MM", CultureInfo.InvariantCulture);

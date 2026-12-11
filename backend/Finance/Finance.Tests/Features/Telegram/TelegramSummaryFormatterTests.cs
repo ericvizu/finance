@@ -12,11 +12,11 @@ public class TelegramSummaryFormatterTests
             upcoming ?? [], cards ?? [], balances ?? []);
 
     [Theory]
-    [InlineData(0, "0,00")]
-    [InlineData(8.75, "8,75")]
-    [InlineData(1234.5, "1.234,50")]
-    [InlineData(1234567.89, "1.234.567,89")]
-    [InlineData(-12, "−12,00")]
+    [InlineData(0, "R$ 0,00")]
+    [InlineData(8.75, "R$ 8,75")]
+    [InlineData(1234.5, "R$ 1.234,50")]
+    [InlineData(1234567.89, "R$ 1.234.567,89")]
+    [InlineData(-12, "−R$ 12,00")]
     public void Money_FormatsLikeTheApp(decimal value, string expected)
     {
         Assert.Equal(expected, TelegramSummaryFormatter.Money(value));
@@ -29,8 +29,8 @@ public class TelegramSummaryFormatterTests
 
         Assert.Equal(
             "<b>Dezembro 2026</b>\n" +
-            "Restante do mês: <b>1.234,56</b>\n" +
-            "Receitas 5.000,00 · Despesas 3.765,44\n" +
+            "Restante do mês: <b>R$ 1.234,56</b>\n" +
+            "Receitas R$ 5.000,00 · Despesas R$ 3.765,44\n" +
             "\n" +
             "<i>Atualizado em 11/12 15:04</i>",
             text);
@@ -49,18 +49,18 @@ public class TelegramSummaryFormatterTests
             balances: [new("Inter", 2000m), new("Carteira", 50.5m)]));
 
         Assert.Contains(
-            "<b>Fixas ainda este mês</b> (1.521,90, já no restante)\n" +
-            "dia 15 · Spotify 21,90\n" +
-            "dia 20 · Aluguel 1.500,00\n", text);
+            "<b>Fixas ainda este mês</b> (R$ 1.521,90, já no restante)\n" +
+            "dia 15 · Spotify R$ 21,90\n" +
+            "dia 20 · Aluguel R$ 1.500,00\n", text);
         Assert.Contains(
             "<b>Faturas</b>\n" +
-            "Nubank: a pagar 300,00 até 15/12 · aberta 812,30 (vence 10/01)\n" +
-            "Picpay: aberta 0,00 (vence 05/01)\n", text);
+            "Nubank: a pagar R$ 300,00 até 15/12 · aberta R$ 812,30 (vence 10/01)\n" +
+            "Picpay: aberta R$ 0,00 (vence 05/01)\n", text);
         Assert.Contains(
             "<b>Saldos</b>\n" +
-            "Inter 2.000,00\n" +
-            "Carteira 50,50\n" +
-            "Total 2.050,50\n", text);
+            "Inter R$ 2.000,00\n" +
+            "Carteira R$ 50,50\n" +
+            "Total R$ 2.050,50\n", text);
     }
 
     [Fact]
@@ -86,10 +86,10 @@ public class TelegramSummaryFormatterTests
             [new("Moradia", 500m, 2), new("Comida", 100m, 7)]));
 
         Assert.Equal(
-            "<b>Despesas de dezembro 2026</b>: 600,00\n" +
+            "<b>Despesas de dezembro 2026</b>: R$ 600,00\n" +
             "\n" +
-            "Moradia 500,00\n" +
-            "Comida 100,00", text);
+            "Moradia R$ 500,00\n" +
+            "Comida R$ 100,00", text);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class TelegramSummaryFormatterTests
     {
         var text = TelegramSummaryFormatter.MonthCategories(new TelegramMonthCategories(2027, 1, 0m, []));
 
-        Assert.Equal("<b>Despesas de janeiro 2027</b>: 0,00\nNenhuma despesa ainda.", text);
+        Assert.Equal("<b>Despesas de janeiro 2027</b>: R$ 0,00\nNenhuma despesa ainda.", text);
     }
 
     [Fact]
@@ -109,8 +109,8 @@ public class TelegramSummaryFormatterTests
         Assert.Equal(
             "<b>Marcadores em dezembro 2026</b>\n" +
             "\n" +
-            "#Coca 35,00 (4 vezes)\n" +
-            "#Monster 10,00 (1 vez)", text);
+            "#Coca R$ 35,00 (4 vezes)\n" +
+            "#Monster R$ 10,00 (1 vez)", text);
     }
 }
 
