@@ -5,7 +5,7 @@ using Finance.Features.Invoices;
 using Finance.Features.QuickEntry;
 using Finance.Features.RecurringExpenses;
 using Finance.Features.Shortcuts;
-using Finance.Features.RecurringIncomes;
+using Finance.Features.RecurringTransfers;
 using Finance.Features.Summary;
 using Finance.Features.Tags;
 using Finance.Features.Telegram;
@@ -38,7 +38,7 @@ public class TelegramQuickEntryTests
         var clock = new FixedTimeProvider(Now);
         var builder = new TelegramSummaryBuilder(
             Substitute.For<ISummaryService>(), Substitute.For<IInvoiceService>(), Substitute.For<IAccountService>(),
-            Substitute.For<IRecurringExpenseService>(), Substitute.For<IRecurringIncomeService>(),
+            Substitute.For<IRecurringExpenseService>(), Substitute.For<IRecurringTransferService>(),
             Substitute.For<ITagService>(), clock);
         var refresher = new TelegramSummaryRefresher(
             _bot, builder, _links, clock, NullLogger<TelegramSummaryRefresher>.Instance);

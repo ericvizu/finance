@@ -45,6 +45,14 @@ public class RecurringTransferController : BaseApiController
         return Ok(await _service.UpdateByIdAsync(id, request, GetUserId()));
     }
 
+    // POST api/recurringtransfer/generate -> generates what is missing up to the current month (Brasília time),
+    // after the recurring incomes; calling it again creates nothing. The app calls it when it opens
+    [HttpPost("generate")]
+    public async Task<ActionResult<GenerateRecurringTransfersResponse>> Generate()
+    {
+        return Ok(await _service.GenerateAsync(GetUserId()));
+    }
+
     // Keeps the transfers already generated
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id)

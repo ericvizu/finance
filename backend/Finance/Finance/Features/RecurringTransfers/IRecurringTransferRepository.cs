@@ -10,6 +10,8 @@ public interface IRecurringTransferRepository
     Task<IReadOnlyList<RecurringTransfer>> GetAllByUserIdAsync(Guid userId);
     // Recurring transfers with months still to generate up to the given month (first day)
     Task<IReadOnlyList<RecurringTransfer>> GetPendingAsync(Guid userId, DateOnly month);
+    // What the recurring income brought in the month (first day); null when nothing arrived yet
+    Task<IncomeOfMonth?> GetIncomeOfMonthAsync(RecurringIncome recurringIncome, DateOnly month);
     void Add(RecurringTransfer recurringTransfer);
     void Remove(RecurringTransfer recurringTransfer);
     // Transaction holding a per-user lock, so two generations at the same time don't create the same month twice

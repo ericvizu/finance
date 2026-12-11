@@ -3,6 +3,7 @@ using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.RecurringIncomes;
 using Finance.Features.RecurringTransfers;
+using Finance.Features.Transfers;
 using Finance.Shared;
 using Finance.Tests.Features.RecurringIncomes;
 using NSubstitute;
@@ -14,6 +15,8 @@ public class RecurringTransferServiceTests
     private readonly IRecurringTransferRepository _repository = Substitute.For<IRecurringTransferRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly IRecurringIncomeRepository _incomeRepository = Substitute.For<IRecurringIncomeRepository>();
+    private readonly IRecurringIncomeService _incomeService = Substitute.For<IRecurringIncomeService>();
+    private readonly ITransferRepository _transferRepository = Substitute.For<ITransferRepository>();
     private readonly FixedTimeProvider _clock = new(new DateTime(2027, 3, 10, 12, 0, 0));
     private readonly RecurringTransferService _service;
     private readonly Guid _userId = Guid.NewGuid();
@@ -24,7 +27,8 @@ public class RecurringTransferServiceTests
 
     public RecurringTransferServiceTests()
     {
-        _service = new RecurringTransferService(_repository, _accountRepository, _incomeRepository, _clock);
+        _service = new RecurringTransferService(
+            _repository, _accountRepository, _incomeRepository, _incomeService, _transferRepository, _clock);
 
         _itau = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Itaú salário", Type = AccountType.Bank };
         _picpay = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Picpay saldo", Type = AccountType.Bank };
@@ -165,5 +169,126 @@ public class RecurringTransferServiceTests
         Assert.True(await _service.DeleteByIdAsync(existing.Id, _userId));
         Assert.False(await _service.DeleteByIdAsync(Guid.NewGuid(), _userId));
         _repository.Received(1).Remove(existing);
+    }
+
+    private RecurringTransfer Pending(decimal? amount, DateOnly start, int day = 1, DateOnly? last = null, DateOnly? end = null)
+    {
+        var recurring = new RecurringTransfer
+        {
+            Id = Guid.NewGuid(), UserId = _userId, Description = "Pix do salário", Amount = amount,
+            RecurringIncomeId = amount == null ? _salary.Id : null, DayOfMonth = day, FromAccountId = _itau.Id,
+            ToAccountId = _picpay.Id, StartMonth = start, LastGeneratedMonth = last, EndMonth = end
+        };
+        _repository.GetPendingAsync(_userId, new DateOnly(2027, 3, 1)).Returns([recurring]);
+        return recurring;
+    }
+
+    private List<Transfer> Added() =>
+        _transferRepository.ReceivedCalls().Select(c => (Transfer)c.GetArguments()[0]!).ToList();
+
+    [Fact]
+    public async Task GenerateAsync_GeneratesTheRecurringIncomesFirst()
+    {
+        _repository.GetPendingAsync(_userId, Arg.Any<DateOnly>()).Returns([]);
+
+        await _service.GenerateAsync(_userId);
+
+        Received.InOrder(() =>
+        {
+            _incomeService.GenerateAsync(_userId);
+            _repository.BeginGenerationAsync(_userId);
+        });
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FixedAmount_EveryMissingMonthOnItsDay()
+    {
+        var recurring = Pending(500m, new DateOnly(2027, 1, 1), day: 31);
+
+        var result = await _service.GenerateAsync(_userId);
+
+        Assert.Equal(3, result.TransfersCreated);
+        Assert.Equal(
+            [new DateOnly(2027, 1, 31), new DateOnly(2027, 2, 28), new DateOnly(2027, 3, 31)],
+            Added().Select(t => t.Date));
+        Assert.All(Added(), t =>
+        {
+            Assert.Equal(500m, t.Amount);
+            Assert.Equal(_itau.Id, t.FromAccountId);
+            Assert.Equal(_picpay.Id, t.ToAccountId);
+            Assert.Equal(recurring.Id, t.RecurringTransferId);
+            Assert.Equal("Pix do salário", t.Description);
+        });
+        Assert.Equal(new DateOnly(2027, 3, 1), recurring.LastGeneratedMonth);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FromIncome_TakesWhatItBroughtThatMonth()
+    {
+        var recurring = Pending(null, new DateOnly(2027, 2, 1));
+        _repository.GetIncomeOfMonthAsync(_salary, new DateOnly(2027, 2, 1)).Returns(new IncomeOfMonth(1897.03m, new DateOnly(2027, 2, 1)));
+        _repository.GetIncomeOfMonthAsync(_salary, new DateOnly(2027, 3, 1)).Returns(new IncomeOfMonth(1950.10m, new DateOnly(2027, 3, 1)));
+
+        await _service.GenerateAsync(_userId);
+
+        Assert.Equal([1897.03m, 1950.10m], Added().Select(t => t.Amount));
+        Assert.Equal(new DateOnly(2027, 3, 1), recurring.LastGeneratedMonth);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FromIncome_ArrivingLater_GoesOnTheIncomeDay()
+    {
+        Pending(null, new DateOnly(2027, 3, 1), day: 1);
+        _repository.GetIncomeOfMonthAsync(_salary, new DateOnly(2027, 3, 1)).Returns(new IncomeOfMonth(1897.03m, new DateOnly(2027, 3, 5)));
+
+        await _service.GenerateAsync(_userId);
+
+        Assert.Equal(new DateOnly(2027, 3, 5), Added().Single().Date);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FromIncome_CurrentMonthWithoutIncome_Waits()
+    {
+        var recurring = Pending(null, new DateOnly(2027, 2, 1));
+        _repository.GetIncomeOfMonthAsync(_salary, new DateOnly(2027, 2, 1)).Returns(new IncomeOfMonth(1897.03m, new DateOnly(2027, 2, 1)));
+
+        var result = await _service.GenerateAsync(_userId);
+
+        Assert.Equal(1, result.TransfersCreated);
+        Assert.Equal(new DateOnly(2027, 2, 1), recurring.LastGeneratedMonth); // March is tried again next time
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FromIncome_PastMonthWithoutIncome_IsSkipped()
+    {
+        var recurring = Pending(null, new DateOnly(2027, 1, 1));
+        _repository.GetIncomeOfMonthAsync(_salary, new DateOnly(2027, 3, 1)).Returns(new IncomeOfMonth(1897.03m, new DateOnly(2027, 3, 1)));
+
+        await _service.GenerateAsync(_userId);
+
+        Assert.Equal([new DateOnly(2027, 3, 1)], Added().Select(t => t.Date));
+        Assert.Equal(new DateOnly(2027, 3, 1), recurring.LastGeneratedMonth);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_FromIncome_NothingYetAtAll_LeavesItUntouched()
+    {
+        var recurring = Pending(null, new DateOnly(2027, 3, 1));
+
+        var result = await _service.GenerateAsync(_userId);
+
+        Assert.Equal(0, result.TransfersCreated);
+        Assert.Null(recurring.LastGeneratedMonth);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_StopsAtTheEndMonth()
+    {
+        var recurring = Pending(100m, new DateOnly(2027, 1, 1), last: new DateOnly(2027, 1, 1), end: new DateOnly(2027, 2, 1));
+
+        await _service.GenerateAsync(_userId);
+
+        Assert.Equal([new DateOnly(2027, 2, 1)], Added().Select(t => t.Date));
+        Assert.Equal(new DateOnly(2027, 2, 1), recurring.LastGeneratedMonth);
     }
 }
