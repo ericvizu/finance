@@ -167,6 +167,7 @@ public class Program
             .RemoveAllLoggers();
         builder.Services.AddScoped<ITelegramLinkRepository, TelegramLinkRepository>();
         builder.Services.AddScoped<ITelegramLinkService, TelegramLinkService>();
+        builder.Services.AddScoped<TelegramSummaryBuilder>();
         builder.Services.AddScoped<TelegramUpdateHandler>();
         builder.Services.AddHostedService<TelegramBotService>();
 

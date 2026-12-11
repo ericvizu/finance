@@ -5,8 +5,13 @@ public static class BrasiliaClock
 {
     public static DateOnly Today(TimeProvider timeProvider)
     {
-        var now = TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), Zone);
-        return DateOnly.FromDateTime(now.DateTime);
+        return DateOnly.FromDateTime(Now(timeProvider));
+    }
+
+    // Date and time in Brasília (for texts like "atualizado em 11/12 15:04")
+    public static DateTime Now(TimeProvider timeProvider)
+    {
+        return TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), Zone).DateTime;
     }
 
     private static readonly TimeZoneInfo Zone = FindZone();
