@@ -1,0 +1,30 @@
+meta {
+  name: Create Recurring Transfer without Amount
+  type: http
+  seq: 4
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Sem valor",
+    "dayOfMonth": 1,
+    "fromAccountId": "{{idRtFrom}}",
+    "toAccountId": "{{idRtTo}}",
+    "startMonth": "{{rtMonth}}"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

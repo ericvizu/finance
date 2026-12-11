@@ -1,0 +1,39 @@
+meta {
+  name: Update Recurring Transfer
+  type: http
+  seq: 6
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/RecurringTransfer/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringTransfer}}
+}
+
+body:json {
+  {
+    "description": "Pix fixo {{rtStamp}}",
+    "dayOfMonth": 31,
+    "fromAccountId": "{{idRtFrom}}",
+    "toAccountId": "{{idRtTo}}",
+    "startMonth": "{{rtMonth}}",
+    "amount": 200
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the new amount", function () {
+    expect(res.body.amount).to.equal(200);
+  });
+}

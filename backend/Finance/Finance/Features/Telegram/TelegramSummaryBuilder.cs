@@ -2,7 +2,7 @@ using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Invoices;
 using Finance.Features.RecurringExpenses;
-using Finance.Features.RecurringIncomes;
+using Finance.Features.RecurringTransfers;
 using Finance.Features.Summary;
 using Finance.Features.Tags;
 using Finance.Shared;
@@ -16,7 +16,7 @@ public class TelegramSummaryBuilder
     private readonly IInvoiceService _invoiceService;
     private readonly IAccountService _accountService;
     private readonly IRecurringExpenseService _recurringExpenseService;
-    private readonly IRecurringIncomeService _recurringIncomeService;
+    private readonly IRecurringTransferService _recurringTransferService;
     private readonly ITagService _tagService;
     private readonly TimeProvider _timeProvider;
 
@@ -25,7 +25,7 @@ public class TelegramSummaryBuilder
         IInvoiceService invoiceService,
         IAccountService accountService,
         IRecurringExpenseService recurringExpenseService,
-        IRecurringIncomeService recurringIncomeService,
+        IRecurringTransferService recurringTransferService,
         ITagService tagService,
         TimeProvider timeProvider)
     {
@@ -33,7 +33,7 @@ public class TelegramSummaryBuilder
         _invoiceService = invoiceService;
         _accountService = accountService;
         _recurringExpenseService = recurringExpenseService;
-        _recurringIncomeService = recurringIncomeService;
+        _recurringTransferService = recurringTransferService;
         _tagService = tagService;
         _timeProvider = timeProvider;
     }
@@ -42,8 +42,8 @@ public class TelegramSummaryBuilder
     {
         var today = BrasiliaClock.Today(_timeProvider);
 
-        // What opening the app does: this month's fixed incomes and expenses, and the cards' invoices
-        await _recurringIncomeService.GenerateAsync(userId);
+        // What opening the app does: this month's fixed incomes, transfers and expenses, and the cards' invoices
+        await _recurringTransferService.GenerateAsync(userId); // generates the recurring incomes first
         await _recurringExpenseService.GenerateAsync(userId);
         await _invoiceService.GenerateAsync(userId);
 

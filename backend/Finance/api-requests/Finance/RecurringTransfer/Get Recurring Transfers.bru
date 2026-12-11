@@ -1,0 +1,27 @@
+meta {
+  name: Get Recurring Transfers
+  type: http
+  seq: 7
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("lists the one created", function () {
+    const found = res.body.find((r) => r.id === bru.getGlobalEnvVar("idRecurringTransfer"));
+    expect(found).to.not.equal(undefined);
+    expect(found.fromAccountId).to.equal(bru.getGlobalEnvVar("idRtFrom"));
+    expect(found.toAccountId).to.equal(bru.getGlobalEnvVar("idRtTo"));
+  });
+}

@@ -1,5 +1,6 @@
 import { NavLink } from "react-router";
 import {
+  ArrowLeftRight,
   BriefcaseBusiness,
   CalendarDays,
   CreditCard,
@@ -50,6 +51,7 @@ const registers: NavItem[] = [
   { to: "/salary", label: "Salário", icon: BriefcaseBusiness },
   { to: "/recurring-incomes", label: "Receitas fixas", icon: Repeat },
   { to: "/recurring-expenses", label: "Despesas fixas", icon: Receipt },
+  { to: "/recurring-transfers", label: "Transferências fixas", icon: ArrowLeftRight },
 ];
 const settings: NavItem[] = [{ to: "/telegram", label: "Telegram", icon: Send }];
 

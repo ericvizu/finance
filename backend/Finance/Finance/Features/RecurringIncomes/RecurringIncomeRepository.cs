@@ -54,6 +54,11 @@ public class RecurringIncomeRepository : IRecurringIncomeRepository
         return await _context.RecurringIncomes.FirstOrDefaultAsync(r => r.SalaryId == salaryId);
     }
 
+    public async Task<bool> IsUsedByRecurringTransferAsync(Guid id)
+    {
+        return await _context.RecurringTransfers.AnyAsync(t => t.RecurringIncomeId == id);
+    }
+
     public void Add(RecurringIncome recurringIncome)
     {
         _context.RecurringIncomes.Add(recurringIncome);

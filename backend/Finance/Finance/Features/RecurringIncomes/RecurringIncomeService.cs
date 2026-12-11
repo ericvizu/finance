@@ -228,6 +228,12 @@ public class RecurringIncomeService : IRecurringIncomeService
             return false;
         }
 
+        if (await _repository.IsUsedByRecurringTransferAsync(id))
+        {
+            throw new ConflictException(
+                "A recurring transfer takes this recurring income's amount: change or delete the transfer first.");
+        }
+
         _repository.Remove(recurring);
         return await _repository.SaveChangesAsync();
     }

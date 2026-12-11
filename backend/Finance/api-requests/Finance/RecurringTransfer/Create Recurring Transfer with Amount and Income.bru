@@ -1,0 +1,36 @@
+meta {
+  name: Create Recurring Transfer with Amount and Income
+  type: http
+  seq: 3
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Dois valores",
+    "dayOfMonth": 1,
+    "fromAccountId": "{{idRtFrom}}",
+    "toAccountId": "{{idRtTo}}",
+    "startMonth": "{{rtMonth}}",
+    "amount": 10,
+    "recurringIncomeId": "00000000-0000-0000-0000-000000000001"
+  }
+}
+
+docs {
+  A fixed amount or the amount of a recurring income: never both (nor neither).
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

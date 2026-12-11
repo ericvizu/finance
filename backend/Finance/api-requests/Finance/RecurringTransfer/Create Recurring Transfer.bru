@@ -1,0 +1,67 @@
+meta {
+  name: Create Recurring Transfer
+  type: http
+  seq: 1
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "  Pix fixo {{rtStamp}}  ",
+    "dayOfMonth": 31,
+    "fromAccountId": "{{idRtFrom}}",
+    "toAccountId": "{{idRtTo}}",
+    "startMonth": "{{rtMonth}}",
+    "amount": 150
+  }
+}
+
+docs {
+  This folder creates its own two accounts (a bank account and a wallet), starting this month, and removes them at the
+  end ("Delete Recurring Transfer Test Data"), with the transfer the generation made.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const stamp = Date.now();
+  const from = await axios.post(baseUrl + "/api/Account", { name: "Itau fixa " + stamp, initialBalance: 0, type: "Bank" }, headers);
+  const to = await axios.post(baseUrl + "/api/Account", { name: "Carteira fixa " + stamp, initialBalance: 0, type: "Cash" }, headers);
+  // This month in Brasília (UTC-3), mid-month
+  const now = new Date(Date.now() - 3 * 3600e3);
+  bru.setGlobalEnvVar("rtStamp", String(stamp));
+  bru.setGlobalEnvVar("rtMonth", now.toISOString().slice(0, 8) + "15");
+  bru.setGlobalEnvVar("idRtFrom", from.data.id);
+  bru.setGlobalEnvVar("idRtTo", to.data.id);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idRecurringTransfer", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns it trimmed, from the first day of the month, with a fixed amount", function () {
+    expect(res.body.description).to.equal("Pix fixo " + bru.getGlobalEnvVar("rtStamp"));
+    expect(res.body.startMonth).to.equal(bru.getGlobalEnvVar("rtMonth").slice(0, 8) + "01");
+    expect(res.body.amount).to.equal(150);
+    expect(res.body.estimatedAmount).to.equal(150);
+    expect(res.body.recurringIncomeId).to.equal(null);
+    expect(res.body.lastGeneratedMonth).to.equal(null);
+    expect(res.body.isActive).to.equal(true);
+  });
+}

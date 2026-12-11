@@ -1,0 +1,43 @@
+meta {
+  name: Generate Recurring Transfers Again
+  type: http
+  seq: 9
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer/generate
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const transfer = await axios.get(baseUrl + "/api/Transfer/" + bru.getGlobalEnvVar("idRtGeneratedTransfer"), headers);
+  bru.setVar("rtTransfer", transfer.data);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("a month is generated only once", function () {
+    const items = res.body.items.filter((i) => i.recurringTransferId === bru.getGlobalEnvVar("idRecurringTransfer"));
+    expect(items).to.have.length(0);
+  });
+
+  test("the generated transfer is a regular one between the two accounts, on the month's last day at most", function () {
+    const t = bru.getVar("rtTransfer");
+    expect(t.amount).to.equal(200);
+    expect(t.fromAccountId).to.equal(bru.getGlobalEnvVar("idRtFrom"));
+    expect(t.toAccountId).to.equal(bru.getGlobalEnvVar("idRtTo"));
+    const month = bru.getGlobalEnvVar("rtMonth");
+    const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+    expect(t.date).to.equal(month.slice(0, 8) + String(Math.min(31, last)).padStart(2, "0"));
+  });
+}
