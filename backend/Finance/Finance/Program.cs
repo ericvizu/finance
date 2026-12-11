@@ -19,6 +19,7 @@ using Finance.Features.Summary;
 using Finance.Features.Transactions;
 using Finance.Features.Shortcuts;
 using Finance.Features.Tags;
+using Finance.Features.Telegram;
 using Finance.Features.Transfers;
 using Finance.Features.Users;
 using Finance.Shared;
@@ -155,6 +156,15 @@ public class Program
         builder.Services.AddScoped<ITagService, TagService>();
         builder.Services.AddScoped<IShortcutRepository, ShortcutRepository>();
         builder.Services.AddScoped<IShortcutService, ShortcutService>();
+
+        // Telegram bot: off without Telegram:BotToken. The token goes in the URL of each call, so this client logs no requests
+        builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection(TelegramOptions.Section));
+        builder.Services.AddHttpClient<ITelegramBotClient, TelegramBotClient>(client =>
+            {
+                client.BaseAddress = new Uri("https://api.telegram.org/");
+                client.Timeout = TimeSpan.FromSeconds(60); // longer than the long polling wait
+            })
+            .RemoveAllLoggers();
 
         builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();
         builder.Services.AddScoped<IIncomeService, IncomeService>();
