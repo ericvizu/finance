@@ -15,6 +15,7 @@ using Finance.Features.Payslips;
 using Finance.Features.RecurringExpenses;
 using Finance.Features.Refunds;
 using Finance.Features.RecurringIncomes;
+using Finance.Features.RecurringTransfers;
 using Finance.Features.Salaries;
 using Finance.Features.Summary;
 using Finance.Features.Transactions;
@@ -200,6 +201,8 @@ public class Program
         builder.Services.AddScoped<IInstallmentService, InstallmentService>();
         builder.Services.AddScoped<IRecurringExpenseRepository, RecurringExpenseRepository>();
         builder.Services.AddScoped<IRecurringExpenseService, RecurringExpenseService>();
+        builder.Services.AddScoped<IRecurringTransferRepository, RecurringTransferRepository>();
+        builder.Services.AddScoped<IRecurringTransferService, RecurringTransferService>();
         builder.Services.AddScoped<IRefundService, RefundService>();
 
         builder.Services.AddScoped<ISummaryService, SummaryService>();

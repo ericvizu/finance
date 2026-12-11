@@ -52,6 +52,7 @@ public class AccountRepository : IAccountRepository
         return await _context.Expenses.AnyAsync(e => e.AccountId == accountId)
             || await _context.Incomes.AnyAsync(i => i.AccountId == accountId)
             || await _context.RecurringIncomes.AnyAsync(r => r.AccountId == accountId)
+            || await _context.RecurringTransfers.AnyAsync(r => r.FromAccountId == accountId || r.ToAccountId == accountId)
             || await HasTransfersAsync(accountId);
     }
 

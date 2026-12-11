@@ -343,6 +343,17 @@ public class RecurringIncomeServiceTests
         Assert.Empty(result.Items);
         Assert.Equal(new DateOnly(2027, 3, 1), recurring.LastGeneratedMonth);
     }
+
+    [Fact]
+    public async Task DeleteByIdAsync_UsedByARecurringTransfer_Conflicts()
+    {
+        var recurring = new RecurringIncome { Id = Guid.NewGuid(), UserId = _userId, Description = "Salário" };
+        _repository.GetByIdAsync(recurring.Id, _userId).Returns(recurring);
+        _repository.IsUsedByRecurringTransferAsync(recurring.Id).Returns(true);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.DeleteByIdAsync(recurring.Id, _userId));
+        _repository.DidNotReceive().Remove(Arg.Any<RecurringIncome>());
+    }
 }
 
 // Clock fixed at a local date, for the month calculations

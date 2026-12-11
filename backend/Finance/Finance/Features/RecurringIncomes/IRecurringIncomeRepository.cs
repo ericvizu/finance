@@ -18,6 +18,9 @@ public interface IRecurringIncomeRepository
     // (another tab) waits and then finds the months already generated
     Task<IDbContextTransaction> BeginGenerationAsync(Guid userId);
 
+    // A recurring transfer takes its amount (it can't be deleted while so)
+    Task<bool> IsUsedByRecurringTransferAsync(Guid id);
+
     void Add(RecurringIncome recurringIncome);
     void Remove(RecurringIncome recurringIncome);
 
