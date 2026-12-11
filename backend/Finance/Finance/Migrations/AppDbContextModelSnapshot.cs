@@ -658,6 +658,76 @@ namespace Finance.Migrations
                     b.ToTable("RecurringIncomes");
                 });
 
+            modelBuilder.Entity("Finance.Entities.RecurringTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("DayOfMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateOnly?>("EndMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FromAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("LastGeneratedMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("RecurringIncomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartMonth")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ToAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromAccountId");
+
+                    b.HasIndex("RecurringIncomeId");
+
+                    b.HasIndex("ToAccountId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RecurringTransfers", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringTransfers_Accounts", "\"FromAccountId\" <> \"ToAccountId\"");
+
+                            t.HasCheckConstraint("CK_RecurringTransfers_Amount", "\"Amount\" IS NULL OR \"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_RecurringTransfers_AmountSource", "(\"Amount\" IS NULL) <> (\"RecurringIncomeId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RecurringTransfers_DayOfMonth", "\"DayOfMonth\" BETWEEN 1 AND 31");
+                        });
+                });
+
             modelBuilder.Entity("Finance.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -981,6 +1051,9 @@ namespace Finance.Migrations
                     b.Property<Guid?>("InvoiceId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("RecurringTransferId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ToAccountId")
                         .HasColumnType("uuid");
 
@@ -999,6 +1072,10 @@ namespace Finance.Migrations
                     b.HasIndex("ToAccountId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("RecurringTransferId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"RecurringTransferId\" IS NOT NULL");
 
                     b.ToTable("Transfers", t =>
                         {
@@ -1375,6 +1452,40 @@ namespace Finance.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Finance.Entities.RecurringTransfer", b =>
+                {
+                    b.HasOne("Finance.Entities.Account", "FromAccount")
+                        .WithMany()
+                        .HasForeignKey("FromAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.RecurringIncome", "RecurringIncome")
+                        .WithMany()
+                        .HasForeignKey("RecurringIncomeId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Finance.Entities.Account", "ToAccount")
+                        .WithMany()
+                        .HasForeignKey("ToAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Finance.Entities.User", "User")
+                        .WithMany("RecurringTransfers")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FromAccount");
+
+                    b.Navigation("RecurringIncome");
+
+                    b.Navigation("ToAccount");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Finance.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Finance.Entities.User", "User")
@@ -1500,6 +1611,11 @@ namespace Finance.Migrations
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Finance.Entities.RecurringTransfer", "RecurringTransfer")
+                        .WithMany()
+                        .HasForeignKey("RecurringTransferId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Finance.Entities.Account", "ToAccount")
                         .WithMany()
                         .HasForeignKey("ToAccountId")
@@ -1515,6 +1631,8 @@ namespace Finance.Migrations
                     b.Navigation("FromAccount");
 
                     b.Navigation("Invoice");
+
+                    b.Navigation("RecurringTransfer");
 
                     b.Navigation("ToAccount");
 
@@ -1582,6 +1700,8 @@ namespace Finance.Migrations
                     b.Navigation("RecurringExpenses");
 
                     b.Navigation("RecurringIncomes");
+
+                    b.Navigation("RecurringTransfers");
 
                     b.Navigation("RefreshTokens");
 
