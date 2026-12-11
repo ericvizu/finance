@@ -551,14 +551,16 @@ Painel do mês num chat do Telegram, sempre atualizado.
 - **Comandos** (com o PC ligado): `/resumo` manda o painel numa mensagem nova, `/mes` mostra o gasto do mês por categoria, `/marcadores` mostra o gasto do mês por marcador. É a base para outras funções do bot depois (ex.: lançar um atalho por um botão no chat).
 - **Privacidade:** o Telegram recebe só os valores do resumo, não o banco; o token fica fora do git.
 - Commits:
-  - [ ] `feat: telegram link entity` (chat ligado ao usuário, mensagem fixada, código de vínculo)
-  - [ ] `feat: telegram bot client` (envio, edição e fixação de mensagens e leitura das novas; desligado sem token)
-  - [ ] `feat: telegram link flow` (gerar o código, `/start <código>`, desvincular)
-  - [ ] `feat: summary message` (o texto do painel, com testes unitários)
-  - [ ] `feat: pinned summary refresh` (aviso a cada lançamento salvo → edita o painel depois de 5 minutos; comandos)
-  - [ ] `feat: telegram settings page`
-  - [ ] `misc: bruno files updated`
-  - [ ] `misc: roadmap updated` (com o passo a passo do bot no README)
+  - [x] `feat: telegram link entity` (chat ligado ao usuário, mensagem fixada, código de vínculo)
+  - [x] `feat: telegram bot client` (envio, edição e fixação de mensagens e leitura das novas; desligado sem token)
+  - [x] `feat: telegram link flow` (gerar o código, `/start <código>`, desvincular)
+  - [x] `feat: summary message` (o texto do painel, com testes unitários)
+  - [x] `feat: pinned summary refresh` (aviso a cada lançamento salvo → edita o painel depois de 5 minutos; comandos)
+  - [x] `feat: telegram settings page`
+  - [x] `misc: bruno files updated`
+  - [x] `misc: roadmap updated` (com o passo a passo do bot no README)
+
+> Feito até aqui (11/12/2026), **sem merge**: falta o teste com os bots de verdade, que dependem do usuário (criar os dois no @BotFather e colocar os tokens; passo a passo no README, seção Telegram). API: `GET api/Telegram` (situação), `POST api/Telegram/link` (código de 10 letras e números, vale 10 minutos, um novo substitui o anterior), `DELETE api/Telegram` (desvincular) e `POST api/Telegram/refresh` (atualizar o painel já). O bot lê as mensagens por long polling enquanto a API roda; sem `Telegram:BotToken` nada disso liga e a tela avisa. Cada salvamento que mexe em dinheiro (lançamento, conta, despesa fixa, categoria, marcador, salário) marca o resumo do usuário como alterado; uma volta a cada 15 s edita a mensagem fixada quando a última marca tem 5 minutos, e uma vez por dia atualiza mesmo sem mudança (o que depende da data). Se a mensagem fixada sumiu do chat, o bot manda e fixa outra. O painel mostra restante com receitas e despesas, as fixas que ainda vêm no mês (já contadas no restante), por cartão a fatura aberta e a fechada ainda não paga, e o saldo das contas e da carteira com total. `/resumo` atualiza o fixado e manda uma cópia; `/mes` e `/marcadores`; outro texto mostra a ajuda. O `compose.yaml` passa `TELEGRAM_BOT_TOKEN` e `TELEGRAM_BOT_USERNAME` do `.env`. Testado: 462 testes unitários, Bruno completo na dev API com e sem token (257 requests, 519 testes, pasta Telegram nova), build de produção, e o fluxo inteiro contra um Telegram falso local (vincular por `/start`, código errado ou reusado recusado, outro chat "não está ligado", painel enviado e fixado, editado 1 minuto depois de uma despesa, comandos, desvincular), inclusive pela tela. O commit da tela saiu em dois (a correção do horário do último resumo ao trocar de chat apareceu no teste da tela).
 
 ### `feat/telegram-quick-entry`
 Lançar pelo chat do bot, como no lançamento rápido do app.

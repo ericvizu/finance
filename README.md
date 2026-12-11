@@ -165,6 +165,33 @@ dotnet run --project Finance --launch-profile http
 
 The allowed frontend origins (CORS) are configured in `Finance/appsettings.json` under `Cors:AllowedOrigins` (default: `http://localhost:5173`).
 
+### Telegram (optional)
+
+The API can keep the month's summary pinned in a Telegram chat (remaining, fixed expenses still to come, invoices,
+balances), edit it a few minutes after each change and answer `/resumo`, `/mes` and `/marcadores`. It listens to
+the bot with long polling, so it needs no public address, but it only works while the API is running. Without a token
+the app works as usual and the Telegram screen says no bot is configured.
+
+Use **one bot per API** (one for the real app, one for dev): two APIs can't read the same bot at the same time.
+
+1. In Telegram, talk to [@BotFather](https://t.me/BotFather): `/newbot`, pick a name and a username ending in
+   `bot`. It answers with the token. Do it twice (e.g. `MeuFinanceBot` and `MeuFinanceDevBot`).
+2. Real app (Docker): in `backend/Finance/.env` set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` (without the
+   `@`), then `docker compose up -d api`.
+3. Dev API: from `backend/Finance`, in your own terminal:
+
+   ```powershell
+   dotnet user-secrets set "Telegram:BotToken" "<dev bot token>" --project Finance
+   dotnet user-secrets set "Telegram:BotUsername" "<dev bot username>" --project Finance
+   ```
+
+   Restart the API: its log says `Telegram on: listening to the bot`.
+4. In the app, **Configurações › Telegram › Gerar link**, open the link on the phone and tap **Iniciar**. The bot
+   pins the summary in that chat. Any other chat that writes to the bot gets "não está ligado".
+
+Other settings (`Telegram` section, with defaults): `RefreshDelayMinutes` (5, minutes after the last change before
+the pinned summary is edited), `LinkCodeMinutes` (10), `PollTimeoutSeconds` (25).
+
 ### Authentication
 
 | Endpoint | What it does |
