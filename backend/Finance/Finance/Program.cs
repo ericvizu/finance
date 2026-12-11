@@ -165,6 +165,10 @@ public class Program
                 client.Timeout = TimeSpan.FromSeconds(60); // longer than the long polling wait
             })
             .RemoveAllLoggers();
+        builder.Services.AddScoped<ITelegramLinkRepository, TelegramLinkRepository>();
+        builder.Services.AddScoped<ITelegramLinkService, TelegramLinkService>();
+        builder.Services.AddScoped<TelegramUpdateHandler>();
+        builder.Services.AddHostedService<TelegramBotService>();
 
         builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();
         builder.Services.AddScoped<IIncomeService, IncomeService>();
