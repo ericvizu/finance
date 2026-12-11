@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<Tag> Tags { get; set; }
     public DbSet<TagAlias> TagAliases { get; set; }
     public DbSet<Shortcut> Shortcuts { get; set; }
+    public DbSet<TelegramLink> TelegramLinks { get; set; }
     public DbSet<Income> Incomes { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<Payslip> Payslips { get; set; }
@@ -319,6 +320,32 @@ public class AppDbContext : DbContext
             entity.HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TelegramLink>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(l => l.Id);
+            entity.Property(l => l.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            // One chat per user, and a chat linked to one user only
+            entity.HasIndex(l => l.UserId)
+                .IsUnique();
+            entity.HasIndex(l => l.ChatId)
+                .IsUnique();
+            entity.HasIndex(l => l.LinkCode)
+                .IsUnique();
+
+            entity.Property(l => l.LinkCode)
+                .HasMaxLength(32);
+
+            entity.Property(l => l.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(l => l.User)
+                .WithMany()
+                .HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Shortcut>(entity =>
