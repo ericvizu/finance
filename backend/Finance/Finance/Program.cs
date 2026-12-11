@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using System.Text;
 using System.Text.Json.Serialization;
 using Finance.Data;
@@ -123,8 +124,11 @@ public class Program
         }
 
         // Registers the AppDbContext with the Npgsql provider for PostgreSQL
-        builder.Services.AddDbContext<AppDbContext>(options => 
-            options.UseNpgsql(connectionString));
+        // The interceptor marks the Telegram summary as changed after saves that move money
+        builder.Services.AddScoped<TelegramSummaryChangeInterceptor>();
+        builder.Services.AddDbContext<AppDbContext>((services, options) =>
+            options.UseNpgsql(connectionString)
+                .AddInterceptors(services.GetRequiredService<TelegramSummaryChangeInterceptor>()));
             
         builder.Services.AddScoped<IUserRepository, UserRepository>();
         builder.Services.AddScoped<IUserService, UserService>();
@@ -159,15 +163,16 @@ public class Program
 
         // Telegram bot: off without Telegram:BotToken. The token goes in the URL of each call, so this client logs no requests
         builder.Services.Configure<TelegramOptions>(builder.Configuration.GetSection(TelegramOptions.Section));
-        builder.Services.AddHttpClient<ITelegramBotClient, TelegramBotClient>(client =>
+        builder.Services.AddHttpClient<ITelegramBotClient, TelegramBotClient>((services, client) =>
             {
-                client.BaseAddress = new Uri("https://api.telegram.org/");
+                client.BaseAddress = new Uri(services.GetRequiredService<IOptions<TelegramOptions>>().Value.ApiBaseUrl);
                 client.Timeout = TimeSpan.FromSeconds(60); // longer than the long polling wait
             })
             .RemoveAllLoggers();
         builder.Services.AddScoped<ITelegramLinkRepository, TelegramLinkRepository>();
         builder.Services.AddScoped<ITelegramLinkService, TelegramLinkService>();
         builder.Services.AddScoped<TelegramSummaryBuilder>();
+        builder.Services.AddScoped<TelegramSummaryRefresher>();
         builder.Services.AddScoped<TelegramUpdateHandler>();
         builder.Services.AddHostedService<TelegramBotService>();
 

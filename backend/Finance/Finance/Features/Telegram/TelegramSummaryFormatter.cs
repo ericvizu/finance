@@ -108,6 +108,20 @@ public static class TelegramSummaryFormatter
 
     public static string MonthName(int month) => MonthNames[month - 1];
 
+    // Telegram refuses texts over 4096 characters: cut at a line break (every line closes its own tags)
+    public const int MaxLength = 4096;
+
+    public static string Fit(string html)
+    {
+        if (html.Length <= MaxLength)
+        {
+            return html;
+        }
+
+        var cut = html.LastIndexOf('\n', MaxLength - 2);
+        return html[..(cut > 0 ? cut : MaxLength - 2)] + "\n…";
+    }
+
     // 1234.5 -> "1.234,50"; -12 -> "−12,00" (minus sign, like the app)
     public static string Money(decimal value)
     {

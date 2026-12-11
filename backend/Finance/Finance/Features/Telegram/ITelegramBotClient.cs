@@ -14,6 +14,9 @@ public interface ITelegramBotClient
 
     Task PinMessageAsync(long chatId, int messageId, CancellationToken ct = default);
 
+    // The commands Telegram suggests when the user types "/"
+    Task SetCommandsAsync(IReadOnlyList<(string Command, string Description)> commands, CancellationToken ct = default);
+
     // Ends the "loading" of a tapped button, optionally with a short notice
     Task AnswerCallbackAsync(string callbackId, string? text = null, CancellationToken ct = default);
 }

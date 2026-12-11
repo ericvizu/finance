@@ -36,7 +36,7 @@ public class TelegramBotClient : ITelegramBotClient
     {
         var message = await CallAsync<TelegramMessage>(
             "sendMessage",
-            new { chat_id = chatId, text = html, parse_mode = "HTML", reply_markup = buttons },
+            new { chat_id = chatId, text = TelegramSummaryFormatter.Fit(html), parse_mode = "HTML", reply_markup = buttons },
             ct);
         return message?.MessageId ?? 0;
     }
@@ -47,7 +47,7 @@ public class TelegramBotClient : ITelegramBotClient
         {
             await CallAsync<JsonElement>(
                 "editMessageText",
-                new { chat_id = chatId, message_id = messageId, text = html, parse_mode = "HTML", reply_markup = buttons },
+                new { chat_id = chatId, message_id = messageId, text = TelegramSummaryFormatter.Fit(html), parse_mode = "HTML", reply_markup = buttons },
                 ct);
             return true;
         }
@@ -66,6 +66,15 @@ public class TelegramBotClient : ITelegramBotClient
     {
         await CallAsync<JsonElement>(
             "pinChatMessage", new { chat_id = chatId, message_id = messageId, disable_notification = true }, ct);
+    }
+
+    public async Task SetCommandsAsync(
+        IReadOnlyList<(string Command, string Description)> commands, CancellationToken ct = default)
+    {
+        await CallAsync<JsonElement>(
+            "setMyCommands",
+            new { commands = commands.Select(c => new { command = c.Command, description = c.Description }) },
+            ct);
     }
 
     public async Task AnswerCallbackAsync(string callbackId, string? text = null, CancellationToken ct = default)

@@ -113,3 +113,24 @@ public class TelegramSummaryFormatterTests
             "#Monster 10,00 (1 vez)", text);
     }
 }
+
+public class TelegramSummaryFormatterFitTests
+{
+    [Fact]
+    public void Fit_ShortText_StaysTheSame()
+    {
+        Assert.Equal("abc\ndef", TelegramSummaryFormatter.Fit("abc\ndef"));
+    }
+
+    [Fact]
+    public void Fit_LongText_CutsAtALineBreak()
+    {
+        var line = new string('x', 99);
+        var text = string.Join("\n", Enumerable.Repeat(line, 60)); // 5999 characters
+
+        var fitted = TelegramSummaryFormatter.Fit(text);
+
+        Assert.True(fitted.Length <= TelegramSummaryFormatter.MaxLength);
+        Assert.EndsWith(line + "\n…", fitted);
+    }
+}

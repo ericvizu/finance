@@ -21,5 +21,8 @@ public class TelegramOptions
     // Minutes a link code works
     public int LinkCodeMinutes { get; set; } = 10;
 
+    // Telegram's API; changed only to test against a fake server
+    public string ApiBaseUrl { get; set; } = "https://api.telegram.org/";
+
     public bool Enabled => !string.IsNullOrWhiteSpace(BotToken);
 }
