@@ -8,6 +8,7 @@ import AccountsPage from "../features/accounts/AccountsPage";
 import CategoriesPage from "../features/categories/CategoriesPage";
 import TagsPage from "../features/tags/TagsPage";
 import ShortcutsPage from "../features/shortcuts/ShortcutsPage";
+import TelegramPage from "../features/telegram/TelegramPage";
 import PeoplePage from "../features/people/PeoplePage";
 import SalaryPage from "../features/salary/SalaryPage";
 import RecurringIncomesPage from "../features/recurring-incomes/RecurringIncomesPage";
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           { path: "categories", element: <CategoriesPage /> },
           { path: "tags", element: <TagsPage /> },
           { path: "shortcuts", element: <ShortcutsPage /> },
+          { path: "telegram", element: <TelegramPage /> },
           { path: "people", element: <PeoplePage /> },
           { path: "salary", element: <SalaryPage /> },
           { path: "recurring-incomes", element: <RecurringIncomesPage /> },

@@ -40,6 +40,8 @@ interface ConfirmDeleteProps {
   label?: string;
   /** Pergunta mostrada antes de confirmar */
   question?: string;
+  /** Botão que confirma (ex.: "Sim, desvincular") */
+  confirmLabel?: string;
   isPending?: boolean;
   onConfirm: () => void;
 }
@@ -48,6 +50,7 @@ interface ConfirmDeleteProps {
 export function ConfirmDelete({
   label = "Excluir",
   question = "Excluir de vez?",
+  confirmLabel = "Sim, excluir",
   isPending,
   onConfirm,
 }: ConfirmDeleteProps) {
@@ -63,7 +66,7 @@ export function ConfirmDelete({
     <span className={styles.confirm}>
       <span className={styles.question}>{question}</span>
       <Button size="sm" variant="danger" isPending={isPending} onPress={onConfirm} autoFocus>
-        Sim, excluir
+        {confirmLabel}
       </Button>
       <Button size="sm" variant="ghost" onPress={() => setAsking(false)}>
         Não

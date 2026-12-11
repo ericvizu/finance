@@ -2953,6 +2953,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TelegramStatusResponse"];
+                        "application/json": components["schemas"]["TelegramStatusResponse"];
+                        "text/json": components["schemas"]["TelegramStatusResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TelegramLinkCodeResponse"];
+                        "application/json": components["schemas"]["TelegramLinkCodeResponse"];
+                        "text/json": components["schemas"]["TelegramLinkCodeResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Telegram/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Transaction": {
         parameters: {
             query?: never;
@@ -4410,6 +4534,21 @@ export interface components {
             amount?: number;
             /** Format: int32 */
             count?: number;
+        };
+        TelegramLinkCodeResponse: {
+            code?: string | null;
+            url?: string | null;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        TelegramStatusResponse: {
+            enabled?: boolean;
+            botUsername?: string | null;
+            linked?: boolean;
+            /** Format: date-time */
+            linkedAt?: string | null;
+            /** Format: date-time */
+            summarySentAt?: string | null;
         };
         TransactionResponse: {
             /** Format: uuid */

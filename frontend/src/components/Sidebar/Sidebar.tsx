@@ -16,6 +16,7 @@ import {
   Sun,
   Tag,
   Tags,
+  Send,
   Zap,
   Users,
   Wallet,
@@ -50,6 +51,7 @@ const registers: NavItem[] = [
   { to: "/recurring-incomes", label: "Receitas fixas", icon: Repeat },
   { to: "/recurring-expenses", label: "Despesas fixas", icon: Receipt },
 ];
+const settings: NavItem[] = [{ to: "/telegram", label: "Telegram", icon: Send }];
 
 const themeCycle: Record<ThemePreference, { next: ThemePreference; icon: LucideIcon; label: string }> = {
   system: { next: "light", icon: Monitor, label: "Tema do sistema" },
@@ -83,6 +85,10 @@ export function Sidebar() {
         ))}
         <div className={styles.label}>Cadastros</div>
         {registers.map((item) => (
+          <Item key={item.to} {...item} />
+        ))}
+        <div className={styles.label}>Configurações</div>
+        {settings.map((item) => (
           <Item key={item.to} {...item} />
         ))}
       </nav>
