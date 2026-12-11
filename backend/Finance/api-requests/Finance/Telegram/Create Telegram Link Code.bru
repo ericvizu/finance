@@ -1,0 +1,38 @@
+meta {
+  name: Create Telegram Link Code
+  type: http
+  seq: 2
+  tags: [
+    Telegram
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Telegram/link
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("telegramFirstCode", res.body.code);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns a 10-character code valid for about 10 minutes", function () {
+    expect(res.body.code).to.match(/^[A-Z2-9]{10}$/);
+    const minutes = (new Date(res.body.expiresAt) - Date.now()) / 60000;
+    expect(minutes).to.be.within(9, 10.1);
+  });
+
+  test("the url, when the bot's name is known, starts the bot with the code", function () {
+    if (res.body.url !== null) {
+      expect(res.body.url).to.match(new RegExp("^https://t\\.me/.+\\?start=" + res.body.code + "$"));
+    }
+  });
+}

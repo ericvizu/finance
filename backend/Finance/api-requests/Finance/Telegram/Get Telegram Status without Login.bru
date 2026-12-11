@@ -1,0 +1,20 @@
+meta {
+  name: Get Telegram Status without Login
+  type: http
+  seq: 7
+  tags: [
+    Telegram
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Telegram
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

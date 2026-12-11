@@ -1,0 +1,20 @@
+meta {
+  name: Unlink Telegram without Chat
+  type: http
+  seq: 5
+  tags: [
+    Telegram
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Telegram
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

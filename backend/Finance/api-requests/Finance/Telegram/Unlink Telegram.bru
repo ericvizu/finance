@@ -1,0 +1,24 @@
+meta {
+  name: Unlink Telegram
+  type: http
+  seq: 4
+  tags: [
+    Telegram
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Telegram
+  body: none
+  auth: inherit
+}
+
+docs {
+  204 when a chat was linked (it no longer is), 404 when none was. The next requests count on no chat being linked.
+}
+
+tests {
+  test("status is 204 or 404", function () {
+    expect([204, 404]).to.include(res.status);
+  });
+}
