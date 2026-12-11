@@ -604,6 +604,12 @@ Transferência fixa = uma transferência entre contas do usuário que se repete 
   - [x] `misc: roadmap updated`
 
 > Feito (11/12/2026). Tabela `RecurringTransfers` (migration `AddRecurringTransfers`): de, para, dia, descrição, início e fim, e **ou** um valor fixo **ou** a receita fixa de onde vem o valor (o banco garante um dos dois, e contas diferentes). A transferência gerada aponta para a fixa (`RecurringTransferId`, um por data); excluir a fixa mantém o que ela gerou. `api/RecurringTransfer` (CRUD e `POST .../generate`): só contas do tipo Conta ou Dinheiro, do usuário. A geração roda depois das receitas fixas (ela mesma chama a geração delas antes): com valor fixo, um lançamento por mês no dia, como as despesas fixas; com receita fixa, vai o que ela trouxe no mês (a receita gerada, ou o líquido dos holerites do salário dela com data no mês), no dia da transferência ou no dia em que a receita entrou, se for depois. Sem a receita do mês atual, o mês espera e a próxima geração tenta de novo; um mês passado sem receita é pulado. Uma receita fixa usada por uma transferência fixa não pode ser excluída (409), e uma conta usada por ela também não. O app gera as transferências ao abrir (logo depois das receitas fixas), ao salvar uma receita fixa e ao salvar a transferência; o resumo do Telegram também gera antes de montar. Tela Cadastros › Transferências fixas: lista com de → para, dia, período e valor (o previsto, com "valor de Salário" quando vem da receita), e o painel com Valor fixo ou "O valor de uma receita fixa". Testado: 541 testes unitários, Bruno completo na dev API (272 requests, 548 testes, pasta RecurringTransfer nova), `has-pending-model-changes` limpo, build de produção, e no navegador da dev: transferência criada a partir da receita fixa do salário de teste, lançada na hora com 3.200,00 em 05/12 (o salário entrou dia 05, depois do dia 1 escolhido), conferida no banco; excluir a receita fixa em uso respondeu 409 e gerar de novo não duplicou.
+
+### Versão 1.3.0 (`release/1.3.0`)
+- [x] `feat: app version 1.3.0`
+- [x] `misc: roadmap updated`
+
+> Feito (11/12/2026), pedido pelo usuário ao aprovar a atualização do app real. Versão 1.3.0 no `package.json` e no `Finance.csproj` (rodapé do menu), tag `v1.3.0`, backup `-Label v1.3.0` (tirado antes do rebuild, ainda sem a migration `AddRecurringTransfers`) e imagens `finance-api:1.3.0` e `finance-web:1.3.0`. As imagens 1.0.0 e 1.2.0 continuam guardadas.
 ---
 
 ## Próximas implementações
