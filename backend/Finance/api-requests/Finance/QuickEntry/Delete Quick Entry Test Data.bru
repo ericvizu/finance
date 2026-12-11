@@ -1,0 +1,42 @@
+meta {
+  name: Delete Quick Entry Test Data
+  type: http
+  seq: 5
+  tags: [
+    QuickEntry
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Account/:id/balance
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idQuickAccount}}
+}
+
+docs {
+  Checks that parsing saved nothing (the account's balance is still 0) and, in the script below, removes what this
+  folder created: the account and the category.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idQuickAccount"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idQuickCategory"), headers);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("parsing saved nothing", function () {
+    expect(res.body.totalExpense).to.equal(0);
+    expect(res.body.balance).to.equal(0);
+  });
+}

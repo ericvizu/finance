@@ -1,0 +1,45 @@
+meta {
+  name: Parse Mixed Quick Entry that does not Add Up
+  type: http
+  seq: 3
+  tags: [
+    QuickEntry
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/QuickEntry/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "text": "20 qecat{{quickStamp}} qeconta{{quickStamp}} = 10 guarana + 5 suco",
+    "date": "2026-03-15"
+  }
+}
+
+docs {
+  A mixed purchase: the items after "=" take the category written before it, and must add up to the total.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("lists the items with the inherited category", function () {
+    expect(res.body.items).to.have.length(2);
+    expect(res.body.items[0].categoryId).to.equal(bru.getGlobalEnvVar("idQuickCategory"));
+    expect(res.body.items[0].amount).to.equal(10);
+    expect(res.body.items[0].description).to.equal("guarana");
+    expect(res.body.items[1].amount).to.equal(5);
+    expect(res.body.categoryId).to.equal(null);
+  });
+
+  test("says the items don't add up", function () {
+    expect(res.body.ready).to.equal(false);
+    expect(res.body.missing).to.deep.equal(["os itens somam R$ 15,00, mas o total é R$ 20,00"]);
+  });
+}

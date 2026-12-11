@@ -1,0 +1,61 @@
+meta {
+  name: Parse Quick Entry
+  type: http
+  seq: 1
+  tags: [
+    QuickEntry
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/QuickEntry/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "text": "8,75 qecat{{quickStamp}} qeconta{{quickStamp}} ontem gelada",
+    "date": "2026-03-15"
+  }
+}
+
+docs {
+  The quick entry's rules on the server (the Telegram bot uses them). Only parses: nothing is saved.
+  This folder creates its own account and expense category (removed at the end by "Delete Quick Entry Test Data").
+  "date" is what "hoje" means in the text, so "ontem" is 14/03.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const stamp = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "qeconta" + stamp, initialBalance: 0, type: "Bank" }, headers);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "qecat" + stamp, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("quickStamp", String(stamp));
+  bru.setGlobalEnvVar("idQuickAccount", account.data.id);
+  bru.setGlobalEnvVar("idQuickCategory", category.data.id);
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("understands amount, category, account, date and description", function () {
+    expect(res.body.type).to.equal("Expense");
+    expect(res.body.amount).to.equal(8.75);
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idQuickAccount"));
+    expect(res.body.accountName).to.equal("qeconta" + bru.getGlobalEnvVar("quickStamp"));
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idQuickCategory"));
+    expect(res.body.date).to.equal("2026-03-14");
+    expect(res.body.description).to.equal("gelada");
+    expect(res.body.items).to.equal(null);
+  });
+
+  test("is ready to save", function () {
+    expect(res.body.ready).to.equal(true);
+    expect(res.body.missing).to.have.length(0);
+  });
+}

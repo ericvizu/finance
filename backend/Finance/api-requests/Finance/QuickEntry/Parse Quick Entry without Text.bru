@@ -1,0 +1,26 @@
+meta {
+  name: Parse Quick Entry without Text
+  type: http
+  seq: 4
+  tags: [
+    QuickEntry
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/QuickEntry/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "date": "2026-03-15"
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}
