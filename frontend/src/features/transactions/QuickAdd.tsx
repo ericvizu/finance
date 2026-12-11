@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button as AriaButton, Input, TextField as AriaTextField } from "react-aria-components";
 import { ChevronRight, CornerDownLeft, Search } from "lucide-react";
@@ -30,6 +30,9 @@ import {
 } from "./quickDraftStore";
 import { useSaveTransaction } from "./transactionsApi";
 import { useTagLookup } from "../tags/tagLookup";
+import { SaveAsShortcut } from "../shortcuts/SaveAsShortcut";
+import { ShortcutBar } from "../shortcuts/ShortcutBar";
+import type { Shortcut } from "../shortcuts/shortcutsApi";
 import styles from "./QuickAdd.module.css";
 
 interface QuickAddProps {
@@ -50,6 +53,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
   const [submitted, setSubmitted] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const save = useSaveTransaction();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const category = categories.get(draft.categoryId);
   // Receita não tem itens: eles ficam guardados no rascunho e voltam ao trocar de novo para Despesa
@@ -89,6 +93,41 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
         },
       };
     });
+  }
+
+  // Atalho: preenche tudo, com a data de hoje, e deixa o foco onde falta agir: no valor (atalho sem valor)
+  // ou no Salvar (o Enter confirma). O texto livre fica vazio e os campos contam como escolhidos à mão
+  function applyShortcut(shortcut: Shortcut) {
+    setLastSaved(null);
+    setSubmitted(false);
+    save.reset();
+    const tagName = tags.get(shortcut.tagId)?.name;
+    setQuick({
+      open: true,
+      text: "",
+      split: false,
+      touched: [...CONTENT_FIELDS, "type", "accountId", "date"],
+      draft: {
+        ...emptyDraft(),
+        type: shortcut.type,
+        amount: shortcut.amount,
+        accountId: shortcut.accountId,
+        categoryId: shortcut.categoryId,
+        tagId: shortcut.type === "Expense" ? shortcut.tagId : null,
+        description: shortcut.description || tagName || categories.get(shortcut.categoryId)?.name || shortcut.name,
+        date: todayIso(),
+        items: null,
+      },
+    });
+    // O formulário só existe depois de abrir, e o clique ainda devolve o foco ao botão do atalho: espera um pouco
+    setTimeout(() => {
+      const form = formRef.current;
+      if (!form) return;
+      const amountLabel = [...form.querySelectorAll("label")].find((l) => l.textContent?.startsWith("Valor"));
+      const amountInput = amountLabel?.htmlFor ? document.getElementById(amountLabel.htmlFor) : null;
+      const target = shortcut.amount === null ? amountInput : form.querySelector<HTMLElement>("button[type=submit]");
+      target?.focus();
+    }, 50);
   }
 
   const edit =
@@ -164,8 +203,9 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
           abrir com <kbd className={styles.kbd}>N</kbd>
         </span>
       </AriaButton>
+      <ShortcutBar onPick={applyShortcut} />
       {open && (
-        <form className={styles.body} onSubmit={submit} noValidate>
+        <form ref={formRef} className={styles.body} onSubmit={submit} noValidate>
           <AriaTextField
             aria-label="Lançamento rápido"
             value={text}
@@ -297,6 +337,26 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                 Lançado: {lastSaved}
               </span>
             )}
+            <SaveAsShortcut
+              input={
+                draft.accountId && accountExists && !items
+                  ? {
+                      type: draft.type,
+                      accountId: draft.accountId,
+                      categoryId: draft.categoryId,
+                      tagId: draft.type === "Expense" ? tagId : null,
+                      amount: draft.amount,
+                      description: draft.description,
+                    }
+                  : null
+              }
+              suggestedName={[
+                draft.description || tags.get(tagId)?.name || category?.name,
+                accounts.find((a) => a.id === draft.accountId)?.name,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            />
             <span className={styles.spacer} />
             <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
               Salvar
