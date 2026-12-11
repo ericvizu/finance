@@ -1,0 +1,47 @@
+meta {
+  name: Delete Shortcut Test Data
+  type: http
+  seq: 8
+  tags: [
+    Shortcut
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/Shortcut/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idShortcutCoca}}
+}
+
+docs {
+  Deletes a shortcut and, in the script below, removes what this folder created: the account (which also removes the
+  Uber shortcut, made for it) and the category. The check that the account's shortcut went with it is in the tests.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idShortcutAccount"), headers);
+  await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idShortcutCategory"), headers);
+  try {
+    const uber = await axios.get(baseUrl + "/api/Shortcut/" + bru.getGlobalEnvVar("idShortcutUber"), headers);
+    bru.setVar("uberAfterAccountDelete", uber.status);
+  } catch (error) {
+    bru.setVar("uberAfterAccountDelete", error.response.status);
+  }
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+
+  test("deleting the account removed its shortcut", function () {
+    expect(bru.getVar("uberAfterAccountDelete")).to.equal(404);
+  });
+}

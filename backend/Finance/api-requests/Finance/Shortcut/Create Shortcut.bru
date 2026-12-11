@@ -1,0 +1,61 @@
+meta {
+  name: Create Shortcut
+  type: http
+  seq: 1
+  tags: [
+    Shortcut
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Shortcut
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Coca Picpay {{shortcutStamp}}",
+    "type": "Expense",
+    "accountId": "{{idShortcutAccount}}",
+    "categoryId": "{{idShortcutCategory}}",
+    "amount": 8.75,
+    "description": "  Coca  "
+  }
+}
+
+docs {
+  This folder creates its own account and expense category (removed at the end by "Delete Shortcut Test Data").
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const stamp = Date.now();
+  const account = await axios.post(baseUrl + "/api/Account", { name: "Conta atalhos " + stamp, initialBalance: 0, type: "Bank" }, headers);
+  const category = await axios.post(baseUrl + "/api/Category", { name: "Bebidas atalhos " + stamp, type: "Expense" }, headers);
+  bru.setGlobalEnvVar("shortcutStamp", String(stamp));
+  bru.setGlobalEnvVar("idShortcutAccount", account.data.id);
+  bru.setGlobalEnvVar("idShortcutCategory", category.data.id);
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idShortcutCoca", res.body.id);
+    bru.setGlobalEnvVar("shortcutCocaPosition", String(res.body.position));
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("returns the shortcut, trimmed, at the end of the order", function () {
+    expect(res.body.name).to.equal("Coca Picpay " + bru.getGlobalEnvVar("shortcutStamp"));
+    expect(res.body.description).to.equal("Coca");
+    expect(res.body.amount).to.equal(8.75);
+    expect(res.body.position).to.be.a("number");
+  });
+}

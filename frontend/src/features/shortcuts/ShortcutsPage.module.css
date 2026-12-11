@@ -1,0 +1,71 @@
+/* Lista dos atalhos, na ordem dos botões */
+.list {
+  border-top: 1px solid var(--line);
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px 6px 16px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  outline: none;
+}
+
+.list > :first-child {
+  border-top: 0;
+}
+
+.row[data-hovered] {
+  background: var(--hover);
+}
+
+.row[data-selected] {
+  background: var(--accent-soft);
+}
+
+.row[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amount {
+  font: 500 13px var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.amount[data-open] {
+  color: var(--faint);
+  font: 400 12px var(--sans, inherit);
+}
+
+.move {
+  display: inline-flex;
+  gap: 2px;
+}
+

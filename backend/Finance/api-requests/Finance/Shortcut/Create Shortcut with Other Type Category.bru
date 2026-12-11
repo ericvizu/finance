@@ -1,0 +1,33 @@
+meta {
+  name: Create Shortcut with Other Type Category
+  type: http
+  seq: 4
+  tags: [
+    Shortcut
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Shortcut
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Receita errada {{shortcutStamp}}",
+    "type": "Income",
+    "accountId": "{{idShortcutAccount}}",
+    "categoryId": "{{idShortcutCategory}}"
+  }
+}
+
+docs {
+  An income shortcut can't use an expense category.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

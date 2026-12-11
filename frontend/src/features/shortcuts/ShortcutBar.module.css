@@ -1,0 +1,40 @@
+/* Fileira de atalhos logo abaixo do título do lançamento rápido */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.shortcut {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--chip-line);
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.shortcut[data-hovered] {
+  border-color: var(--accent);
+}
+
+.shortcut[data-pressed] {
+  background: var(--accent-soft);
+}
+
+.shortcut[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.amount {
+  color: var(--muted);
+  font: 400 11px var(--mono);
+}

@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<CategoryAlias> CategoryAliases { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<TagAlias> TagAliases { get; set; }
+    public DbSet<Shortcut> Shortcuts { get; set; }
     public DbSet<Income> Incomes { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<Payslip> Payslips { get; set; }
@@ -318,6 +319,54 @@ public class AppDbContext : DbContext
             entity.HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Shortcut>(entity =>
+        {
+            // PK using UUID v7
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Id)
+                .HasDefaultValueSql("uuidv7()");
+
+            entity.Property(s => s.Name)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.HasIndex(s => new { s.UserId, s.Name })
+                .IsUnique();
+
+            entity.Property(s => s.Type)
+                .HasConversion<string>();
+
+            entity.Property(s => s.Amount)
+                .HasPrecision(18, 2);
+
+            entity.Property(s => s.Description)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            entity.Property(s => s.CreatedAt)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            // Deleting the account removes its shortcuts; deleting the category or tag keeps them, without it
+            entity.HasOne(s => s.Account)
+                .WithMany()
+                .HasForeignKey(s => s.AccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(s => s.Category)
+                .WithMany()
+                .HasForeignKey(s => s.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(s => s.Tag)
+                .WithMany()
+                .HasForeignKey(s => s.TagId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(s => s.User)
+                .WithMany()
+                .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<TagAlias>(entity =>

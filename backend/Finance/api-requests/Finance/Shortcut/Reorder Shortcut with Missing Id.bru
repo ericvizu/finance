@@ -1,0 +1,30 @@
+meta {
+  name: Reorder Shortcut with Missing Id
+  type: http
+  seq: 6
+  tags: [
+    Shortcut
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Shortcut/order
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "ids": ["{{idShortcutCoca}}"]
+  }
+}
+
+docs {
+  Leaving a shortcut out of the list is refused.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

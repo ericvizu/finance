@@ -528,12 +528,14 @@ Atalho = um lançamento pronto que se repete.
 - **Uso:** uma fileira de botões logo abaixo do lançamento rápido. O clique preenche o lançamento rápido com tudo (data de hoje) e o Enter, ou "Salvar", confirma. São dois toques e dá para conferir antes de salvar.
 - **Cadastro:** "Salvar como atalho" no lançamento rápido, a partir do que está preenchido, e a tela Cadastros › Atalhos para editar, excluir e mudar a ordem (↑/↓). Até 12 atalhos.
 - Commits:
-  - [ ] `feat: shortcut entity`
-  - [ ] `feat: shortcut crud` (conta, categoria e marcador precisam ser do usuário; a categoria precisa ser do tipo do atalho)
-  - [ ] `feat: shortcuts page`
-  - [ ] `feat: shortcuts on the quick entry`
-  - [ ] `misc: bruno files updated`
-  - [ ] `misc: roadmap updated`
+  - [x] `feat: shortcut entity`
+  - [x] `feat: shortcut crud` (conta, categoria e marcador precisam ser do usuário; a categoria precisa ser do tipo do atalho)
+  - [x] `feat: shortcuts page`
+  - [x] `feat: shortcuts on the quick entry`
+  - [x] `misc: bruno files updated`
+  - [x] `misc: roadmap updated`
+
+> Feito: `api/Shortcut` (CRUD e `PUT api/Shortcut/order` com a lista inteira na ordem nova), até 12 por usuário, nome único sem diferenciar maiúsculas; conta, categoria e marcador precisam ser do usuário, a categoria do tipo do atalho, e marcador só em despesa. Excluir a conta exclui os atalhos dela; excluir a categoria ou o marcador deixa o atalho sem ele. Tela: Cadastros › Atalhos (lista na ordem dos botões, ↑/↓ para mudar, painel para criar e editar) e, no lançamento rápido, a fileira de botões (aparece mesmo com ele fechado) e "Salvar como atalho" a partir do que está preenchido (pede só o nome; Enter cria sem lançar). O clique num atalho preenche tudo com a data de hoje e põe o foco no Salvar (o Enter confirma) ou, no atalho sem valor, no campo Valor. Testado: 434 testes unitários, Bruno completo na dev API (250 requests, 507 testes, pasta Shortcut nova), `has-pending-model-changes` limpo, build de produção, e no navegador da dev: criar pelo lançamento rápido, usar (clique → Enter lançou −8,75), criar um sem valor pela tela (foco no Valor) e reordenar.
 
 ### `feat/telegram-summary`
 Painel do mês num chat do Telegram, sempre atualizado.

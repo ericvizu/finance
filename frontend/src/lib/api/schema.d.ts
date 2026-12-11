@@ -2365,6 +2365,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Shortcut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShortcutResponse"][];
+                        "application/json": components["schemas"]["ShortcutResponse"][];
+                        "text/json": components["schemas"]["ShortcutResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveShortcutRequest"];
+                    "text/json": components["schemas"]["SaveShortcutRequest"];
+                    "application/*+json": components["schemas"]["SaveShortcutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShortcutResponse"];
+                        "application/json": components["schemas"]["ShortcutResponse"];
+                        "text/json": components["schemas"]["ShortcutResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Shortcut/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShortcutResponse"];
+                        "application/json": components["schemas"]["ShortcutResponse"];
+                        "text/json": components["schemas"]["ShortcutResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveShortcutRequest"];
+                    "text/json": components["schemas"]["SaveShortcutRequest"];
+                    "application/*+json": components["schemas"]["SaveShortcutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShortcutResponse"];
+                        "application/json": components["schemas"]["ShortcutResponse"];
+                        "text/json": components["schemas"]["ShortcutResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Shortcut/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ReorderShortcutsRequest"];
+                    "text/json": components["schemas"]["ReorderShortcutsRequest"];
+                    "application/*+json": components["schemas"]["ReorderShortcutsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ShortcutResponse"][];
+                        "application/json": components["schemas"]["ShortcutResponse"][];
+                        "text/json": components["schemas"]["ShortcutResponse"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Summary/projection": {
         parameters: {
             query?: never;
@@ -4074,6 +4268,9 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        ReorderShortcutsRequest: {
+            ids?: string[] | null;
+        };
         SalaryResponse: {
             /** Format: uuid */
             id?: string;
@@ -4136,6 +4333,19 @@ export interface components {
             /** Format: date */
             targetDate?: string | null;
         };
+        SaveShortcutRequest: {
+            name?: string | null;
+            type?: components["schemas"]["CategoryType"];
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            description?: string | null;
+        };
         SaveTagRequest: {
             name?: string | null;
             aliases?: string[] | null;
@@ -4165,6 +4375,23 @@ export interface components {
             monthlyNeeded?: number | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        ShortcutResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            type?: components["schemas"]["CategoryType"];
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            tagId?: string | null;
+            /** Format: double */
+            amount?: number | null;
+            description?: string | null;
+            /** Format: int32 */
+            position?: number;
         };
         TagResponse: {
             /** Format: uuid */
