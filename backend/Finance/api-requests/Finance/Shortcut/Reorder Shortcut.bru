@@ -1,0 +1,47 @@
+meta {
+  name: Reorder Shortcut
+  type: http
+  seq: 5
+  tags: [
+    Shortcut
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Shortcut/order
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "ids": {{shortcutOrder}}
+  }
+}
+
+docs {
+  Puts Uber first. The list must have every shortcut of the user, so the script below builds it from GET: the two of
+  this folder first (Uber, Coca), then any others the user already had.
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const all = await axios.get(baseUrl + "/api/Shortcut", headers);
+  const uber = bru.getGlobalEnvVar("idShortcutUber");
+  const coca = bru.getGlobalEnvVar("idShortcutCoca");
+  const others = all.data.map(s => s.id).filter(id => id !== uber && id !== coca);
+  bru.setVar("shortcutOrder", JSON.stringify([uber, coca, ...others]));
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns them in the new order", function () {
+    expect(res.body[0].id).to.equal(bru.getGlobalEnvVar("idShortcutUber"));
+    expect(res.body[1].id).to.equal(bru.getGlobalEnvVar("idShortcutCoca"));
+  });
+}

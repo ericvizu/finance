@@ -1,0 +1,40 @@
+meta {
+  name: Update Shortcut
+  type: http
+  seq: 7
+  tags: [
+    Shortcut
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/Shortcut/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{idShortcutCoca}}
+}
+
+body:json {
+  {
+    "name": "Coca lata {{shortcutStamp}}",
+    "type": "Expense",
+    "accountId": "{{idShortcutAccount}}",
+    "amount": 9.5
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("replaces the fields and keeps the position", function () {
+    expect(res.body.name).to.equal("Coca lata " + bru.getGlobalEnvVar("shortcutStamp"));
+    expect(res.body.amount).to.equal(9.5);
+    expect(res.body.categoryId).to.equal(null);
+    expect(res.body.position).to.equal(1);
+  });
+}

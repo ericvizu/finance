@@ -1,0 +1,43 @@
+meta {
+  name: Create Shortcut without Amount
+  type: http
+  seq: 2
+  tags: [
+    Shortcut
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Shortcut
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Uber {{shortcutStamp}}",
+    "type": "Expense",
+    "accountId": "{{idShortcutAccount}}"
+  }
+}
+
+docs {
+  Uber: the amount is typed each time, so the shortcut has none.
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idShortcutUber", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("has no amount and goes after the first", function () {
+    expect(res.body.amount).to.equal(null);
+    expect(res.body.position).to.equal(Number(bru.getGlobalEnvVar("shortcutCocaPosition")) + 1);
+  });
+}
