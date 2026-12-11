@@ -87,6 +87,7 @@ public class TelegramLinkService : ITelegramLinkService
         link.LinkCode = null;
         link.LinkCodeExpiresAt = null;
         link.SummaryDirtyAt = DateTime.UnixEpoch; // send the summary right away
+        link.SummarySentAt = null;
         await _repository.SaveChangesAsync();
         return true;
     }
@@ -110,5 +111,6 @@ public class TelegramLinkService : ITelegramLinkService
         link.LinkedAt = null;
         link.PinnedMessageId = null;
         link.SummaryDirtyAt = null;
+        link.SummarySentAt = null;
     }
 }

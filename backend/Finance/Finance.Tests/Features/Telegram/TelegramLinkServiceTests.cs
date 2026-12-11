@@ -51,7 +51,10 @@ public class TelegramLinkServiceTests
     [Fact]
     public async Task LinkChatAsync_ValidCode_LinksTheChatUsesTheCodeAndAsksForTheSummary()
     {
-        var link = new TelegramLink { UserId = _userId, LinkCode = "ABCDE23456", LinkCodeExpiresAt = Now.AddMinutes(3) };
+        var link = new TelegramLink
+        {
+            UserId = _userId, LinkCode = "ABCDE23456", LinkCodeExpiresAt = Now.AddMinutes(3), SummarySentAt = Now.AddDays(-1)
+        };
         _repository.GetByCodeAsync("ABCDE23456").Returns(link);
 
         var linked = await _service.LinkChatAsync(" abcde23456 ", 777);
@@ -62,6 +65,7 @@ public class TelegramLinkServiceTests
         Assert.Null(link.LinkCode);
         Assert.Null(link.LinkCodeExpiresAt);
         Assert.NotNull(link.SummaryDirtyAt);
+        Assert.Null(link.SummarySentAt); // the old chat's time isn't shown as this one's
     }
 
     [Fact]
