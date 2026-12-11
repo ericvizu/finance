@@ -1,0 +1,31 @@
+meta {
+  name: Create Recurring Transfer with Same Account
+  type: http
+  seq: 2
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Mesma conta",
+    "dayOfMonth": 1,
+    "fromAccountId": "{{idRtFrom}}",
+    "toAccountId": "{{idRtFrom}}",
+    "startMonth": "{{rtMonth}}",
+    "amount": 10
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

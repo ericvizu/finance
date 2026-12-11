@@ -1,0 +1,45 @@
+meta {
+  name: Delete Recurring Transfer Test Data
+  type: http
+  seq: 10
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+delete {
+  url: {{baseUrl}}/api/RecurringTransfer/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{idRecurringTransfer}}
+}
+
+docs {
+  Deletes the recurring transfer and, in the script below, checks that the transfer it generated stays (history), then
+  removes it and the two accounts this folder created.
+}
+
+script:post-response {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+  const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+  const id = bru.getGlobalEnvVar("idRtGeneratedTransfer");
+  const kept = await axios.get(baseUrl + "/api/Transfer/" + id, headers);
+  bru.setVar("rtKeptStatus", kept.status);
+  await axios.delete(baseUrl + "/api/Transfer/" + id, headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idRtFrom"), headers);
+  await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idRtTo"), headers);
+}
+
+tests {
+  test("status is 204", function () {
+    expect(res.status).to.equal(204);
+  });
+
+  test("the generated transfer was kept", function () {
+    expect(bru.getVar("rtKeptStatus")).to.equal(200);
+  });
+}

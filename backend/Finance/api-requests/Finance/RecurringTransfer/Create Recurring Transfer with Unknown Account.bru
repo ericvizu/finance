@@ -1,0 +1,31 @@
+meta {
+  name: Create Recurring Transfer with Unknown Account
+  type: http
+  seq: 5
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "description": "Conta de outro",
+    "dayOfMonth": 1,
+    "fromAccountId": "00000000-0000-0000-0000-000000000001",
+    "toAccountId": "{{idRtTo}}",
+    "startMonth": "{{rtMonth}}",
+    "amount": 10
+  }
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

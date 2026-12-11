@@ -1,0 +1,39 @@
+meta {
+  name: Generate Recurring Transfers
+  type: http
+  seq: 8
+  tags: [
+    RecurringTransfer
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/RecurringTransfer/generate
+  body: none
+  auth: inherit
+}
+
+docs {
+  Generates the months missing up to the current one (after the recurring incomes). This month's transfer goes on
+  day 31, or the month's last day.
+}
+
+script:post-response {
+  const item = (res.body.items || []).find((i) => i.recurringTransferId === bru.getGlobalEnvVar("idRecurringTransfer"));
+  if (item) {
+    bru.setGlobalEnvVar("idRtGeneratedTransfer", item.transferId);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("this month's transfer, with the updated amount", function () {
+    const items = res.body.items.filter((i) => i.recurringTransferId === bru.getGlobalEnvVar("idRecurringTransfer"));
+    expect(items).to.have.length(1);
+    expect(items[0].amount).to.equal(200);
+    expect(items[0].month).to.equal(Number(bru.getGlobalEnvVar("rtMonth").slice(5, 7)));
+  });
+}
