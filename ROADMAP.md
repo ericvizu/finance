@@ -569,11 +569,13 @@ Lançar pelo chat do bot, como no lançamento rápido do app.
 - **Data da mensagem:** com o PC desligado, as mensagens esperam no Telegram (até 24 horas) e são lidas quando ele liga; o lançamento leva a data em que a mensagem foi enviada, não a da leitura.
 - **Atalhos:** `/atalhos` mostra os atalhos como botões; o toque mostra o lançamento e pede Salvar, como no texto. Atalho sem valor pede o valor na próxima mensagem.
 - Commits:
-  - [ ] `feat: quick entry parser on the server`
-  - [ ] `feat: telegram quick entry`
-  - [ ] `feat: shortcuts in telegram`
-  - [ ] `misc: bruno files updated`
-  - [ ] `misc: roadmap updated`
+  - [x] `feat: quick entry parser on the server`
+  - [x] `feat: telegram quick entry`
+  - [x] `feat: shortcuts in telegram`
+  - [x] `misc: bruno files updated`
+  - [x] `misc: roadmap updated`
+
+> Feito (11/12/2026). O lançamento rápido foi reescrito no servidor (`Features/QuickEntry/QuickEntryParser.cs`), com as mesmas regras de `quickParser.ts`: nome ou apelido inteiro e em sequência (o mais longo ganha, então "picpay saldo" não vira "picpay"), marcador com a categoria padrão dele, categoria de receita descarta o marcador, primeiro valor e primeira data ("hoje", "ontem", "anteontem", dd/mm, dd/mm/aaaa), palavras de enfeite ("reais", "conto"), compra mista com "=" e "+" (item sem categoria herda a de antes do "=", sem total soma os itens). Os testes ficaram só do lado do servidor (32 casos do parser), porque o front não tem testes unitários; um comentário nos dois arquivos pede que uma mudança num vá para o outro. `QuickEntryService` monta a prévia com os nomes ("Comida › Bebidas"), diz o que falta (valor, conta, itens da compra mista: 2 a 20, cada um com valor e categoria, somando o total) e salva pelos serviços de despesa e receita de sempre, com as mesmas validações. `POST api/QuickEntry/parse` só interpreta (para o Bruno). No bot: texto que não é comando vira a prévia com **Salvar** e **Cancelar**; a data é o dia em que a mensagem foi enviada, em Brasília. As prévias esperando o toque ficam na memória por até um dia: um segundo toque, ou um toque depois de reiniciar o app, responde "expirou" e não lança de novo. `/atalhos` mostra os atalhos em botões (dois por linha, com o valor ou "R$ ?"); o toque lança para hoje e, no atalho sem valor, o bot pergunta "Quanto foi?" e a próxima mensagem, se for um valor, completa o atalho (outro texto vira um lançamento normal). A tela Telegram explica como lançar. Testado: 520 testes unitários, Bruno completo na dev API (262 requests, 531 testes, pasta QuickEntry nova) e, com o bot real da dev no celular: `8,75 cocat picpay` salvo com categoria e marcador, compra mista com "ontem" salva em 10/12 com 2 itens, `/atalhos` → Uber sem valor → `23,50` salvo, e `coca` respondendo que faltam o valor e a conta (conferido no banco da dev).
 
 ---
 

@@ -3,6 +3,8 @@ import { normalizeSearch } from "../../lib/text";
 import type { EntryType } from "./transactionsApi";
 
 // O que o lançamento rápido entende de um texto como "pdq 7 picpay" ou "uber 22,10 nubank ontem"
+// As mesmas regras estão no servidor, para o bot do Telegram (backend: Features/QuickEntry/QuickEntryParser.cs,
+// com os testes): uma mudança aqui vai para lá também
 
 export interface ParserCategory {
   id: string;
