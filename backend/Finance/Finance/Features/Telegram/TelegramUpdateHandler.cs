@@ -1,5 +1,6 @@
 using Finance.Entities;
 using Finance.Features.QuickEntry;
+using Finance.Features.Shortcuts;
 using Finance.Shared;
 
 namespace Finance.Features.Telegram;
@@ -20,6 +21,8 @@ public class TelegramUpdateHandler
     private readonly TelegramSummaryRefresher _refresher;
     private readonly IQuickEntryService _quickEntry;
     private readonly TelegramPendingEntries _pending;
+    private readonly IShortcutService _shortcuts;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<TelegramUpdateHandler> _logger;
 
     public TelegramUpdateHandler(
@@ -30,6 +33,8 @@ public class TelegramUpdateHandler
         TelegramSummaryRefresher refresher,
         IQuickEntryService quickEntry,
         TelegramPendingEntries pending,
+        IShortcutService shortcuts,
+        TimeProvider timeProvider,
         ILogger<TelegramUpdateHandler> logger)
     {
         _bot = bot;
@@ -39,6 +44,8 @@ public class TelegramUpdateHandler
         _refresher = refresher;
         _quickEntry = quickEntry;
         _pending = pending;
+        _shortcuts = shortcuts;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -48,6 +55,7 @@ public class TelegramUpdateHandler
         ("resumo", "Resumo do mês agora (e atualiza o fixado)"),
         ("mes", "Despesas do mês por categoria"),
         ("marcadores", "Gasto do mês por marcador"),
+        ("atalhos", "Seus atalhos como botões"),
         ("ajuda", "O que o bot faz")
     ];
 
@@ -103,7 +111,33 @@ public class TelegramUpdateHandler
                 var tags = await _builder.BuildMonthTagsAsync(link.UserId);
                 await _bot.SendMessageAsync(chatId, TelegramSummaryFormatter.MonthTags(tags), ct: ct);
                 break;
+            case "/atalhos":
+                _pending.TakeAwaiting(chatId);
+                var shortcuts = await _shortcuts.GetAllByUserIdAsync(link.UserId);
+                if (shortcuts.Count == 0)
+                {
+                    await _bot.SendMessageAsync(chatId, TelegramEntryFormatter.NoShortcuts, ct: ct);
+                    break;
+                }
+                await _bot.SendMessageAsync(
+                    chatId,
+                    TelegramEntryFormatter.ShortcutsTitle,
+                    TelegramEntryFormatter.ShortcutButtons(shortcuts.Select(s => (s.Id, s.Name, s.Amount))),
+                    ct);
+                break;
             case "" when argument.Length > 0:
+                // The amount of a shortcut tapped just before; anything else is a normal quick entry
+                if (_pending.TakeAwaiting(chatId) is { } awaiting && awaiting.UserId == link.UserId
+                    && QuickEntryParser.ParseAmount(argument.Replace(" ", "")) is { } amount and > 0)
+                {
+                    var fromShortcut = await _quickEntry.FromShortcutAsync(
+                        link.UserId, awaiting.ShortcutId, MessageDay(message), amount);
+                    if (fromShortcut != null)
+                    {
+                        await SendPreviewAsync(link, fromShortcut, chatId, ct);
+                        break;
+                    }
+                }
                 await PreviewEntryAsync(link, argument, MessageDay(message), chatId, ct);
                 break;
             default:
@@ -119,7 +153,11 @@ public class TelegramUpdateHandler
 
     private async Task PreviewEntryAsync(TelegramLink link, string text, DateOnly day, long chatId, CancellationToken ct)
     {
-        var preview = await _quickEntry.PreviewAsync(link.UserId, text, day);
+        await SendPreviewAsync(link, await _quickEntry.PreviewAsync(link.UserId, text, day), chatId, ct);
+    }
+
+    private async Task SendPreviewAsync(TelegramLink link, QuickEntryPreview preview, long chatId, CancellationToken ct)
+    {
         if (!preview.Ready)
         {
             await _bot.SendMessageAsync(chatId, TelegramEntryFormatter.Missing(preview), ct: ct);
@@ -148,6 +186,28 @@ public class TelegramUpdateHandler
         }
 
         var parts = data.Split(':');
+        if (parts is ["sc", var shortcutText] && Guid.TryParse(shortcutText, out var shortcutId))
+        {
+            await _bot.AnswerCallbackAsync(callback.Id, ct: ct);
+            // Tapped now: the entry is for today (in Brasília)
+            var fromShortcut = await _quickEntry.FromShortcutAsync(link.UserId, shortcutId, BrasiliaClock.Today(_timeProvider));
+            if (fromShortcut == null)
+            {
+                await _bot.SendMessageAsync(chatId, "Esse atalho não existe mais. Mande /atalhos de novo.", ct: ct);
+            }
+            else if (fromShortcut.Amount == null)
+            {
+                _pending.AwaitAmount(chatId, link.UserId, shortcutId);
+                var name = (await _shortcuts.GetByIdAsync(shortcutId, link.UserId))?.Name ?? fromShortcut.Description;
+                await _bot.SendMessageAsync(chatId, TelegramEntryFormatter.AskAmount(name), ct: ct);
+            }
+            else
+            {
+                await SendPreviewAsync(link, fromShortcut, chatId, ct);
+            }
+            return;
+        }
+
         if (parts is ["qe", var action and ("save" or "cancel"), var id])
         {
             var pending = _pending.Take(id, chatId);
@@ -197,6 +257,7 @@ public class TelegramUpdateHandler
         "Para lançar, escreva como no lançamento rápido do app, por exemplo <code>8,75 coca picpay</code>, " +
         "<code>uber 22,10 nubank ontem</code> ou <code>15 comida picpay = 10 monster + 5 pdq</code>. " +
         "O bot mostra o que entendeu e só salva quando você toca em Salvar.\n\n" +
+        "/atalhos seus atalhos como botões\n" +
         "/resumo resumo do mês agora\n" +
         "/mes despesas do mês por categoria\n" +
         "/marcadores gasto do mês por marcador";

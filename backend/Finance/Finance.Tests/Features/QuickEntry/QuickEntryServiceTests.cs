@@ -5,6 +5,7 @@ using Finance.Features.Categories;
 using Finance.Features.Expenses;
 using Finance.Features.Incomes;
 using Finance.Features.QuickEntry;
+using Finance.Features.Shortcuts;
 using Finance.Features.Tags;
 using NSubstitute;
 
@@ -19,6 +20,7 @@ public class QuickEntryServiceTests
     private readonly IAccountRepository _accounts = Substitute.For<IAccountRepository>();
     private readonly IExpenseService _expenseService = Substitute.For<IExpenseService>();
     private readonly IIncomeService _incomeService = Substitute.For<IIncomeService>();
+    private readonly IShortcutRepository _shortcuts = Substitute.For<IShortcutRepository>();
     private readonly QuickEntryService _service;
 
     private readonly Category _comida;
@@ -49,7 +51,7 @@ public class QuickEntryServiceTests
         _incomeService.CreateAsync(Arg.Any<CreateIncomeRequest>(), _userId)
             .Returns(new IncomeResponse(Guid.NewGuid(), _picpay.Id, null, 1, "", Today, DateTime.UtcNow));
 
-        _service = new QuickEntryService(_categories, _tags, _accounts, _expenseService, _incomeService);
+        _service = new QuickEntryService(_categories, _tags, _accounts, _expenseService, _incomeService, _shortcuts);
     }
 
     [Fact]
@@ -152,5 +154,74 @@ public class QuickEntryServiceTests
         var preview = await _service.PreviewAsync(_userId, "coca", Today);
 
         await Assert.ThrowsAsync<ArgumentException>(() => _service.SaveAsync(_userId, preview));
+    }
+}
+
+public class QuickEntryShortcutTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 11);
+    private readonly Guid _userId = Guid.NewGuid();
+    private readonly IShortcutRepository _shortcuts = Substitute.For<IShortcutRepository>();
+    private readonly QuickEntryService _service;
+    private readonly Category _bebidas = new() { Id = Guid.NewGuid(), Name = "Bebidas", Type = CategoryType.Expense };
+    private readonly Tag _coca;
+    private readonly Account _picpay = new() { Id = Guid.NewGuid(), Name = "Picpay" };
+
+    public QuickEntryShortcutTests()
+    {
+        _coca = new Tag { Id = Guid.NewGuid(), Name = "Coca", DefaultCategoryId = _bebidas.Id };
+        var categories = Substitute.For<ICategoryRepository>();
+        var tags = Substitute.For<ITagRepository>();
+        var accounts = Substitute.For<IAccountRepository>();
+        categories.GetAllByUserIdAsync(_userId).Returns([_bebidas]);
+        tags.GetAllByUserIdAsync(_userId).Returns([_coca]);
+        accounts.GetAllByUserIdAsync(_userId).Returns([_picpay]);
+        _service = new QuickEntryService(
+            categories, tags, accounts, Substitute.For<IExpenseService>(), Substitute.For<IIncomeService>(), _shortcuts);
+    }
+
+    private Shortcut Shortcut(decimal? amount, string description = "") => new()
+    {
+        Id = Guid.NewGuid(), UserId = _userId, Name = "Coca Picpay", Type = CategoryType.Expense, AccountId = _picpay.Id,
+        CategoryId = _bebidas.Id, TagId = _coca.Id, Amount = amount, Description = description
+    };
+
+    [Fact]
+    public async Task FromShortcutAsync_WithAmount_IsReadyOnTheDay()
+    {
+        var shortcut = Shortcut(8.75m);
+        _shortcuts.GetByIdAsync(shortcut.Id, _userId).Returns(shortcut);
+
+        var preview = await _service.FromShortcutAsync(_userId, shortcut.Id, Today);
+
+        Assert.NotNull(preview);
+        Assert.True(preview.Ready);
+        Assert.Equal(8.75m, preview.Amount);
+        Assert.Equal(Today, preview.Date);
+        Assert.Equal("Picpay", preview.AccountName);
+        Assert.Equal("Bebidas", preview.CategoryName);
+        Assert.Equal("Coca", preview.TagName);
+        Assert.Equal("Coca", preview.Description); // no description: the tag's name
+    }
+
+    [Fact]
+    public async Task FromShortcutAsync_WithoutAmount_NeedsOneAndTakesTheGivenAmount()
+    {
+        var shortcut = Shortcut(null, "Uber");
+        _shortcuts.GetByIdAsync(shortcut.Id, _userId).Returns(shortcut);
+
+        var withoutAmount = await _service.FromShortcutAsync(_userId, shortcut.Id, Today);
+        var withAmount = await _service.FromShortcutAsync(_userId, shortcut.Id, Today, 23.5m);
+
+        Assert.Equal(["o valor"], withoutAmount!.Missing);
+        Assert.True(withAmount!.Ready);
+        Assert.Equal(23.5m, withAmount.Amount);
+        Assert.Equal("Uber", withAmount.Description);
+    }
+
+    [Fact]
+    public async Task FromShortcutAsync_OfAnotherUser_IsNull()
+    {
+        Assert.Null(await _service.FromShortcutAsync(_userId, Guid.NewGuid(), Today));
     }
 }

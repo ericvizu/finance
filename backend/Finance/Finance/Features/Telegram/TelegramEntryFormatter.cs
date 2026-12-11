@@ -58,6 +58,22 @@ public static class TelegramEntryFormatter
 
     public const string Expired = "Esse lançamento expirou (o app reiniciou ou passou um dia). Mande o texto de novo.";
 
+    public const string NoShortcuts = "Você ainda não tem atalhos. Crie no app, em <b>Cadastros › Atalhos</b>.";
+
+    public const string ShortcutsTitle = "Seus atalhos (toque para lançar hoje):";
+
+    public static string AskAmount(string shortcutName) =>
+        $"Quanto foi <b>{Escape(shortcutName)}</b>? Mande só o valor (ex.: 23,50).";
+
+    // Two per row, in the shortcuts' order: "Coca Picpay · R$ 8,75" ("R$ ?" when the amount is typed each time)
+    public static InlineKeyboardMarkup ShortcutButtons(IEnumerable<(Guid Id, string Name, decimal? Amount)> shortcuts) => new(
+        shortcuts
+            .Select(s => new InlineKeyboardButton(
+                $"{s.Name} · {(s.Amount is { } amount ? Money(amount) : "R$ ?")}", $"sc:{s.Id:N}"))
+            .Chunk(2)
+            .Select(row => (IReadOnlyList<InlineKeyboardButton>)row)
+            .ToList());
+
     public static InlineKeyboardMarkup Buttons(string pendingId) => new(
     [
         [new InlineKeyboardButton("Salvar", $"qe:save:{pendingId}"), new InlineKeyboardButton("Cancelar", $"qe:cancel:{pendingId}")]

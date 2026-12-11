@@ -4,6 +4,7 @@ using Finance.Features.Accounts;
 using Finance.Features.Invoices;
 using Finance.Features.QuickEntry;
 using Finance.Features.RecurringExpenses;
+using Finance.Features.Shortcuts;
 using Finance.Features.RecurringIncomes;
 using Finance.Features.Summary;
 using Finance.Features.Tags;
@@ -23,6 +24,7 @@ public class TelegramQuickEntryTests
     private readonly ITelegramLinkRepository _links = Substitute.For<ITelegramLinkRepository>();
     private readonly IQuickEntryService _quickEntry = Substitute.For<IQuickEntryService>();
     private readonly TelegramPendingEntries _pending = new(new FixedTimeProvider(Now));
+    private readonly IShortcutService _shortcuts = Substitute.For<IShortcutService>();
     private readonly TelegramUpdateHandler _handler;
 
     private static QuickEntryPreview Ready(DateOnly date) => new(
@@ -41,8 +43,8 @@ public class TelegramQuickEntryTests
         var refresher = new TelegramSummaryRefresher(
             _bot, builder, _links, clock, NullLogger<TelegramSummaryRefresher>.Instance);
         _handler = new TelegramUpdateHandler(
-            _bot, Substitute.For<ITelegramLinkService>(), _links, builder, refresher, _quickEntry, _pending,
-            NullLogger<TelegramUpdateHandler>.Instance);
+            _bot, Substitute.For<ITelegramLinkService>(), _links, builder, refresher, _quickEntry, _pending, _shortcuts,
+            clock, NullLogger<TelegramUpdateHandler>.Instance);
     }
 
     private static TelegramUpdate Text(string text, DateTime sentUtc) => new(1, new TelegramMessage(
@@ -135,6 +137,87 @@ public class TelegramQuickEntryTests
         await _handler.HandleAsync(Tap("qe:save:unknownid"));
 
         await _bot.Received(1).EditMessageAsync(ChatId, 900, TelegramEntryFormatter.Expired, null, Arg.Any<CancellationToken>());
+    }
+
+    private static ShortcutResponse ShortcutOf(decimal? amount) =>
+        new(Guid.NewGuid(), amount == null ? "Uber Picpay" : "Coca Picpay", CategoryType.Expense, Guid.NewGuid(), null, null,
+            amount, "", 0);
+
+    [Fact]
+    public async Task Atalhos_ListsTheShortcutsAsButtons()
+    {
+        var coca = ShortcutOf(8.75m);
+        var uber = ShortcutOf(null);
+        _shortcuts.GetAllByUserIdAsync(_userId).Returns([coca, uber]);
+
+        await _handler.HandleAsync(Text("/atalhos", Now));
+
+        await _bot.Received(1).SendMessageAsync(
+            ChatId, TelegramEntryFormatter.ShortcutsTitle,
+            Arg.Is<InlineKeyboardMarkup>(b =>
+                b.InlineKeyboard.Count == 1 && b.InlineKeyboard[0].Count == 2
+                && b.InlineKeyboard[0][0].Text == "Coca Picpay · R$ 8,75" && b.InlineKeyboard[0][0].CallbackData == $"sc:{coca.Id:N}"
+                && b.InlineKeyboard[0][1].Text == "Uber Picpay · R$ ?"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Atalhos_None_PointsToTheApp()
+    {
+        _shortcuts.GetAllByUserIdAsync(_userId).Returns([]);
+
+        await _handler.HandleAsync(Text("/atalhos", Now));
+
+        await _bot.Received(1).SendMessageAsync(ChatId, TelegramEntryFormatter.NoShortcuts, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ShortcutTap_WithAmount_ShowsThePreviewForToday()
+    {
+        var coca = ShortcutOf(8.75m);
+        _quickEntry.FromShortcutAsync(_userId, coca.Id, new DateOnly(2026, 12, 11), null).Returns(Ready(new DateOnly(2026, 12, 11)));
+
+        await _handler.HandleAsync(Tap($"sc:{coca.Id:N}"));
+
+        await _bot.Received(1).SendMessageAsync(
+            ChatId, Arg.Is<string>(t => t.Contains("R$ 8,75")), Arg.Is<InlineKeyboardMarkup>(b => b.InlineKeyboard[0][0].Text == "Salvar"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ShortcutTap_WithoutAmount_AsksAndTheNextMessageCompletesIt()
+    {
+        var uber = ShortcutOf(null);
+        var day = new DateOnly(2026, 12, 11);
+        _quickEntry.FromShortcutAsync(_userId, uber.Id, day, null)
+            .Returns(Ready(day) with { Amount = null, Missing = ["o valor"] });
+        _quickEntry.FromShortcutAsync(_userId, uber.Id, day, 23.5m).Returns(Ready(day) with { Amount = 23.5m });
+        _shortcuts.GetByIdAsync(uber.Id, _userId).Returns(uber);
+
+        await _handler.HandleAsync(Tap($"sc:{uber.Id:N}"));
+        await _handler.HandleAsync(Text("23,50", Now));
+
+        await _bot.Received(1).SendMessageAsync(
+            ChatId, TelegramEntryFormatter.AskAmount("Uber Picpay"), null, Arg.Any<CancellationToken>());
+        await _bot.Received(1).SendMessageAsync(
+            ChatId, Arg.Is<string>(t => t.Contains("R$ 23,50")), Arg.Any<InlineKeyboardMarkup>(), Arg.Any<CancellationToken>());
+        await _quickEntry.DidNotReceiveWithAnyArgs().PreviewAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task ShortcutTap_WithoutAmount_OtherTextIsANormalEntry()
+    {
+        var uber = ShortcutOf(null);
+        var day = new DateOnly(2026, 12, 11);
+        _quickEntry.FromShortcutAsync(_userId, uber.Id, day, null)
+            .Returns(Ready(day) with { Amount = null, Missing = ["o valor"] });
+        _quickEntry.PreviewAsync(_userId, "8,75 coca picpay", day).Returns(Ready(day));
+
+        await _handler.HandleAsync(Tap($"sc:{uber.Id:N}"));
+        await _handler.HandleAsync(Text("8,75 coca picpay", Now));
+
+        await _quickEntry.Received(1).PreviewAsync(_userId, "8,75 coca picpay", day);
+        await _quickEntry.DidNotReceive().FromShortcutAsync(_userId, uber.Id, day, Arg.Is<decimal?>(a => a != null));
     }
 
     [Fact]

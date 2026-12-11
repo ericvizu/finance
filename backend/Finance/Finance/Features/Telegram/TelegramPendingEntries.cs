@@ -11,6 +11,7 @@ public class TelegramPendingEntries
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
 
     private readonly ConcurrentDictionary<string, Pending> _entries = new();
+    private readonly ConcurrentDictionary<long, Awaiting> _awaiting = new();
     private readonly TimeProvider _timeProvider;
 
     public TelegramPendingEntries(TimeProvider timeProvider)
@@ -19,6 +20,22 @@ public class TelegramPendingEntries
     }
 
     public record Pending(Guid UserId, long ChatId, QuickEntryPreview Preview, DateTime CreatedAt);
+
+    // A shortcut without amount that was tapped: the chat's next message, if it's an amount, completes it
+    public record Awaiting(Guid UserId, Guid ShortcutId, DateTime CreatedAt);
+
+    public void AwaitAmount(long chatId, Guid userId, Guid shortcutId) =>
+        _awaiting[chatId] = new Awaiting(userId, shortcutId, _timeProvider.GetUtcNow().UtcDateTime);
+
+    // The shortcut waiting for an amount in this chat, once (any next message ends the wait)
+    public Awaiting? TakeAwaiting(long chatId)
+    {
+        if (!_awaiting.TryRemove(chatId, out var awaiting))
+        {
+            return null;
+        }
+        return _timeProvider.GetUtcNow().UtcDateTime - awaiting.CreatedAt > Lifetime ? null : awaiting;
+    }
 
     // The id that goes in the buttons' data (Telegram allows 64 bytes there)
     public string Add(Guid userId, long chatId, QuickEntryPreview preview)

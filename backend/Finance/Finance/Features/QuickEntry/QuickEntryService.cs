@@ -3,7 +3,9 @@ using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.Categories;
 using Finance.Features.Expenses;
+using Finance.Entities;
 using Finance.Features.Incomes;
+using Finance.Features.Shortcuts;
 using Finance.Features.Tags;
 
 namespace Finance.Features.QuickEntry;
@@ -20,26 +22,74 @@ public class QuickEntryService : IQuickEntryService
     private readonly IAccountRepository _accountRepository;
     private readonly IExpenseService _expenseService;
     private readonly IIncomeService _incomeService;
+    private readonly IShortcutRepository _shortcutRepository;
 
     public QuickEntryService(
         ICategoryRepository categoryRepository,
         ITagRepository tagRepository,
         IAccountRepository accountRepository,
         IExpenseService expenseService,
-        IIncomeService incomeService)
+        IIncomeService incomeService,
+        IShortcutRepository shortcutRepository)
     {
         _categoryRepository = categoryRepository;
         _tagRepository = tagRepository;
         _accountRepository = accountRepository;
         _expenseService = expenseService;
         _incomeService = incomeService;
+        _shortcutRepository = shortcutRepository;
+    }
+
+    // The user's categories, tags and accounts, with the names the bot shows ("Comida › Bebidas" for a subcategory)
+    private sealed record Lookup(List<Category> Categories, IReadOnlyList<Tag> Tags, List<Account> Accounts)
+    {
+        public string? CategoryName(Guid? id)
+        {
+            var category = Categories.FirstOrDefault(c => c.Id == id);
+            if (category == null)
+            {
+                return null;
+            }
+            var parent = Categories.FirstOrDefault(c => c.Id == category.ParentId);
+            return parent == null ? category.Name : $"{parent.Name} › {category.Name}";
+        }
+
+        public string? TagName(Guid? id) => Tags.FirstOrDefault(t => t.Id == id)?.Name;
+
+        public string? AccountName(Guid? id) => Accounts.FirstOrDefault(a => a.Id == id)?.Name;
+    }
+
+    private async Task<Lookup> LoadAsync(Guid userId) => new(
+        (await _categoryRepository.GetAllByUserIdAsync(userId)).ToList(),
+        await _tagRepository.GetAllByUserIdAsync(userId),
+        (await _accountRepository.GetAllByUserIdAsync(userId)).ToList());
+
+    public async Task<QuickEntryPreview?> FromShortcutAsync(Guid userId, Guid shortcutId, DateOnly day, decimal? amount = null)
+    {
+        var shortcut = await _shortcutRepository.GetByIdAsync(shortcutId, userId);
+        if (shortcut == null)
+        {
+            return null;
+        }
+
+        var lookup = await LoadAsync(userId);
+        var type = shortcut.Type;
+        var tagId = type == CategoryType.Expense ? shortcut.TagId : null;
+        var total = amount ?? shortcut.Amount;
+        // Like the app: the shortcut's description, else the tag's or the category's name, else the shortcut's
+        var description = new[] { shortcut.Description, lookup.TagName(tagId), lookup.CategoryName(shortcut.CategoryId), shortcut.Name }
+            .First(d => !string.IsNullOrWhiteSpace(d))!;
+
+        return new QuickEntryPreview(
+            type, total, shortcut.AccountId, lookup.AccountName(shortcut.AccountId),
+            shortcut.CategoryId, lookup.CategoryName(shortcut.CategoryId), tagId, lookup.TagName(tagId),
+            day, description, null, Missing(total, shortcut.AccountId, null));
     }
 
     public async Task<QuickEntryPreview> PreviewAsync(Guid userId, string text, DateOnly today)
     {
-        var categories = (await _categoryRepository.GetAllByUserIdAsync(userId)).ToList();
-        var tags = await _tagRepository.GetAllByUserIdAsync(userId);
-        var accounts = (await _accountRepository.GetAllByUserIdAsync(userId)).ToList();
+        var lookup = await LoadAsync(userId);
+        var (categories, tags, accounts) = (lookup.Categories, lookup.Tags, lookup.Accounts);
 
         var parsed = QuickEntryParser.Parse(
             text,
@@ -48,13 +98,8 @@ public class QuickEntryService : IQuickEntryService
             today,
             tags.Select(t => new QuickTag(t.Id, t.Name, t.Aliases.Select(a => a.Alias).ToList(), t.DefaultCategoryId)).ToList());
 
-        // "Comida › Bebidas" for a subcategory
-        var byId = categories.ToDictionary(c => c.Id);
-        string? CategoryName(Guid? id) =>
-            id is { } value && byId.TryGetValue(value, out var c)
-                ? c.ParentId is { } parent && byId.TryGetValue(parent, out var p) ? $"{p.Name} › {c.Name}" : c.Name
-                : null;
-        string? TagName(Guid? id) => tags.FirstOrDefault(t => t.Id == id)?.Name;
+        var CategoryName = lookup.CategoryName;
+        var TagName = lookup.TagName;
 
         var items = parsed.Items?
             .Select(i => new QuickEntryItemPreview(
