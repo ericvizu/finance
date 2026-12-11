@@ -517,6 +517,60 @@ Marcadores: o que é a compra (Coca, Monster), além da categoria (para onde vai
 
 > Feito: marcadores (`api/Tag`): nome, apelidos e categoria padrão opcional; nome e apelidos não podem repetir os de outro marcador nem os de uma categoria (e vice-versa), para o lançamento rápido saber o que foi digitado. `api/Tag/totals?from&to` soma o gasto de cada marcador no período (despesas com ele + itens com ele). `POST api/Tag/from-category/{id}` transforma uma subcategoria de despesa em marcador: os lançamentos dela vão para a categoria de destino com o marcador, os apelidos passam para ele, despesas fixas e parcelados vão para o destino, e a subcategoria é excluída (tudo numa transação). Despesas e itens ganharam `tagId` (uma despesa com itens não tem marcador próprio, cada item tem o seu); a lista de lançamentos traz `tagId`/`tagName` e filtra por `tagIds` (vários juntos), e numa compra mista a soma conta só os itens com esses marcadores, combinando com a busca. Excluir um marcador deixa os lançamentos, sem ele. Tela: Cadastros › Marcadores (gasto do mês em cada um), "Virar marcador…" no painel de uma subcategoria de despesa, campo Marcador no painel do lançamento, em cada item e no lançamento rápido (escolher um sem categoria põe a padrão dele), selo do marcador na lista e filtro "Marcadores" com chips (URL `tags=a,b`). Lançamento rápido: `5 coca` → marcador Coca na categoria padrão dele, descrição "Coca"; `5 coca delivery` → Delivery; nos itens vale a categoria escrita no item, senão a padrão do marcador, senão a de antes do "=". Correções no caminho: a busca não escapava `%` e `_` (o Npgsql usa `ESCAPE ''` por padrão; agora o escape vai explícito), e a lista de marcadores não atualizava quando os totais chegavam. Testado: 425 testes unitários, Bruno completo na dev API (242 requests, 494 testes, pasta Tag nova), `has-pending-model-changes` limpo, build de produção, e no navegador da dev: conversão de uma subcategoria pela tela, os três jeitos do lançamento rápido, filtro por marcador (soma só o item da compra mista) e editar e salvar sem perder o marcador.
 
+## Versão 1.2 — atalhos e Telegram
+
+Pedidos em 11/12/2026: lançar com um clique o que se repete (Coca no Picpay a 8,75) e ver pelo celular como está o mês sem o PC ligado. Para ver pelo celular foi escolhido o **resumo no Telegram** (no lugar de uma página na nuvem ou de uma planilha no OneDrive), porque o mesmo bot pode ganhar outras funções depois. Aprovado em 11/12/2026, com o lançamento rápido pelo bot junto (as duas funções do Telegram já na 1.2). Ordem: os atalhos, depois o resumo no Telegram até onde não precisa do bot, e aí o usuário cria os bots; o lançamento pelo bot vem depois disso. A tag `v1.1.0` sai quando o usuário aprovar a 1.1.
+
+### `feat/shortcuts`
+Atalho = um lançamento pronto que se repete.
+- **O que guarda:** nome (ex.: "Coca Picpay"), tipo, conta, categoria, marcador, valor e descrição. Sem data: vale a de hoje. Sem itens (compra mista fica de fora nesta versão).
+- **Valor em branco vale:** o atalho preenche o resto e o cursor vai para o valor (ex.: "Uber Nubank", cada corrida com um preço).
+- **Uso:** uma fileira de botões logo abaixo do lançamento rápido. O clique preenche o lançamento rápido com tudo (data de hoje) e o Enter, ou "Salvar", confirma. São dois toques e dá para conferir antes de salvar.
+- **Cadastro:** "Salvar como atalho" no lançamento rápido, a partir do que está preenchido, e a tela Cadastros › Atalhos para editar, excluir e mudar a ordem (↑/↓). Até 12 atalhos.
+- Commits:
+  - [ ] `feat: shortcut entity`
+  - [ ] `feat: shortcut crud` (conta, categoria e marcador precisam ser do usuário; a categoria precisa ser do tipo do atalho)
+  - [ ] `feat: shortcuts page`
+  - [ ] `feat: shortcuts on the quick entry`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated`
+
+### `feat/telegram-summary`
+Painel do mês num chat do Telegram, sempre atualizado.
+- **Bot:** criado pelo usuário no @BotFather. São **dois bots**, um do app real e um da dev, porque dois apps não podem ler o mesmo bot ao mesmo tempo. O usuário cola cada token no `.env` do Docker e nos user-secrets da dev; sem token, o app funciona normalmente e só não fala com o Telegram.
+- **Sem endereço público:** o app pergunta ao Telegram de tempos em tempos se há mensagens novas (long polling). Por isso só responde com o PC ligado, que é justamente quando os dados mudam. O que já chegou fica no celular.
+- **Vincular:** na tela Configurações › Telegram, o app mostra um link `t.me/<bot>?start=<código>` (código de uso único, vale 10 minutos). No celular, abrir e tocar em Iniciar liga o chat ao usuário. Outro chat que escrever para o bot recebe "não autorizado" e nenhum dado.
+- **Painel fixado:** uma mensagem fixada no chat que o bot **edita** cerca de 5 minutos depois do último lançamento (para juntar vários). É sempre o retrato atual, sem encher o chat:
+  - restante do mês (o mesmo da Início), com receitas e despesas até agora;
+  - despesas fixas que ainda vêm no mês;
+  - fatura aberta de cada cartão (valor e vencimento);
+  - saldo de cada conta;
+  - "atualizado em dd/mm hh:mm", para saber de quando é.
+- **Comandos** (com o PC ligado): `/resumo` manda o painel numa mensagem nova, `/mes` mostra o gasto do mês por categoria, `/marcadores` mostra o gasto do mês por marcador. É a base para outras funções do bot depois (ex.: lançar um atalho por um botão no chat).
+- **Privacidade:** o Telegram recebe só os valores do resumo, não o banco; o token fica fora do git.
+- Commits:
+  - [ ] `feat: telegram link entity` (chat ligado ao usuário, mensagem fixada, código de vínculo)
+  - [ ] `feat: telegram bot client` (envio, edição e fixação de mensagens e leitura das novas; desligado sem token)
+  - [ ] `feat: telegram link flow` (gerar o código, `/start <código>`, desvincular)
+  - [ ] `feat: summary message` (o texto do painel, com testes unitários)
+  - [ ] `feat: pinned summary refresh` (aviso a cada lançamento salvo → edita o painel depois de 5 minutos; comandos)
+  - [ ] `feat: telegram settings page`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated` (com o passo a passo do bot no README)
+
+### `feat/telegram-quick-entry`
+Lançar pelo chat do bot, como no lançamento rápido do app.
+- **Texto:** mandar `8,75 coca picpay` (ou `15 comida picpay = 10 monster + 5 pdq`) responde com o que foi entendido (valor, conta, categoria, marcador, data, descrição) e os botões **Salvar** e **Cancelar**. Só salva no toque em Salvar. Faltando valor ou conta, a resposta diz o que falta.
+- **Mesmas regras do app:** o lançamento rápido é reescrito no servidor (hoje ele existe só na tela), com os mesmos casos testados dos dois lados: apelidos, marcadores e a categoria padrão deles, compra mista com "=" e "+", "ontem" e datas.
+- **Data da mensagem:** com o PC desligado, as mensagens esperam no Telegram (até 24 horas) e são lidas quando ele liga; o lançamento leva a data em que a mensagem foi enviada, não a da leitura.
+- **Atalhos:** `/atalhos` mostra os atalhos como botões; o toque mostra o lançamento e pede Salvar, como no texto. Atalho sem valor pede o valor na próxima mensagem.
+- Commits:
+  - [ ] `feat: quick entry parser on the server`
+  - [ ] `feat: telegram quick entry`
+  - [ ] `feat: shortcuts in telegram`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated`
+
 ---
 
 ## Próximas implementações
