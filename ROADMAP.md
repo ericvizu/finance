@@ -577,6 +577,31 @@ Lançar pelo chat do bot, como no lançamento rápido do app.
 
 > Feito (11/12/2026). O lançamento rápido foi reescrito no servidor (`Features/QuickEntry/QuickEntryParser.cs`), com as mesmas regras de `quickParser.ts`: nome ou apelido inteiro e em sequência (o mais longo ganha, então "picpay saldo" não vira "picpay"), marcador com a categoria padrão dele, categoria de receita descarta o marcador, primeiro valor e primeira data ("hoje", "ontem", "anteontem", dd/mm, dd/mm/aaaa), palavras de enfeite ("reais", "conto"), compra mista com "=" e "+" (item sem categoria herda a de antes do "=", sem total soma os itens). Os testes ficaram só do lado do servidor (32 casos do parser), porque o front não tem testes unitários; um comentário nos dois arquivos pede que uma mudança num vá para o outro. `QuickEntryService` monta a prévia com os nomes ("Comida › Bebidas"), diz o que falta (valor, conta, itens da compra mista: 2 a 20, cada um com valor e categoria, somando o total) e salva pelos serviços de despesa e receita de sempre, com as mesmas validações. `POST api/QuickEntry/parse` só interpreta (para o Bruno). No bot: texto que não é comando vira a prévia com **Salvar** e **Cancelar**; a data é o dia em que a mensagem foi enviada, em Brasília. As prévias esperando o toque ficam na memória por até um dia: um segundo toque, ou um toque depois de reiniciar o app, responde "expirou" e não lança de novo. `/atalhos` mostra os atalhos em botões (dois por linha, com o valor ou "R$ ?"); o toque lança para hoje e, no atalho sem valor, o bot pergunta "Quanto foi?" e a próxima mensagem, se for um valor, completa o atalho (outro texto vira um lançamento normal). A tela Telegram explica como lançar. Testado: 520 testes unitários, Bruno completo na dev API (262 requests, 531 testes, pasta QuickEntry nova) e, com o bot real da dev no celular: `8,75 cocat picpay` salvo com categoria e marcador, compra mista com "ontem" salva em 10/12 com 2 itens, `/atalhos` → Uber sem valor → `23,50` salvo, e `coca` respondendo que faltam o valor e a conta (conferido no banco da dev).
 
+
+### Versão 1.2.0 (`release/1.2.0`)
+- [x] `feat: app version 1.2.0`
+- [x] `misc: roadmap updated`
+
+> Feito (11/12/2026), aprovado pelo usuário depois de usar a 1.1 e a 1.2. A tag `v1.1.0` marca o merge de `feat/tags` (`af58b09`), só como ponto no histórico: naquele commit a versão nos arquivos ainda era 1.0.0, e não há backup nem imagens dela (o banco real já tem as tabelas da 1.2). A release completa é a `v1.2.0`: versão 1.2.0 no `package.json` e no `Finance.csproj` (rodapé do menu), backup `-Label v1.2.0` e imagens `finance-api:1.2.0` e `finance-web:1.2.0`. As imagens e o backup da 1.0.0 continuam guardados para voltar, se precisar.
+
+## Versão 1.3 — transferências fixas (proposta, aguardando aval)
+
+Pedido em 11/12/2026: o salário cai no Itaú e todo dia 1 vai por Pix para o Picpay saldo. Hoje isso é uma transferência lançada à mão todo mês.
+
+### `feat/recurring-transfers`
+Transferência fixa = uma transferência entre contas do usuário que se repete todo mês, como a despesa fixa.
+- **O que guarda:** de qual conta, para qual conta, dia do mês, descrição, início e fim opcional (mês e ano, como nas fixas). Contas do tipo Conta ou Dinheiro (pagar fatura de cartão continua pelo "Pagar" da tela Faturas).
+- **Valor:** um valor fixo, ou **"o valor da receita fixa"** escolhida (ex.: o salário). Nesse caso a transferência sai com o líquido da receita do mês, quando ela for gerada: se o holerite mudar o líquido, a transferência acompanha. Se a receita do mês ainda não existir, a transferência espera por ela.
+- **Geração:** igual às despesas e receitas fixas: o lançamento do mês aparece sozinho no dia, já como transferência comum (dá para editar ou apagar aquele mês sem mexer na fixa).
+- **Tela:** Cadastros › Transferências fixas (ou junto das despesas fixas), com criar, editar, encerrar e excluir.
+- **Telegram e resumo:** nada muda no restante do mês (transferência não é gasto nem receita); os saldos das contas no resumo passam a vir certos sem lançar o Pix.
+- Commits:
+  - [ ] `feat: recurring transfer entity`
+  - [ ] `feat: recurring transfer crud`
+  - [ ] `feat: recurring transfer generation` (inclui o valor vindo da receita fixa)
+  - [ ] `feat: recurring transfers page`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated`
 ---
 
 ## Próximas implementações
