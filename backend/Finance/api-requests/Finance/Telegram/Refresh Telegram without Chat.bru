@@ -1,0 +1,31 @@
+meta {
+  name: Refresh Telegram without Chat
+  type: http
+  seq: 6
+  tags: [
+    Telegram
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Telegram/refresh
+  body: none
+  auth: inherit
+}
+
+docs {
+  With a chat linked it returns 202 and the bot refreshes the pinned summary on its next round.
+}
+
+tests {
+  test("status is 404", function () {
+    expect(res.status).to.equal(404);
+  });
+
+  test("status after the check is not linked", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const status = await axios.get(baseUrl + "/api/Telegram", { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } });
+    expect(status.data.linked).to.equal(false);
+  });
+}

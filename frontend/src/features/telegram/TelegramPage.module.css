@@ -1,0 +1,65 @@
+.body {
+  display: grid;
+  gap: 14px;
+  padding: 4px 16px 16px;
+  max-width: 640px;
+}
+
+.text {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.dot[data-on] {
+  background: var(--pos);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.code {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.link {
+  font-family: var(--mono);
+  word-break: break-all;
+}
+
+.commands {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.commands dt {
+  font-family: var(--mono);
+}
+
+.commands dd {
+  margin: 0;
+  color: var(--muted);
+}

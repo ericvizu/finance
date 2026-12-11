@@ -1,0 +1,28 @@
+meta {
+  name: Create Telegram Link Code Again
+  type: http
+  seq: 3
+  tags: [
+    Telegram
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Telegram/link
+  body: none
+  auth: inherit
+}
+
+docs {
+  A new code replaces the previous one.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the code is a new one", function () {
+    expect(res.body.code).to.not.equal(bru.getVar("telegramFirstCode"));
+  });
+}

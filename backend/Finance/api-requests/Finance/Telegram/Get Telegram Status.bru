@@ -1,0 +1,30 @@
+meta {
+  name: Get Telegram Status
+  type: http
+  seq: 1
+  tags: [
+    Telegram
+  ]
+}
+
+get {
+  url: {{baseUrl}}/api/Telegram
+  body: none
+  auth: inherit
+}
+
+docs {
+  enabled is false when the API has no Telegram:BotToken (the usual in dev); the rest works the same either way.
+  Linking itself needs the bot: a chat sends "/start <code>" to it (tested by hand, see the README).
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("returns the status fields", function () {
+    expect(res.body.enabled).to.be.a("boolean");
+    expect(res.body.linked).to.be.a("boolean");
+  });
+}
