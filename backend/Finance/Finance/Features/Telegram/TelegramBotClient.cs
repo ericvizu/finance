@@ -89,7 +89,8 @@ public class TelegramBotClient : ITelegramBotClient
             throw new InvalidOperationException("Telegram is not configured (Telegram:BotToken).");
         }
 
-        using var response = await _http.PostAsJsonAsync($"bot{_options.BotToken}/{method}", body, Json, ct);
+        // "./" first: the token has a colon (123:ABC), and "bot123:ABC/..." alone would read as a URI scheme
+        using var response = await _http.PostAsJsonAsync($"./bot{_options.BotToken}/{method}", body, Json, ct);
         var result = await response.Content.ReadFromJsonAsync<TelegramResponse<T>>(Json, ct);
         if (result is not { Ok: true })
         {
