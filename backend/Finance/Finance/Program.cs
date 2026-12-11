@@ -176,6 +176,7 @@ public class Program
         builder.Services.AddScoped<TelegramSummaryBuilder>();
         builder.Services.AddScoped<TelegramSummaryRefresher>();
         builder.Services.AddScoped<TelegramUpdateHandler>();
+        builder.Services.AddSingleton<TelegramPendingEntries>();
         builder.Services.AddHostedService<TelegramBotService>();
 
         builder.Services.AddScoped<IIncomeRepository, IncomeRepository>();

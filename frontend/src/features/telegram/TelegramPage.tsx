@@ -136,6 +136,10 @@ export default function TelegramPage() {
             <dd>gasto do mês por marcador</dd>
           </dl>
           <p className={styles.text}>
+            Para lançar, escreva como no lançamento rápido (ex.: <code>8,75 coca picpay</code>): o bot mostra o que
+            entendeu e só salva quando você toca em Salvar. A data é a do dia em que a mensagem foi enviada.
+          </p>
+          <p className={styles.text}>
             O bot só responde enquanto o app estiver rodando no PC. O que ele já mandou fica no celular.
           </p>
         </div>
