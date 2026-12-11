@@ -584,9 +584,9 @@ Lançar pelo chat do bot, como no lançamento rápido do app.
 
 > Feito (11/12/2026), aprovado pelo usuário depois de usar a 1.1 e a 1.2. A tag `v1.1.0` marca o merge de `feat/tags` (`af58b09`), só como ponto no histórico: naquele commit a versão nos arquivos ainda era 1.0.0, e não há backup nem imagens dela (o banco real já tem as tabelas da 1.2). A release completa é a `v1.2.0`: versão 1.2.0 no `package.json` e no `Finance.csproj` (rodapé do menu), backup `-Label v1.2.0` e imagens `finance-api:1.2.0` e `finance-web:1.2.0`. As imagens e o backup da 1.0.0 continuam guardados para voltar, se precisar.
 
-## Versão 1.3 — transferências fixas (proposta, aguardando aval)
+## Versão 1.3 — transferências fixas
 
-Pedido em 11/12/2026: o salário cai no Itaú e todo dia 1 vai por Pix para o Picpay saldo. Hoje isso é uma transferência lançada à mão todo mês.
+Pedido em 11/12/2026: o salário cai no Itaú e todo dia 1 vai por Pix para o Picpay saldo. Hoje isso é uma transferência lançada à mão todo mês. Aprovado em 11/12/2026.
 
 ### `feat/recurring-transfers`
 Transferência fixa = uma transferência entre contas do usuário que se repete todo mês, como a despesa fixa.
@@ -596,12 +596,14 @@ Transferência fixa = uma transferência entre contas do usuário que se repete 
 - **Tela:** Cadastros › Transferências fixas (ou junto das despesas fixas), com criar, editar, encerrar e excluir.
 - **Telegram e resumo:** nada muda no restante do mês (transferência não é gasto nem receita); os saldos das contas no resumo passam a vir certos sem lançar o Pix.
 - Commits:
-  - [ ] `feat: recurring transfer entity`
-  - [ ] `feat: recurring transfer crud`
-  - [ ] `feat: recurring transfer generation` (inclui o valor vindo da receita fixa)
-  - [ ] `feat: recurring transfers page`
-  - [ ] `misc: bruno files updated`
-  - [ ] `misc: roadmap updated`
+  - [x] `feat: recurring transfer entity`
+  - [x] `feat: recurring transfer crud`
+  - [x] `feat: recurring transfer generation` (inclui o valor vindo da receita fixa)
+  - [x] `feat: recurring transfers page`
+  - [x] `misc: bruno files updated`
+  - [x] `misc: roadmap updated`
+
+> Feito (11/12/2026). Tabela `RecurringTransfers` (migration `AddRecurringTransfers`): de, para, dia, descrição, início e fim, e **ou** um valor fixo **ou** a receita fixa de onde vem o valor (o banco garante um dos dois, e contas diferentes). A transferência gerada aponta para a fixa (`RecurringTransferId`, um por data); excluir a fixa mantém o que ela gerou. `api/RecurringTransfer` (CRUD e `POST .../generate`): só contas do tipo Conta ou Dinheiro, do usuário. A geração roda depois das receitas fixas (ela mesma chama a geração delas antes): com valor fixo, um lançamento por mês no dia, como as despesas fixas; com receita fixa, vai o que ela trouxe no mês (a receita gerada, ou o líquido dos holerites do salário dela com data no mês), no dia da transferência ou no dia em que a receita entrou, se for depois. Sem a receita do mês atual, o mês espera e a próxima geração tenta de novo; um mês passado sem receita é pulado. Uma receita fixa usada por uma transferência fixa não pode ser excluída (409), e uma conta usada por ela também não. O app gera as transferências ao abrir (logo depois das receitas fixas), ao salvar uma receita fixa e ao salvar a transferência; o resumo do Telegram também gera antes de montar. Tela Cadastros › Transferências fixas: lista com de → para, dia, período e valor (o previsto, com "valor de Salário" quando vem da receita), e o painel com Valor fixo ou "O valor de uma receita fixa". Testado: 541 testes unitários, Bruno completo na dev API (272 requests, 548 testes, pasta RecurringTransfer nova), `has-pending-model-changes` limpo, build de produção, e no navegador da dev: transferência criada a partir da receita fixa do salário de teste, lançada na hora com 3.200,00 em 05/12 (o salário entrou dia 05, depois do dia 1 escolhido), conferida no banco; excluir a receita fixa em uso respondeu 409 e gerar de novo não duplicou.
 ---
 
 ## Próximas implementações
