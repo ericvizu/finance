@@ -617,6 +617,12 @@ Pedido em 13/12/2026: mostrar a data de fechamento da fatura também no Telegram
 - [x] `misc: roadmap updated`
 
 > Feito (13/12/2026): no resumo fixado, a fatura aberta de cada cartão diz quando fecha e quando vence, como na tela Faturas ("Nubank: aberta R$ 243,99 (fecha 05/01, vence 12/01)"). Sem migration. Testado: 541 testes unitários (o do texto do resumo com o fechamento) e, na dev contra o Telegram falso local, o resumo enviado com "aberta R$ 10,00 (fecha 29/12, vence 05/01)".
+
+### Versão 1.3.1 (`release/1.3.1`)
+- [x] `feat: app version 1.3.1`
+- [x] `misc: roadmap updated`
+
+> Feito (13/12/2026), pedido pelo usuário: leva a data de fechamento no Telegram ao app real. Versão 1.3.1 no `package.json` e no `Finance.csproj`, tag `v1.3.1`, backup `-Label v1.3.1` e imagens `finance-api:1.3.1` e `finance-web:1.3.1`.
 ---
 
 ## Próximas implementações
