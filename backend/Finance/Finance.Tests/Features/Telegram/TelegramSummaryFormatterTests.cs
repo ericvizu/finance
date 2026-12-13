@@ -43,7 +43,7 @@ public class TelegramSummaryFormatterTests
             upcoming: [new(15, "Spotify", 21.90m), new(20, "Aluguel", 1500m)],
             cards:
             [
-                new("Nubank", 812.30m, new DateOnly(2027, 1, 10), 300m, new DateOnly(2026, 12, 15)),
+                new("Nubank", 812.30m, new DateOnly(2027, 1, 10), 300m, new DateOnly(2026, 12, 15), new DateOnly(2027, 1, 3)),
                 new("Picpay", 0m, new DateOnly(2027, 1, 5), 0m, null)
             ],
             balances: [new("Inter", 2000m), new("Carteira", 50.5m)]));
@@ -54,7 +54,7 @@ public class TelegramSummaryFormatterTests
             "dia 20 · Aluguel R$ 1.500,00\n", text);
         Assert.Contains(
             "<b>Faturas</b>\n" +
-            "Nubank: a pagar R$ 300,00 até 15/12 · aberta R$ 812,30 (vence 10/01)\n" +
+            "Nubank: a pagar R$ 300,00 até 15/12 · aberta R$ 812,30 (fecha 03/01, vence 10/01)\n" +
             "Picpay: aberta R$ 0,00 (vence 05/01)\n", text);
         Assert.Contains(
             "<b>Saldos</b>\n" +

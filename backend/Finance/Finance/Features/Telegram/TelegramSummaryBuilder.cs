@@ -113,7 +113,7 @@ public class TelegramSummaryBuilder
         }
 
         return new TelegramCardInvoice(
-            card.Name, open?.Total ?? 0, open?.DueDate, closed?.Remaining ?? 0, closed?.DueDate);
+            card.Name, open?.Total ?? 0, open?.DueDate, closed?.Remaining ?? 0, closed?.DueDate, open?.ClosingDate);
     }
 
     // The day a fixed expense falls on this month (31 in a 30-day month is the 30th)

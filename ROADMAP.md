@@ -610,6 +610,13 @@ Transferência fixa = uma transferência entre contas do usuário que se repete 
 - [x] `misc: roadmap updated`
 
 > Feito (11/12/2026), pedido pelo usuário ao aprovar a atualização do app real. Versão 1.3.0 no `package.json` e no `Finance.csproj` (rodapé do menu), tag `v1.3.0`, backup `-Label v1.3.0` (tirado antes do rebuild, ainda sem a migration `AddRecurringTransfers`) e imagens `finance-api:1.3.0` e `finance-web:1.3.0`. As imagens 1.0.0 e 1.2.0 continuam guardadas.
+
+### `feat/telegram-closing-date`
+Pedido em 13/12/2026: mostrar a data de fechamento da fatura também no Telegram (a tela Faturas já mostra "fecha dd/mm · vence dd/mm").
+- [x] `feat: closing date on the telegram summary`
+- [x] `misc: roadmap updated`
+
+> Feito (13/12/2026): no resumo fixado, a fatura aberta de cada cartão diz quando fecha e quando vence, como na tela Faturas ("Nubank: aberta R$ 243,99 (fecha 05/01, vence 12/01)"). Sem migration. Testado: 541 testes unitários (o do texto do resumo com o fechamento) e, na dev contra o Telegram falso local, o resumo enviado com "aberta R$ 10,00 (fecha 29/12, vence 05/01)".
 ---
 
 ## Próximas implementações
