@@ -23,7 +23,8 @@ public record TelegramCardInvoice(
     decimal OpenTotal,
     DateOnly? OpenDueDate,
     decimal ClosedRemaining,
-    DateOnly? ClosedDueDate
+    DateOnly? ClosedDueDate,
+    DateOnly? OpenClosingDate = null // the day the open invoice closes (purchases from it on go to the next one)
 );
 
 public record TelegramAccountBalance(string Name, decimal Balance);

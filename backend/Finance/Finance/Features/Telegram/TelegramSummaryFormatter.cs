@@ -40,8 +40,18 @@ public static class TelegramSummaryFormatter
                 {
                     parts.Add($"a pagar {Money(card.ClosedRemaining)} até {Day(closedDue)}");
                 }
-                parts.Add(card.OpenDueDate is { } openDue
-                    ? $"aberta {Money(card.OpenTotal)} (vence {Day(openDue)})"
+                // "(fecha 05/01, vence 12/01)", like the Faturas screen
+                var dates = new List<string>();
+                if (card.OpenClosingDate is { } openClosing)
+                {
+                    dates.Add($"fecha {Day(openClosing)}");
+                }
+                if (card.OpenDueDate is { } openDue)
+                {
+                    dates.Add($"vence {Day(openDue)}");
+                }
+                parts.Add(dates.Count > 0
+                    ? $"aberta {Money(card.OpenTotal)} ({string.Join(", ", dates)})"
                     : $"aberta {Money(card.OpenTotal)}");
                 text.AppendLine($"{Escape(card.Name)}: {string.Join(" · ", parts)}");
             }
