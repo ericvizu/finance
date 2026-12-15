@@ -25,6 +25,8 @@ public class TelegramQuickEntryTests
     private readonly IQuickEntryService _quickEntry = Substitute.For<IQuickEntryService>();
     private readonly TelegramPendingEntries _pending = new(new FixedTimeProvider(Now));
     private readonly IShortcutService _shortcuts = Substitute.For<IShortcutService>();
+    private readonly ISummaryService _summary = Substitute.For<ISummaryService>();
+    private readonly TelegramLink _link;
     private readonly TelegramUpdateHandler _handler;
 
     private static QuickEntryPreview Ready(DateOnly date) => new(
@@ -33,12 +35,24 @@ public class TelegramQuickEntryTests
 
     public TelegramQuickEntryTests()
     {
-        _links.GetByChatIdAsync(ChatId).Returns(new TelegramLink { UserId = _userId, ChatId = ChatId });
+        _link = new TelegramLink { Id = Guid.NewGuid(), UserId = _userId, ChatId = ChatId, PinnedMessageId = 50 };
+        _links.GetByChatIdAsync(ChatId).Returns(_link);
         _bot.SendMessageAsync(default, default!, default, default).ReturnsForAnyArgs(900);
+        _bot.EditMessageAsync(default, default, default!, default, default).ReturnsForAnyArgs(true);
+
+        // An empty month, enough for the pinned summary to be built
+        _summary.GetMonthlyAsync(_userId, Arg.Any<int>(), Arg.Any<int>()).Returns(
+            new MonthlySummaryResponse(2026, 12, 0, 0, 0, 0, [], [], [], [], []));
+        var accounts = Substitute.For<IAccountService>();
+        accounts.GetAllByUserIdAsync(_userId).Returns([]);
+        var invoices = Substitute.For<IInvoiceService>();
+        invoices.GetAllAsync(_userId, null).Returns([]);
+        var recurringExpenses = Substitute.For<IRecurringExpenseService>();
+        recurringExpenses.GetAllAsync(_userId).Returns([]);
+
         var clock = new FixedTimeProvider(Now);
         var builder = new TelegramSummaryBuilder(
-            Substitute.For<ISummaryService>(), Substitute.For<IInvoiceService>(), Substitute.For<IAccountService>(),
-            Substitute.For<IRecurringExpenseService>(), Substitute.For<IRecurringTransferService>(),
+            _summary, invoices, accounts, recurringExpenses, Substitute.For<IRecurringTransferService>(),
             Substitute.For<ITagService>(), clock);
         var refresher = new TelegramSummaryRefresher(
             _bot, builder, _links, clock, NullLogger<TelegramSummaryRefresher>.Instance);
@@ -103,6 +117,45 @@ public class TelegramQuickEntryTests
             ChatId, 900, Arg.Is<string>(t => t.StartsWith("✅ Lançado")), null, Arg.Any<CancellationToken>());
         await _bot.Received(1).EditMessageAsync(
             ChatId, 900, TelegramEntryFormatter.Expired, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Save_RefreshesThePinnedSummaryRightAway()
+    {
+        _quickEntry.PreviewAsync(_userId, "8,75 coca picpay", Arg.Any<DateOnly>()).Returns(Ready(new DateOnly(2026, 12, 11)));
+        await _handler.HandleAsync(Text("8,75 coca picpay", Now));
+        var save = SentButtonData(0);
+        _bot.ClearReceivedCalls();
+
+        await _handler.HandleAsync(Tap(save));
+
+        Received.InOrder(() =>
+        {
+            _quickEntry.SaveAsync(_userId, Arg.Any<QuickEntryPreview>());
+            _links.ReloadAsync(_link); // reads the change mark the save just set
+            _bot.EditMessageAsync(ChatId, 50, Arg.Is<string>(t => t.Contains("Restante")), null, Arg.Any<CancellationToken>());
+            _links.MarkSentAsync(_link.Id, 50, Now, Arg.Any<DateTime?>());
+        });
+        // Edits the pinned message only: nothing new in the chat
+        await _bot.DidNotReceiveWithAnyArgs().SendMessageAsync(default, default!, default, default);
+        await _bot.DidNotReceiveWithAnyArgs().PinMessageAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task Save_RefreshFailing_StillSaysItWasSaved()
+    {
+        _quickEntry.PreviewAsync(_userId, "8,75 coca picpay", Arg.Any<DateOnly>()).Returns(Ready(new DateOnly(2026, 12, 11)));
+        _summary.GetMonthlyAsync(_userId, Arg.Any<int>(), Arg.Any<int>())
+            .Returns<MonthlySummaryResponse>(_ => throw new InvalidOperationException("db down"));
+        await _handler.HandleAsync(Text("8,75 coca picpay", Now));
+
+        await _handler.HandleAsync(Tap(SentButtonData(0)));
+
+        await _quickEntry.Received(1).SaveAsync(_userId, Arg.Any<QuickEntryPreview>());
+        await _bot.Received(1).EditMessageAsync(
+            ChatId, 900, Arg.Is<string>(t => t.StartsWith("✅ Lançado")), null, Arg.Any<CancellationToken>());
+        // Not marked as sent: the refresh loop tries again later
+        await _links.DidNotReceiveWithAnyArgs().MarkSentAsync(default, default, default, default);
     }
 
     [Fact]

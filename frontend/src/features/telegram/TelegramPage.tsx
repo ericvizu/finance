@@ -64,7 +64,8 @@ export default function TelegramPage() {
                 {status.data.summarySentAt
                   ? `Resumo atualizado pela última vez em ${formatDateTime(status.data.summarySentAt)}.`
                   : "O resumo chega em alguns segundos."}{" "}
-                Ele se atualiza uns minutos depois de cada lançamento, enquanto o app estiver rodando.
+                Um lançamento feito pelo bot atualiza o resumo na hora; um feito aqui, uns minutos depois, enquanto o
+                app estiver rodando.
               </p>
             ) : (
               <p className={styles.text}>
