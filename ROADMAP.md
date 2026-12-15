@@ -623,6 +623,13 @@ Pedido em 13/12/2026: mostrar a data de fechamento da fatura também no Telegram
 - [x] `misc: roadmap updated`
 
 > Feito (13/12/2026), pedido pelo usuário: leva a data de fechamento no Telegram ao app real. Versão 1.3.1 no `package.json` e no `Finance.csproj`, tag `v1.3.1`, backup `-Label v1.3.1` e imagens `finance-api:1.3.1` e `finance-web:1.3.1`.
+
+### `feat/telegram-refresh-on-entry`
+Pedido em 15/12/2026: lançar pelo bot e já ver o fixado atualizado, sem esperar os 5 minutos e sem mandar `/resumo` (que põe uma cópia no chat).
+- [x] `feat: summary refreshed right after a telegram entry`
+- [x] `misc: roadmap updated`
+
+> Feito (15/12/2026): sem migration. Ao tocar em **Salvar** numa prévia (texto ou atalho), depois do "✅ Lançado" o bot edita a mensagem fixada na hora, sem mandar nada novo no chat; a marca de alterado é lida de novo do banco antes, para ser limpa e a volta de 15 s não editar outra vez 5 minutos depois. Se a atualização falhar, o lançamento continua salvo e a marca fica para a volta tentar depois. Lançamentos feitos no app seguem com os 5 minutos (vários seguidos viram uma atualização só). A ajuda do bot e a tela Telegram dizem isso. Testado: 543 testes unitários (2 novos: o fixado editado logo depois de salvar, sem mensagem nova, e a falha na atualização ainda dizendo "Lançado") e a API contra o Telegram falso local: o fixado editado 530 ms depois do toque em Salvar, com o restante já em −R$ 8,75 e nenhuma mensagem nova; a marca de alterado ficou limpa.
 ---
 
 ## Próximas implementações
