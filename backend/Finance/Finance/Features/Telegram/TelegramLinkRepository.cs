@@ -47,6 +47,11 @@ public class TelegramLinkRepository : ITelegramLinkRepository
                 .SetProperty(l => l.SummaryDirtyAt, l => l.SummaryDirtyAt == seenDirtyAt ? null : l.SummaryDirtyAt));
     }
 
+    public async Task ReloadAsync(TelegramLink link)
+    {
+        await _context.Entry(link).ReloadAsync();
+    }
+
     public void Add(TelegramLink link) => _context.TelegramLinks.Add(link);
 
     public async Task<bool> SaveChangesAsync()

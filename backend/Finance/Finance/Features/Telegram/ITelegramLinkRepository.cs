@@ -12,6 +12,8 @@ public interface ITelegramLinkRepository
     // The summary was sent: keeps the message to edit next time. The change mark is cleared only if it is still
     // seenDirtyAt (a save during the refresh keeps it, for the next round)
     Task MarkSentAsync(Guid linkId, int pinnedMessageId, DateTime sentAt, DateTime? seenDirtyAt);
+    // Reads the link again from the database: the change mark is written outside the tracked entity
+    Task ReloadAsync(TelegramLink link);
     void Add(TelegramLink link);
     Task<bool> SaveChangesAsync();
 }

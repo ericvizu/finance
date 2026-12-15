@@ -240,10 +240,26 @@ public class TelegramUpdateHandler
 
             await _bot.AnswerCallbackAsync(callback.Id, "Lançado", ct);
             await _bot.EditMessageAsync(chatId, message.MessageId, TelegramEntryFormatter.Saved(pending.Preview), ct: ct);
+            await RefreshPinnedAsync(link, ct);
             return;
         }
 
         await _bot.AnswerCallbackAsync(callback.Id, ct: ct);
+    }
+
+    // Right after an entry saved here, the pinned summary is edited (no new message in the chat) instead of waiting
+    // the refresh delay. If it fails, the change mark stays and the refresh loop tries again later
+    private async Task RefreshPinnedAsync(TelegramLink link, CancellationToken ct)
+    {
+        try
+        {
+            await _linkRepository.ReloadAsync(link); // the save just marked the summary as changed
+            await _refresher.RefreshAsync(link, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _logger.LogWarning("Telegram: could not refresh the summary after an entry ({Error})", e.Message);
+        }
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -252,8 +268,8 @@ public class TelegramUpdateHandler
     }
 
     public const string HelpText =
-        "O resumo do mês fica fixado no topo deste chat e se atualiza uns minutos depois de cada lançamento " +
-        "(com o PC ligado).\n\n" +
+        "O resumo do mês fica fixado no topo deste chat. Um lançamento feito aqui atualiza o fixado na hora; " +
+        "um feito no app, uns minutos depois (com o PC ligado).\n\n" +
         "Para lançar, escreva como no lançamento rápido do app, por exemplo <code>8,75 coca picpay</code>, " +
         "<code>uber 22,10 nubank ontem</code> ou <code>15 comida picpay = 10 monster + 5 pdq</code>. " +
         "O bot mostra o que entendeu e só salva quando você toca em Salvar.\n\n" +
