@@ -630,6 +630,33 @@ Pedido em 15/12/2026: lançar pelo bot e já ver o fixado atualizado, sem espera
 - [x] `misc: roadmap updated`
 
 > Feito (15/12/2026): sem migration. Ao tocar em **Salvar** numa prévia (texto ou atalho), depois do "✅ Lançado" o bot edita a mensagem fixada na hora, sem mandar nada novo no chat; a marca de alterado é lida de novo do banco antes, para ser limpa e a volta de 15 s não editar outra vez 5 minutos depois. Se a atualização falhar, o lançamento continua salvo e a marca fica para a volta tentar depois. Lançamentos feitos no app seguem com os 5 minutos (vários seguidos viram uma atualização só). A ajuda do bot e a tela Telegram dizem isso. Testado: 543 testes unitários (2 novos: o fixado editado logo depois de salvar, sem mensagem nova, e a falha na atualização ainda dizendo "Lançado") e a API contra o Telegram falso local: o fixado editado 530 ms depois do toque em Salvar, com o restante já em −R$ 8,75 e nenhuma mensagem nova; a marca de alterado ficou limpa.
+
+## Versão 1.4 — quantidade nos marcadores
+
+Anotado pelo usuário em 16/12/2026: `5,75 pdq picpay = 3*pdq`, ou seja, uma compra de 5,75 com 3 pães de queijo. Com a quantidade, o marcador passa a dizer quantas unidades foram no mês e quanto saiu cada uma, e não só quantas compras. Aprovado em 16/12/2026.
+
+### `feat/tag-quantity`
+- [x] `feat: quantity on expenses and items`
+- [x] `feat: quick entry quantity`
+- [x] `feat: quantity field on transactions and items`
+- [x] `feat: units and price per unit on tags`
+- [x] `misc: bruno files updated`
+- [x] `misc: roadmap updated`
+
+> Feito (16/12/2026): migration `AddExpenseQuantity` com a coluna Quantity (1 a 999) na despesa e no item; o que já existia fica com 1. A API recebe `quantity` opcional (vazio vale 1, também no PUT) e recusa quantidade numa despesa com itens, onde cada item tem a sua. A edição em lote mantém a quantidade de cada lançamento.
+> - **Lançamento rápido** (app e bot, as mesmas regras e testes): `3*pdq`, `3 * pdq` ou `3×pdq` em qualquer lugar do texto; um item só depois do "=", com quantidade e sem valor (`5,75 pdq picpay = 3*pdq`), vira a quantidade do lançamento; na compra mista, cada item tem a sua (`15 picpay = 2*coca 9 + 3*pdq 6`). Um número sozinho continua sendo o valor, e numa receita a quantidade não vale.
+> - **Telas:** campo Quantidade no lançamento rápido e no painel (com "R$ x cada" embaixo) e em cada item; a lista mostra "# 3× Pão de queijo" (ou "3 un." sem marcador).
+> - **Marcadores:** a tela mostra embaixo do gasto "23 un. · R$ 1,91 cada"; no `/marcadores` do bot, "(8 vezes · 23 un. · R$ 1,91 cada)", com as unidades só quando alguma quantidade foi escrita.
+> - **Testado:** 559 testes unitários (parser, serviço, bot), o parser do app compilado e rodado nos mesmos casos, a API de dev de ponta a ponta (parse, criar, ler, lista, totais do marcador antes e depois, mista com quantidade por item, as duas recusas, PUT sem quantidade voltando a 1) e o Bruno completo (275 requests, 555 testes). Ainda não visto na tela: a conta de teste da dev precisa de login no navegador.
+> - Fica de fora: quantidade em atalhos.
+
+## Ideias anotadas (aguardando detalhamento)
+
+Pedidas pelo usuário em 16/12/2026, a partir das sugestões; cada uma vira uma proposta com branch e commits antes de começar.
+
+- **Desfazer no bot:** depois do "✅ Lançado", um botão **Desfazer** por alguns minutos, que apaga o lançamento recém-salvo (e atualiza o fixado), para corrigir um erro sem abrir o app.
+- **Lembretes de fatura:** o bot avisa dois dias antes do vencimento ("Picpay vence 05/01: R$ 1.272,42") e, no dia do fechamento, manda o valor final da fatura.
+- **Fechamento do mês no dia 1:** uma mensagem com receitas, despesas e sobra do mês que terminou, as 3 categorias que mais subiram e os marcadores, comparando com o mês anterior.
 ---
 
 ## Próximas implementações
