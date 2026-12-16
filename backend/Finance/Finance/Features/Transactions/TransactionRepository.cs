@@ -33,7 +33,7 @@ public class TransactionRepository : ITransactionRepository
                 t.Id, t.Type, t.AccountId, t.AccountName, t.CategoryId, t.CategoryName,
                 t.Amount, t.Description, t.Date, t.CreatedAt, t.ItemCount, t.ToAccountId, t.ToAccountName,
                 t.InstallmentId, t.InstallmentNumber, t.InstallmentCount, t.RefundOfExpenseId, t.RefundedAmount,
-                t.TagId, t.TagName))
+                t.TagId, t.TagName, t.Quantity))
             .ToListAsync();
 
         return (items, totalCount);
@@ -145,6 +145,7 @@ public class TransactionRepository : ITransactionRepository
                 RefundedAmount = e.Refunds.Sum(r => r.Amount),
                 TagId = e.TagId,
                 TagName = e.Tag != null ? e.Tag.Name : null,
+                Quantity = e.Quantity,
                 // What counts in the total: the whole expense, or only the items found by the tags and the search
                 // (Mercado 15,00 = Coca 5,00 + arroz 10,00: "coca" or the tag Coca count 5,00). A search that
                 // finds the purchase's own description leaves every item in
@@ -182,6 +183,7 @@ public class TransactionRepository : ITransactionRepository
                 RefundedAmount = 0m,
                 TagId = null,
                 TagName = null,
+                Quantity = 1,
                 FilteredAmount = i.Amount
             });
 
@@ -208,6 +210,7 @@ public class TransactionRepository : ITransactionRepository
                 RefundedAmount = 0m,
                 TagId = null,
                 TagName = null,
+                Quantity = 1,
                 FilteredAmount = t.Amount
             });
 
@@ -243,6 +246,7 @@ public class TransactionRepository : ITransactionRepository
         public decimal RefundedAmount { get; init; }
         public Guid? TagId { get; init; }
         public string? TagName { get; init; }
+        public int Quantity { get; init; }
         public decimal FilteredAmount { get; init; }
     }
 }

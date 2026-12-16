@@ -24,5 +24,9 @@ public record UpdateExpenseRequest(
     IReadOnlyList<ExpenseItemRequest>? Items = null,
 
     // Optional tag (what was bought, e.g. Coca). Leave empty when the expense has items: each item has its own
-    Guid? TagId = null
+    Guid? TagId = null,
+
+    // Optional: how many units were bought (3 pães de queijo). Leave empty when the expense has items: each item has its own; empty is 1
+    [Range(1, 999, ErrorMessage = "Quantity must be between 1 and 999.")]
+    int? Quantity = null
 );

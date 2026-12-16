@@ -41,6 +41,7 @@ public class ExpenseService : IExpenseService
         await EnsureValidTagAsync(request.TagId, userId);
         var items = await PrepareItemsAsync(request.Items ?? [], request.Amount!.Value, request.CategoryId, userId);
         EnsureNoTagWithItems(request.TagId, items.Count);
+        EnsureNoQuantityWithItems(request.Quantity, items.Count);
 
         var expense = new Expense
         {
@@ -49,6 +50,7 @@ public class ExpenseService : IExpenseService
             CategoryId = request.CategoryId,
             TagId = request.TagId,
             Amount = request.Amount!.Value,
+            Quantity = request.Quantity ?? 1,
             Date = request.Date!.Value,
             Description = request.Description,
             Items = items,
@@ -128,6 +130,7 @@ public class ExpenseService : IExpenseService
         }
 
         EnsureNoTagWithItems(request.TagId, expense.Items.Count);
+        EnsureNoQuantityWithItems(request.Quantity, expense.Items.Count);
 
         var refunded = expense.Refunds.Sum(r => r.Amount);
         if (request.Amount!.Value < refunded)
@@ -140,6 +143,7 @@ public class ExpenseService : IExpenseService
         expense.CategoryId = request.CategoryId;
         expense.TagId = request.TagId;
         expense.Amount = request.Amount!.Value;
+        expense.Quantity = request.Quantity ?? 1;
         expense.Date = request.Date!.Value;
         expense.Description = request.Description;
         expense.UpdatedAt = DateTime.UtcNow;
@@ -239,6 +243,7 @@ public class ExpenseService : IExpenseService
             CategoryId = i.CategoryId,
             TagId = i.TagId,
             Amount = i.Amount!.Value,
+            Quantity = i.Quantity ?? 1,
             Description = string.IsNullOrWhiteSpace(i.Description) ? null : i.Description.Trim()
         }).ToList();
     }
@@ -258,6 +263,15 @@ public class ExpenseService : IExpenseService
         if (tagId is not null && itemCount > 0)
         {
             throw new ArgumentException("An expense with items can't have its own tag; each item has one.");
+        }
+    }
+
+    // Same for the quantity: on a mixed purchase each item says how many (2 Cocas + 3 pães de queijo)
+    private static void EnsureNoQuantityWithItems(int? quantity, int itemCount)
+    {
+        if (quantity is > 1 && itemCount > 0)
+        {
+            throw new ArgumentException("An expense with items can't have its own quantity; each item has one.");
         }
     }
 
@@ -288,13 +302,14 @@ public class ExpenseService : IExpenseService
             // UUID v7 ids grow with time: ordering by id keeps the items in the order they were entered
             expense.Items
                 .OrderBy(i => i.Id)
-                .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description, i.TagId))
+                .Select(i => new ExpenseItemResponse(i.Id, i.CategoryId, i.Amount, i.Description, i.TagId, i.Quantity))
                 .ToList(),
             expense.InstallmentId,
             expense.InstallmentNumber,
             expense.Installment?.Count,
             expense.Refunds.Sum(r => r.Amount),
-            expense.TagId
+            expense.TagId,
+            expense.Quantity
         );
     }
 

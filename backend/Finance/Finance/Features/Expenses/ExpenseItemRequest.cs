@@ -16,5 +16,9 @@ public record ExpenseItemRequest(
     string? Description = null,
 
     // Optional tag of the item (Coca), one of the user's tags
-    Guid? TagId = null
+    Guid? TagId = null,
+
+    // Optional: how many units of the item (2 Cocas); empty is 1
+    [Range(1, 999, ErrorMessage = "Quantity must be between 1 and 999.")]
+    int? Quantity = null
 );

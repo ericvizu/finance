@@ -453,4 +453,58 @@ public class ExpenseServiceTests
         Assert.Equal(coca.Id, result.Items[0].TagId);
         Assert.Null(result.Items[1].TagId);
     }
+
+    [Fact]
+    public async Task CreateAsync_SavesTheQuantity_AndDefaultsToOne()
+    {
+        var three = new CreateExpenseRequest(
+            _account.Id, 5.75m, new DateOnly(2026, 6, 1), "Pão de queijo", _expenseCategory.Id, Quantity: 3);
+        var none = new CreateExpenseRequest(_account.Id, 5m, new DateOnly(2026, 6, 1), "Coca", _expenseCategory.Id);
+
+        Assert.Equal(3, (await _service.CreateAsync(three, _userId)).Quantity);
+        Assert.Equal(1, (await _service.CreateAsync(none, _userId)).Quantity);
+        _expenseRepository.Received(1).Add(Arg.Is<Expense>(e => e.Quantity == 3));
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesTheQuantityOfEachItem()
+    {
+        var items = new List<ExpenseItemRequest>
+        {
+            new(_expenseCategory.Id, 9m, null, null, 2),
+            new(_expenseCategory.Id, 6m)
+        };
+        var request = new CreateExpenseRequest(_account.Id, 15m, new DateOnly(2026, 6, 1), "Mercado", null, items);
+
+        var result = await _service.CreateAsync(request, _userId);
+
+        Assert.Equal(2, result.Items[0].Quantity);
+        Assert.Equal(1, result.Items[1].Quantity);
+    }
+
+    // On a mixed purchase each item says how many
+    [Fact]
+    public async Task CreateAsync_Throws_WhenAnExpenseWithItemsHasItsOwnQuantity()
+    {
+        var request = new CreateExpenseRequest(
+            _account.Id, 20.49m, new DateOnly(2026, 6, 1), "Posto", null, MixedItems(), Quantity: 2);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateAsync(request, _userId));
+
+        Assert.Equal("An expense with items can't have its own quantity; each item has one.", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateByIdAsync_ChangesTheQuantity_AndEmptyGoesBackToOne()
+    {
+        var expense = NewExpense();
+
+        await _service.UpdateByIdAsync(
+            expense.Id, new UpdateExpenseRequest(_account.Id, 5.75m, new DateOnly(2026, 7, 10), "Pdq", Quantity: 3), _userId);
+        Assert.Equal(3, expense.Quantity);
+
+        await _service.UpdateByIdAsync(
+            expense.Id, new UpdateExpenseRequest(_account.Id, 5.75m, new DateOnly(2026, 7, 10), "Pdq"), _userId);
+        Assert.Equal(1, expense.Quantity);
+    }
 }
