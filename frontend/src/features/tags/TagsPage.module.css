@@ -6,7 +6,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 160px) 100px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 160px) 130px;
   align-items: center;
   gap: 12px;
   min-height: 40px;
@@ -60,9 +60,17 @@
 }
 
 .total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font: 500 13px var(--mono);
   text-align: right;
   white-space: nowrap;
+}
+
+.units {
+  font: 400 11px var(--font);
+  color: var(--muted);
 }
 
 .total[data-zero] {

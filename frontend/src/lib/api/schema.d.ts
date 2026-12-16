@@ -4875,6 +4875,8 @@ export interface components {
             amount?: number;
             /** Format: int32 */
             count?: number;
+            /** Format: int32 */
+            units?: number;
         };
         TelegramLinkCodeResponse: {
             code?: string | null;

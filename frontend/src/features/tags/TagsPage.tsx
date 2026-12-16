@@ -15,7 +15,7 @@ import { nameError } from "../../lib/validation";
 import { AliasesField } from "../categories/AliasesField";
 import categoryStyles from "../categories/CategoriesPage.module.css";
 import { useCategoryLookup, type CategoryLookup } from "../transactions/categoryLookup";
-import { useDeleteTag, useSaveTag, useTags, useTagTotals, type Tag } from "./tagsApi";
+import { useDeleteTag, useSaveTag, useTags, useTagTotals, type Tag, type TagTotal } from "./tagsApi";
 import styles from "./TagsPage.module.css";
 
 const NEW = "new";
@@ -29,7 +29,7 @@ export default function TagsPage() {
   const totals = useTagTotals(month.from, month.to);
   const lookup = useCategoryLookup();
   const current = tags.data?.find((t) => t.id === selected);
-  const totalOf = (id: string) => totals.data?.find((t) => t.tagId === id)?.amount ?? 0;
+  const totalOf = (id: string) => totals.data?.find((t) => t.tagId === id);
   const monthLabel = monthName(Number(month.from.slice(5, 7)));
 
   let panel;
@@ -129,7 +129,9 @@ export default function TagsPage() {
   );
 }
 
-function TagRow({ tag, lookup, total }: { tag: Tag; lookup: CategoryLookup; total: number }) {
+function TagRow({ tag, lookup, total }: { tag: Tag; lookup: CategoryLookup; total: TagTotal | undefined }) {
+  const amount = total?.amount ?? 0;
+  const units = total?.units ?? 0;
   const category = lookup.get(tag.defaultCategoryId);
   const shown = tag.aliases.slice(0, 2);
   const hidden = tag.aliases.length - shown.length;
@@ -156,8 +158,14 @@ function TagRow({ tag, lookup, total }: { tag: Tag; lookup: CategoryLookup; tota
           </>
         )}
       </span>
-      <span className={styles.total} data-zero={total === 0 || undefined}>
-        {formatMoney(total)}
+      <span className={styles.total} data-zero={amount === 0 || undefined}>
+        {formatMoney(amount)}
+        {/* Quantas unidades e o preço médio de cada uma no mês ("23 un. · R$ 1,91 cada") */}
+        {units > 0 && (
+          <small className={styles.units}>
+            {units} un. · {formatMoney(Math.round((amount / units) * 100) / 100)} cada
+          </small>
+        )}
       </span>
     </GridListItem>
   );

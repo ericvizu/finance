@@ -74,17 +74,17 @@ public class TagRepository : ITagRepository
         var expenses = await _context.Expenses.AsNoTracking()
             .Where(e => e.UserId == userId && e.TagId != null && e.Date >= from && e.Date <= to)
             .GroupBy(e => e.TagId!.Value)
-            .Select(g => new { TagId = g.Key, Amount = g.Sum(e => e.Amount), Count = g.Count() })
+            .Select(g => new { TagId = g.Key, Amount = g.Sum(e => e.Amount), Count = g.Count(), Units = g.Sum(e => e.Quantity) })
             .ToListAsync();
         var items = await _context.ExpenseItems.AsNoTracking()
             .Where(i => i.TagId != null && i.Expense.UserId == userId && i.Expense.Date >= from && i.Expense.Date <= to)
             .GroupBy(i => i.TagId!.Value)
-            .Select(g => new { TagId = g.Key, Amount = g.Sum(i => i.Amount), Count = g.Count() })
+            .Select(g => new { TagId = g.Key, Amount = g.Sum(i => i.Amount), Count = g.Count(), Units = g.Sum(i => i.Quantity) })
             .ToListAsync();
 
         return expenses.Concat(items)
             .GroupBy(t => t.TagId)
-            .Select(g => new TagTotalResponse(g.Key, g.Sum(t => t.Amount), g.Sum(t => t.Count)))
+            .Select(g => new TagTotalResponse(g.Key, g.Sum(t => t.Amount), g.Sum(t => t.Count), g.Sum(t => t.Units)))
             .ToList();
     }
 

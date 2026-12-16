@@ -23,6 +23,8 @@ export interface TagTotal {
   tagId: string;
   amount: number;
   count: number;
+  /** Quantidades somadas (3 pães de queijo numa compra contam 3); igual a count quando ninguém escreveu quantidade */
+  units: number;
 }
 
 type TagResponse = components["schemas"]["TagResponse"];
@@ -53,7 +55,12 @@ export function useTagTotals(from: string, to: string) {
     queryKey: tagKeys.totals(from, to),
     queryFn: async () =>
       (await unwrap(api.GET("/api/Tag/totals", { params: { query: { from, to } } }))).map(
-        (t): TagTotal => ({ tagId: t.tagId ?? "", amount: Number(t.amount ?? 0), count: t.count ?? 0 }),
+        (t): TagTotal => ({
+          tagId: t.tagId ?? "",
+          amount: Number(t.amount ?? 0),
+          count: t.count ?? 0,
+          units: t.units ?? t.count ?? 0,
+        }),
       ),
   });
 }

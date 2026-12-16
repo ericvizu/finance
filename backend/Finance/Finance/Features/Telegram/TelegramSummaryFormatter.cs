@@ -107,8 +107,18 @@ public static class TelegramSummaryFormatter
         text.AppendLine();
         foreach (var tag in m.Tags)
         {
-            var times = tag.Count == 1 ? "1 vez" : $"{tag.Count} vezes";
-            text.AppendLine($"#{Escape(tag.Name)} {Money(tag.Amount)} ({times})");
+            // "(8 vezes · 23 un. · R$ 1,91 cada)": the units only when a quantity was written somewhere
+            var parts = new List<string> { tag.Count == 1 ? "1 vez" : $"{tag.Count} vezes" };
+            var units = tag.Units ?? tag.Count;
+            if (units != tag.Count)
+            {
+                parts.Add($"{units} un.");
+            }
+            if (units > 0)
+            {
+                parts.Add($"{Money(Math.Round(tag.Amount / units, 2))} cada");
+            }
+            text.AppendLine($"#{Escape(tag.Name)} {Money(tag.Amount)} ({string.Join(" · ", parts)})");
         }
         return Lines(text).TrimEnd();
     }
