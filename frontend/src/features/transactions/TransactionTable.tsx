@@ -88,7 +88,10 @@ export function TransactionTable({
               <Cell>
                 <span className={styles.itemRow}>
                   ↳ {row.item.description || tags.get(row.item.tagId)?.name || "item"}
-                  <TagBadge name={row.item.description ? tags.get(row.item.tagId)?.name : null} />
+                  <TagBadge
+                    name={row.item.description ? tags.get(row.item.tagId)?.name : null}
+                    quantity={row.item.quantity}
+                  />
                 </span>
               </Cell>
               <Cell>
@@ -109,7 +112,7 @@ export function TransactionTable({
                   <span className={styles.descText}>
                     {row.line.description || <span className="muted">Sem descrição</span>}
                   </span>
-                  <TagBadge name={row.line.tagName} />
+                  <TagBadge name={row.line.tagName} quantity={row.line.quantity} />
                   <InstallmentTag line={row.line} />
                   <RefundTag line={row.line} />
                   {row.line.itemCount > 0 && (

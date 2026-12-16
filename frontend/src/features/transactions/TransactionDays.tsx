@@ -69,7 +69,7 @@ export function TransactionDays({
                   >
                     <div>
                       {line.description || <span className="muted">Sem descrição</span>}
-                      <TagBadge name={line.tagName} />
+                      <TagBadge name={line.tagName} quantity={line.quantity} />
                       <InstallmentTag line={line} />
                       <RefundTag line={line} />
                       <div className={styles.meta}>
@@ -110,7 +110,7 @@ export function TransactionDays({
                   >
                     <span className={styles.dayDesc}>
                       {line.description || <span className="muted">Sem descrição</span>}
-                      <TagBadge name={line.tagName} />
+                      <TagBadge name={line.tagName} quantity={line.quantity} />
                       <InstallmentTag line={line} />
                       <RefundTag line={line} />
                       {line.itemCount > 0 && <span className={styles.itemTag}>{line.itemCount} itens</span>}

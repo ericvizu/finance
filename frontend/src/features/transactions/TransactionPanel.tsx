@@ -3,6 +3,7 @@ import { Copy } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { useCategorySuggestion } from "./categorySuggestion";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
+import { QuantityField } from "../../components/ui/QuantityField";
 import { DateField } from "../../components/ui/DateField";
 import { ConfirmDelete, ErrorState, InlineError, LoadingState } from "../../components/ui/Feedback";
 import { MoneyField } from "../../components/ui/MoneyField";
@@ -86,6 +87,8 @@ function EditForm({
   const [amount, setAmount] = useState<number | null>(detail.amount);
   const [categoryId, setCategoryId] = useState<string | null>(detail.categoryId);
   const [tagId, setTagId] = useState<string | null>(detail.tagId);
+  // 1 (o padrão) aparece vazio
+  const [quantity, setQuantity] = useState<number | null>(detail.quantity > 1 ? detail.quantity : null);
   const tags = useTagLookup();
   const [accountId, setAccountId] = useState<string | null>(detail.accountId);
   const suggestion = useCategorySuggestion(categories.options(type), categoryId, setCategoryId);
@@ -93,7 +96,10 @@ function EditForm({
   // Compra mista: null = lançamento comum (com categoria própria)
   const [draftItems, setDraftItems] = useState<ItemDraft[] | null>(() =>
     detail.items.length > 0
-      ? detail.items.map((i) => ({ ...newItem(i.categoryId, i.amount, i.description ?? "", i.tagId), key: i.id }))
+      ? detail.items.map((i) => ({
+          ...newItem(i.categoryId, i.amount, i.description ?? "", i.tagId, i.quantity > 1 ? i.quantity : null),
+          key: i.id,
+        }))
       : null,
   );
   const [datePending, setDatePending] = useState(false);
@@ -139,6 +145,7 @@ function EditForm({
     date: date!,
     // Numa compra mista o marcador fica em cada item
     tagId: items || type !== "Expense" ? null : tagId,
+    quantity: items || type !== "Expense" ? null : quantity,
   });
 
   // Itens a enviar ao salvar: os editados; [] tira os que existiam; undefined = sem itens
@@ -240,6 +247,9 @@ function EditForm({
             placeholder="Opcional (ex.: Coca)"
           />
         )}
+        {type === "Expense" && !items && (
+          <QuantityField label="Quantidade" value={quantity} onChange={edit(setQuantity)} amount={amount} />
+        )}
         <ComboBox
           label="Conta"
           options={accountOptions}
@@ -275,9 +285,10 @@ function EditForm({
           <SplitLink
             onPress={() => {
               // Começa com a categoria que já estava escolhida
-              edit(setDraftItems)([newItem(categoryId, amount, "", tagId), newItem()]);
+              edit(setDraftItems)([newItem(categoryId, amount, "", tagId, quantity), newItem()]);
               setCategoryId(null);
               setTagId(null);
+              setQuantity(null);
             }}
           />
         )

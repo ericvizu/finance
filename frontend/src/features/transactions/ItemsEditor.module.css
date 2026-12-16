@@ -17,7 +17,8 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 28px;
+  /* categoria e marcador · quantidade · valor · tirar */
+  grid-template-columns: minmax(0, 1fr) 52px 110px 28px;
   align-items: start;
   gap: 8px;
 }
