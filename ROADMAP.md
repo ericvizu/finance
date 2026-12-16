@@ -650,6 +650,12 @@ Anotado pelo usuário em 16/12/2026: `5,75 pdq picpay = 3*pdq`, ou seja, uma com
 > - **Testado:** 559 testes unitários (parser, serviço, bot), o parser do app compilado e rodado nos mesmos casos, a API de dev de ponta a ponta (parse, criar, ler, lista, totais do marcador antes e depois, mista com quantidade por item, as duas recusas, PUT sem quantidade voltando a 1) e o Bruno completo (275 requests, 555 testes). Ainda não visto na tela: a conta de teste da dev precisa de login no navegador.
 > - Fica de fora: quantidade em atalhos.
 
+### Versão 1.4.0 (`release/1.4.0`)
+- [x] `feat: app version 1.4.0`
+- [x] `misc: roadmap updated`
+
+> Feito (16/12/2026), pedido pelo usuário: leva a quantidade nos marcadores ao app real. Versão 1.4.0 no `package.json` e no `Finance.csproj`, tag `v1.4.0`, backup `-Label v1.4.0` (antes da migration `AddExpenseQuantity`) e imagens `finance-api:1.4.0` e `finance-web:1.4.0`.
+
 ## Ideias anotadas (aguardando detalhamento)
 
 Pedidas pelo usuário em 16/12/2026, a partir das sugestões; cada uma vira uma proposta com branch e commits antes de começar.
