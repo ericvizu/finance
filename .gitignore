@@ -92,3 +92,6 @@ Generated/
 
 # Kubernetes
 *.kubeconfig
+# Conta de teste da dev (só localhost:5173/5285), lida pelo Claude para testar as telas
+.claude/dev-login.json
+.claude/settings.local.json
