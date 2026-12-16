@@ -1,0 +1,47 @@
+meta {
+  name: Create Expense with Quantity
+  type: http
+  seq: 6
+  tags: [
+    Tag
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/Expense
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountId": "{{idTagAccount}}",
+    "amount": 5.75,
+    "date": "2026-08-16",
+    "description": "3 Monsters",
+    "categoryId": "{{idTagBebidas}}",
+    "tagId": "{{idTagMonster}}",
+    "quantity": 3
+  }
+}
+
+docs {
+  How many units were bought (1 to 999; empty is 1). The tag totals add the quantities up as units.
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setGlobalEnvVar("idTagQuantityExpense", res.body.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("keeps the quantity", function () {
+    expect(res.body.quantity).to.equal(3);
+    expect(res.body.tagId).to.equal(bru.getGlobalEnvVar("idTagMonster"));
+  });
+}

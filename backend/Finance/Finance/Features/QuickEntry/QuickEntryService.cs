@@ -103,7 +103,7 @@ public class QuickEntryService : IQuickEntryService
 
         var items = parsed.Items?
             .Select(i => new QuickEntryItemPreview(
-                i.CategoryId, CategoryName(i.CategoryId), i.TagId, TagName(i.TagId), i.Amount, i.Description))
+                i.CategoryId, CategoryName(i.CategoryId), i.TagId, TagName(i.TagId), i.Amount, i.Description, i.Quantity))
             .ToList();
 
         return new QuickEntryPreview(
@@ -118,7 +118,8 @@ public class QuickEntryService : IQuickEntryService
             parsed.Date ?? today,
             parsed.Description,
             items,
-            Missing(parsed.Amount, parsed.AccountId, items));
+            Missing(parsed.Amount, parsed.AccountId, items),
+            parsed.Quantity);
     }
 
     public async Task<Guid> SaveAsync(Guid userId, QuickEntryPreview preview)
@@ -141,7 +142,7 @@ public class QuickEntryService : IQuickEntryService
         }
 
         var items = preview.Items?
-            .Select(i => new ExpenseItemRequest(i.CategoryId, i.Amount, NullIfEmpty(i.Description), i.TagId))
+            .Select(i => new ExpenseItemRequest(i.CategoryId, i.Amount, NullIfEmpty(i.Description), i.TagId, i.Quantity))
             .ToList();
         var expense = await _expenseService.CreateAsync(
             new CreateExpenseRequest(
@@ -151,7 +152,8 @@ public class QuickEntryService : IQuickEntryService
                 description,
                 items == null ? preview.CategoryId : null,
                 items,
-                items == null ? preview.TagId : null),
+                items == null ? preview.TagId : null,
+                items == null ? preview.Quantity : null),
             userId);
         return expense.Id;
     }

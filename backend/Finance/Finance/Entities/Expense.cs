@@ -18,6 +18,10 @@ public class Expense
     public Tag? Tag { get; set; }
     
     public decimal Amount { get; set; }
+
+    // How many units were bought (3 pães de queijo); 1 when not informed. An expense with items keeps 1: each item has its own
+    public int Quantity { get; set; } = 1;
+
     public DateOnly Date { get; set; }
     public string Description { get; set; } = string.Empty;
     

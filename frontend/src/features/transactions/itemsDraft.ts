@@ -11,6 +11,8 @@ export interface ItemDraft {
   description: string;
   /** Marcador do item (Coca); rascunhos antigos não têm */
   tagId?: string | null;
+  /** Quantas unidades (2 Cocas); vazio vale 1 */
+  quantity?: number | null;
 }
 
 // As mesmas regras da API (ExpenseService)
@@ -22,12 +24,14 @@ export const newItem = (
   amount: number | null = null,
   description = "",
   tagId: string | null = null,
+  quantity: number | null = null,
 ): ItemDraft => ({
   key: crypto.randomUUID(),
   categoryId,
   amount,
   description,
   tagId,
+  quantity,
 });
 
 export const itemsSum = (items: readonly ItemDraft[]) => items.reduce((sum, i) => sum + (i.amount ?? 0), 0);
@@ -45,4 +49,10 @@ export function itemsError(items: readonly ItemDraft[], total: number | null): s
 }
 
 export const toItemInputs = (items: readonly ItemDraft[]): ItemInput[] =>
-  items.map((i) => ({ categoryId: i.categoryId!, amount: i.amount!, description: i.description, tagId: i.tagId ?? null }));
+  items.map((i) => ({
+    categoryId: i.categoryId!,
+    amount: i.amount!,
+    description: i.description,
+    tagId: i.tagId ?? null,
+    quantity: i.quantity ?? null,
+  }));

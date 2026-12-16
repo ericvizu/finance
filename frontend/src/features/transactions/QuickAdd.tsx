@@ -7,6 +7,7 @@ import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { DateField } from "../../components/ui/DateField";
 import { InlineError } from "../../components/ui/Feedback";
 import { MoneyField } from "../../components/ui/MoneyField";
+import { QuantityField } from "../../components/ui/QuantityField";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { FormGrid, TextField } from "../../components/ui/TextField";
 import { errorMessage } from "../../lib/api/errors";
@@ -74,7 +75,9 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       const touched = restart ? current.touched.filter((field) => !CONTENT_FIELDS.includes(field)) : current.touched;
       const pick = <K extends DraftField>(field: K, value: QuickDraft[K]): QuickDraft[K] =>
         touched.includes(field) ? current.draft[field] : value;
-      const textItems = parsed.items ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description, i.tagId)) : null;
+      const textItems = parsed.items
+        ? parsed.items.map((i) => newItem(i.categoryId, i.amount, i.description, i.tagId, i.quantity))
+        : null;
       // Divisão feita pelo botão: fica enquanto o texto não traz os itens; quando traz, valem os do texto
       const split = current.split && !restart && !textItems;
       return {
@@ -90,6 +93,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
           date: pick("date", parsed.date ?? base.date),
           description: pick("description", parsed.description),
           items: pick("items", split ? current.draft.items : textItems),
+          quantity: pick("quantity", parsed.quantity),
         },
       };
     });
@@ -174,6 +178,7 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
       accountId: draft.accountId!,
       categoryId: items ? null : draft.categoryId,
       tagId: items || draft.type !== "Expense" ? null : tagId,
+      quantity: items || draft.type !== "Expense" ? null : (draft.quantity ?? null),
       amount: draft.amount!,
       description: draft.description,
       date: draft.date!,
@@ -260,6 +265,14 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                   placeholder="Opcional (ex.: Coca)"
                 />
               )}
+              {draft.type === "Expense" && !items && (
+                <QuantityField
+                  label="Quantidade"
+                  value={draft.quantity ?? null}
+                  onChange={edit("quantity")}
+                  amount={draft.amount}
+                />
+              )}
               <ComboBox
                 label="Conta"
                 options={accountOptions}
@@ -311,14 +324,22 @@ export function QuickAdd({ accounts, accountOptions, categories, inputRef }: Qui
                         draft: {
                           ...current.draft,
                           items: [
-                            newItem(current.draft.categoryId, current.draft.amount, "", current.draft.tagId ?? null),
+                            newItem(
+                              current.draft.categoryId,
+                              current.draft.amount,
+                              "",
+                              current.draft.tagId ?? null,
+                              current.draft.quantity ?? null,
+                            ),
                             newItem(),
                           ],
                           categoryId: null,
                           tagId: null,
+                          quantity: null,
                         },
                         touched: current.touched.filter(
-                          (field) => field !== "items" && field !== "categoryId" && field !== "tagId",
+                          (field) =>
+                            field !== "items" && field !== "categoryId" && field !== "tagId" && field !== "quantity",
                         ),
                         split: true,
                       }));

@@ -19,7 +19,14 @@ public static class TelegramEntryFormatter
         if (p.Items == null)
         {
             var category = p.CategoryName is { } c ? Escape(c) : "sem categoria";
-            text.Append(p.TagName is { } tag ? $"{category} · #{Escape(tag)}\n" : $"{category}\n");
+            var what = (p.Quantity, p.TagName) switch
+            {
+                ({ } q, { } tag) => $" · {q}× #{Escape(tag)}",
+                ({ } q, null) => $" · {q} un.",
+                (null, { } tag) => $" · #{Escape(tag)}",
+                _ => ""
+            };
+            text.Append($"{category}{what}\n");
         }
 
         text.Append($"{p.Date:dd/MM/yyyy}");
@@ -33,6 +40,10 @@ public static class TelegramEntryFormatter
             var itemAmount = item.Amount is { } a ? Money(a) : "valor?";
             var itemCategory = item.CategoryName is { } c ? Escape(c) : "categoria?";
             var line = $"• {itemAmount} {itemCategory}";
+            if (item.Quantity is { } q)
+            {
+                line += item.TagName == null ? $" {q} un." : $" {q}×";
+            }
             if (item.TagName is { } tag)
             {
                 line += $" #{Escape(tag)}";

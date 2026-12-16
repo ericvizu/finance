@@ -24,5 +24,6 @@ public record TransactionResponse(
     Guid? RefundOfExpenseId = null, // only an income that is a refund: the expense it gives money back for
     decimal RefundedAmount = 0, // only expenses: what was already refunded of it
     Guid? TagId = null, // only expenses without items: what was bought (Coca)
-    string? TagName = null
+    string? TagName = null,
+    int Quantity = 1 // only expenses without items: how many units were bought (3 pães de queijo)
 );

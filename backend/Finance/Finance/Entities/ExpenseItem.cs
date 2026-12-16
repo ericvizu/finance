@@ -16,5 +16,9 @@ public class ExpenseItem
     public Tag? Tag { get; set; }
 
     public decimal Amount { get; set; }
+
+    // How many units of the item (2 Cocas); 1 when not informed
+    public int Quantity { get; set; } = 1;
+
     public string? Description { get; set; }
 }

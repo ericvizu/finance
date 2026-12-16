@@ -136,6 +136,33 @@ public class QuickEntryServiceTests
     }
 
     [Fact]
+    public async Task SaveAsync_SendsTheQuantity_WrittenTheWayItWasNotedDown()
+    {
+        var preview = await _service.PreviewAsync(_userId, "5,75 pdq picpay = 3*pdq", Today);
+
+        Assert.Equal(3, preview.Quantity);
+        await _service.SaveAsync(_userId, preview);
+
+        await _expenseService.Received(1).CreateAsync(
+            Arg.Is<CreateExpenseRequest>(r =>
+                r.Amount == 5.75m && r.Quantity == 3 && r.Items == null && r.CategoryId == _lanches.Id),
+            _userId);
+    }
+
+    [Fact]
+    public async Task SaveAsync_Mixed_SendsTheQuantityOfEachItem()
+    {
+        var preview = await _service.PreviewAsync(_userId, "15 picpay = 2*coca 9 + 3*pdq 6", Today);
+
+        await _service.SaveAsync(_userId, preview);
+
+        await _expenseService.Received(1).CreateAsync(
+            Arg.Is<CreateExpenseRequest>(r =>
+                r.Quantity == null && r.Items!.Count == 2 && r.Items[0].Quantity == 2 && r.Items[1].Quantity == 3),
+            _userId);
+    }
+
+    [Fact]
     public async Task SaveAsync_Income()
     {
         var preview = await _service.PreviewAsync(_userId, "1897,03 salário picpay", Today);

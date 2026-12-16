@@ -3,6 +3,7 @@ import { Plus, Split, X } from "lucide-react";
 import { IconButton } from "../../components/ui/Button";
 import { ComboBox, type ComboOption } from "../../components/ui/ComboBox";
 import { MoneyField } from "../../components/ui/MoneyField";
+import { QuantityField } from "../../components/ui/QuantityField";
 import { formatCents } from "../../lib/money";
 import { itemsSum, MAX_ITEMS, newItem, type ItemDraft } from "./itemsDraft";
 import styles from "./ItemsEditor.module.css";
@@ -73,6 +74,11 @@ export function ItemsEditor({
             )}
             {item.description && <small className={styles.note}>{item.description}</small>}
           </div>
+          <QuantityField
+            aria-label={`Quantidade do item ${index + 1}`}
+            value={item.quantity ?? null}
+            onChange={(quantity) => update(item.key, { quantity })}
+          />
           <MoneyField
             aria-label={`Valor do item ${index + 1}`}
             value={item.amount}

@@ -41,6 +41,8 @@ export interface TransactionLine {
   /** Só despesa sem itens: o marcador (o que foi comprado, ex.: Coca) */
   tagId: string | null;
   tagName: string | null;
+  /** Só despesa sem itens: quantas unidades (3 pães de queijo); 1 quando não informada */
+  quantity: number;
 }
 
 export interface TransactionFilters {
@@ -72,6 +74,8 @@ export interface ExpenseItem {
   amount: number;
   description: string | null;
   tagId: string | null;
+  /** Quantas unidades do item (2 Cocas) */
+  quantity: number;
 }
 
 const KEY_PREFIX: Record<TransactionType, string> = { Expense: "e", Income: "i", Transfer: "t" };
@@ -105,6 +109,7 @@ const toLine = (r: TransactionResponse): TransactionLine => ({
   refundedAmount: toCents(r.refundedAmount ?? 0),
   tagId: r.tagId ?? null,
   tagName: r.tagName ?? null,
+  quantity: r.quantity ?? 1,
 });
 
 export const transactionKeys = {
@@ -126,6 +131,7 @@ const toItems = (r: ExpenseResponse): ExpenseItem[] =>
     amount: toCents(i.amount ?? 0),
     description: i.description ?? null,
     tagId: i.tagId ?? null,
+    quantity: i.quantity ?? 1,
   }));
 
 const fetchExpense = async (id: string) => unwrap(api.GET("/api/Expense/{id}", { params: { path: { id } } }));
@@ -219,6 +225,8 @@ export interface TransactionDetail {
   refundedAmount: number;
   /** Só despesa sem itens */
   tagId: string | null;
+  /** Só despesa sem itens: quantas unidades */
+  quantity: number;
 }
 
 export interface ItemInput {
@@ -227,6 +235,8 @@ export interface ItemInput {
   amount: number;
   description: string;
   tagId: string | null;
+  /** Quantas unidades do item; null vale 1 */
+  quantity?: number | null;
 }
 
 export interface TransactionInput {
@@ -241,6 +251,8 @@ export interface TransactionInput {
   items?: ItemInput[];
   /** Só despesa sem itens; no PUT, null (ou sem) tira o marcador */
   tagId?: string | null;
+  /** Só despesa sem itens: quantas unidades; null (ou sem) vale 1, também no PUT */
+  quantity?: number | null;
 }
 
 type IncomeResponse = components["schemas"]["IncomeResponse"];
@@ -257,6 +269,7 @@ const toDetail = (type: EntryType, r: ExpenseResponse | IncomeResponse): Transac
   items: type === "Expense" ? toItems(r as ExpenseResponse) : [],
   refundedAmount: type === "Expense" ? toCents((r as ExpenseResponse).refundedAmount ?? 0) : 0,
   tagId: type === "Expense" ? ((r as ExpenseResponse).tagId ?? null) : null,
+  quantity: type === "Expense" ? ((r as ExpenseResponse).quantity ?? 1) : 1,
 });
 
 export async function fetchDetail(type: EntryType, id: string): Promise<TransactionDetail> {
@@ -290,11 +303,12 @@ const itemsBody = (items: ItemInput[] | undefined) =>
     amount: fromCents(i.amount),
     description: i.description.trim() || null,
     tagId: i.tagId,
+    quantity: i.quantity ?? null,
   }));
 
 async function createTransaction(input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null };
+    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null, quantity: input.quantity ?? null };
     const saved = await unwrap(api.POST("/api/Expense", { body }));
     return toDetail("Expense", saved);
   }
@@ -303,7 +317,7 @@ async function createTransaction(input: TransactionInput): Promise<TransactionDe
 
 async function updateTransaction(id: string, input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null };
+    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null, quantity: input.quantity ?? null };
     return toDetail("Expense", await unwrap(api.PUT("/api/Expense/{id}", { params: { path: { id } }, body })));
   }
   return toDetail(
@@ -460,6 +474,7 @@ export function useBulkUpdate() {
             description: detail.description,
             date: changes.date ?? detail.date,
             tagId: detail.tagId,
+            quantity: detail.quantity,
           });
           result.updated++;
         } catch {

@@ -217,8 +217,12 @@ public class AppDbContext : DbContext
                 .HasFilter("\"RecurringExpenseId\" IS NOT NULL");
 
             // The purchase and the number of the installment come together (or neither)
-            entity.ToTable(t => t.HasCheckConstraint(
-                "CK_Expenses_Installment", "(\"InstallmentId\" IS NULL) = (\"InstallmentNumber\" IS NULL)"));
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_Expenses_Installment", "(\"InstallmentId\" IS NULL) = (\"InstallmentNumber\" IS NULL)");
+                t.HasCheckConstraint("CK_Expenses_Quantity", "\"Quantity\" BETWEEN 1 AND 999");
+            });
         });
         modelBuilder.Entity<ExpenseItem>(entity =>
         {
@@ -233,6 +237,8 @@ public class AppDbContext : DbContext
 
             entity.Property(i => i.Description)
                 .HasMaxLength(255);
+
+            entity.ToTable(t => t.HasCheckConstraint("CK_ExpenseItems_Quantity", "\"Quantity\" BETWEEN 1 AND 999"));
 
             // The items belong to the expense: deleting it (or taking an item out of the list) removes them
             entity.HasOne(i => i.Expense)

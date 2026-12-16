@@ -33,6 +33,8 @@ export interface ParsedItem {
   /** Centavos */
   amount: number | null;
   description: string;
+  /** "2*coca": quantas unidades; null = não escrita (vale 1) */
+  quantity: number | null;
 }
 
 export interface ParsedQuick {
@@ -47,6 +49,8 @@ export interface ParsedQuick {
   description: string;
   /** Itens escritos depois do "="; null = lançamento comum */
   items: ParsedItem[] | null;
+  /** "3*pdq": quantas unidades (só despesa sem itens; numa compra mista, cada item tem a sua); null = não escrita */
+  quantity: number | null;
 }
 
 // Palavras de enfeite em volta do valor ("15 reais", "15 conto")
@@ -127,6 +131,17 @@ export function parseAmount(text: string): number | null {
   return null;
 }
 
+// "3*pdq" (ou "3 * pdq", "3×pdq"): quantas unidades, de 1 a 999. Sai do texto antes de ler o resto
+const QUANTITY = /(^|\s)([1-9]\d{0,2})\s*[*×]\s*/;
+function takeQuantity(text: string): { quantity: number | null; text: string } {
+  const match = QUANTITY.exec(text);
+  if (!match) return { quantity: null, text };
+  return {
+    quantity: Number(match[2]),
+    text: text.slice(0, match.index) + " " + text.slice(match.index + match[0].length),
+  };
+}
+
 // "hoje", "ontem", "anteontem", "15/03", "15/03/2026" → ISO
 function parseDateWord(word: string, today: string): string | null {
   if (word === "hoje") return today;
@@ -142,7 +157,8 @@ function parseDateWord(word: string, today: string): string | null {
 
 // Um item: valor, categoria e marcador (nome ou apelido) e o resto vira a descrição do item, em qualquer ordem.
 // Categoria do item: a escrita nele, senão a padrão do marcador (a do "=" entra depois, em parseQuick)
-function parseItem(text: string, categories: readonly ParserCategory[], tags: readonly ParserTag[]): ParsedItem {
+function parseItem(raw: string, categories: readonly ParserCategory[], tags: readonly ParserTag[]): ParsedItem {
+  const { quantity, text } = takeQuantity(raw);
   const found = findCategoryAndTag(
     tokenize(text),
     categories.filter((c) => c.type === "Expense"),
@@ -166,6 +182,7 @@ function parseItem(text: string, categories: readonly ParserCategory[], tags: re
     tagId: tag?.id ?? null,
     amount,
     description: rest.map((t) => t.raw).join(" "),
+    quantity,
   };
 }
 
@@ -182,9 +199,9 @@ export function parseQuick(
   tags: readonly ParserTag[] = [],
 ): ParsedQuick {
   const split = text.indexOf("=");
-  if (split < 0) return parseSingle(text, categories, accounts, tags, today);
+  if (split < 0) return parseSingle(text, categories, accounts, tags, today).parsed;
 
-  const head = parseSingle(text.slice(0, split), categories, accounts, tags, today);
+  const { parsed: head, rest: headRest } = parseSingle(text.slice(0, split), categories, accounts, tags, today);
   const items = text
     .slice(split + 1)
     .split("+")
@@ -196,6 +213,21 @@ export function parseQuick(
   for (const item of items) item.categoryId ??= inherited;
   const itemsTotal = items.every((i) => i.amount !== null) ? items.reduce((sum, i) => sum + (i.amount ?? 0), 0) : null;
 
+  // "5,75 pdq picpay = 3*pdq": um item só, com quantidade e sem valor, é quantos do lançamento, e não uma compra mista.
+  // O marcador do item vale quando o lançamento não tem ("5,75 lanche picpay = 3*pdq")
+  const only = items.length === 1 ? items[0] : null;
+  if (only && only.amount === null && only.quantity !== null && head.type !== "Income") {
+    const tagId = only.tagId ?? head.tagId;
+    const categoryId = head.categoryId ?? only.categoryId;
+    const description =
+      headRest ||
+      only.description ||
+      tags.find((t) => t.id === tagId)?.name ||
+      categories.find((c) => c.id === categoryId)?.name ||
+      "";
+    return { ...head, type: "Expense", categoryId, tagId, description, items: null, quantity: only.quantity };
+  }
+
   return {
     type: "Expense",
     amount: head.amount ?? (items.length ? itemsTotal : null),
@@ -205,16 +237,19 @@ export function parseQuick(
     date: head.date,
     description: head.description || headCategory?.name || "",
     items,
+    quantity: null,
   };
 }
 
+// O lançamento, e o que sobrou do texto como descrição (antes de cair no nome do marcador ou da categoria)
 function parseSingle(
-  text: string,
+  raw: string,
   categories: readonly ParserCategory[],
   accounts: readonly ParserAccount[],
   tags: readonly ParserTag[],
   today: string,
-): ParsedQuick {
+): { parsed: ParsedQuick; rest: string } {
+  const { quantity, text } = takeQuantity(raw);
   // Categoria e marcador: nome ou apelido, inteiro e seguido; o mais longo vence
   const found = findCategoryAndTag(tokenize(text), categories, tags);
   const category = found.category;
@@ -253,10 +288,12 @@ function parseSingle(
   }
 
   // O que sobrou é a descrição; sem sobra, vale o nome do marcador ou o da categoria ("pdq 7" → "Pão de queijo")
-  const description = rest.map((t) => t.raw).join(" ") || tag?.name || category?.name || "";
+  const restText = rest.map((t) => t.raw).join(" ");
+  const description = restText || tag?.name || category?.name || "";
+  const type: EntryType | null = category ? category.type : tag ? "Expense" : null;
 
-  return {
-    type: category ? category.type : tag ? "Expense" : null,
+  const parsed: ParsedQuick = {
+    type,
     amount,
     // A escrita vence; sem ela, a padrão do marcador ("5 coca" → Bebidas, "5 coca delivery" → Delivery)
     categoryId: category?.id ?? tag?.defaultCategoryId ?? null,
@@ -265,5 +302,8 @@ function parseSingle(
     date,
     description,
     items: null,
+    // Quantidade é do que foi comprado: não vale numa receita
+    quantity: type === "Income" ? null : quantity,
   };
+  return { parsed, rest: restText };
 }

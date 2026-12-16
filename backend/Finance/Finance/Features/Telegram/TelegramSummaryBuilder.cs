@@ -97,7 +97,7 @@ public class TelegramSummaryBuilder
         var tags = (await _tagService.GetTotalsAsync(userId, first, first.AddMonths(1).AddDays(-1)))
             .Where(t => t.Count > 0 && names.ContainsKey(t.TagId))
             .OrderByDescending(t => t.Amount)
-            .Select(t => new TelegramAmountLine(names[t.TagId], t.Amount, t.Count))
+            .Select(t => new TelegramAmountLine(names[t.TagId], t.Amount, t.Count, t.Units))
             .ToList();
         return new TelegramMonthTags(today.Year, today.Month, tags);
     }

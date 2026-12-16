@@ -220,4 +220,92 @@ public class QuickEntryParserTests
 
         Assert.All(parsed.Items!, item => Assert.Null(item.CategoryId));
     }
+
+    // Quantity: "3*pdq" = 3 pães de queijo
+    [Theory]
+    [InlineData("5,75 3*pdq picpay")]
+    [InlineData("5,75 3 * pdq picpay")]
+    [InlineData("3×pdq 5,75 picpay")]
+    public void Parse_ReadsTheQuantity_BeforeTheTag(string text)
+    {
+        var parsed = Parse(text);
+
+        Assert.Equal(3, parsed.Quantity);
+        Assert.Equal(5.75m, parsed.Amount);
+        Assert.Equal(PaoDeQueijo.Id, parsed.TagId);
+        Assert.Equal(Lanches.Id, parsed.CategoryId);
+        Assert.Equal(Picpay.Id, parsed.AccountId);
+        Assert.Equal("Pão de queijo", parsed.Description);
+        Assert.Null(parsed.Items);
+    }
+
+    [Fact]
+    public void Parse_LeavesTheQuantityEmpty_WhenNotWritten()
+    {
+        Assert.Null(Parse("8,75 coca picpay").Quantity);
+        // A number alone is the amount, not a quantity
+        Assert.Equal(3m, Parse("3 coca picpay").Amount);
+        Assert.Null(Parse("3 coca picpay").Quantity);
+    }
+
+    // The way it was written down: "5,75 pdq picpay = 3*pdq" is 3 pães de queijo, not a mixed purchase
+    [Fact]
+    public void Parse_TurnsASingleItemWithOnlyAQuantity_IntoTheQuantityOfTheEntry()
+    {
+        var parsed = Parse("5,75 pdq picpay = 3*pdq");
+
+        Assert.Null(parsed.Items);
+        Assert.Equal(CategoryType.Expense, parsed.Type);
+        Assert.Equal(3, parsed.Quantity);
+        Assert.Equal(5.75m, parsed.Amount);
+        Assert.Equal(PaoDeQueijo.Id, parsed.TagId);
+        Assert.Equal(Lanches.Id, parsed.CategoryId);
+        Assert.Equal(Picpay.Id, parsed.AccountId);
+        Assert.Equal("Pão de queijo", parsed.Description);
+    }
+
+    [Fact]
+    public void Parse_TakesTheItemsTag_WhenTheEntryHasNone()
+    {
+        var parsed = Parse("5,75 comida picpay = 3*pdq");
+
+        Assert.Null(parsed.Items);
+        Assert.Equal(3, parsed.Quantity);
+        Assert.Equal(PaoDeQueijo.Id, parsed.TagId);
+        // The category written before the "=" wins over the tag's default
+        Assert.Equal(Comida.Id, parsed.CategoryId);
+        Assert.Equal("Pão de queijo", parsed.Description);
+    }
+
+    [Fact]
+    public void Parse_ReadsTheQuantityOfEachItem_InAMixedPurchase()
+    {
+        var parsed = Parse("15 picpay = 2*coca 9 + 3*pdq 6");
+
+        Assert.NotNull(parsed.Items);
+        Assert.Null(parsed.Quantity);
+        Assert.Equal(2, parsed.Items[0].Quantity);
+        Assert.Equal(9m, parsed.Items[0].Amount);
+        Assert.Equal(Coca.Id, parsed.Items[0].TagId);
+        Assert.Equal(3, parsed.Items[1].Quantity);
+        Assert.Equal(6m, parsed.Items[1].Amount);
+        Assert.Equal(PaoDeQueijo.Id, parsed.Items[1].TagId);
+        Assert.Equal("", parsed.Items[1].Description);
+    }
+
+    [Fact]
+    public void Parse_KeepsAMixedPurchase_WhenTheOnlyItemHasAnAmount()
+    {
+        var parsed = Parse("5,75 picpay = 3*pdq 5,75");
+
+        Assert.NotNull(parsed.Items);
+        Assert.Single(parsed.Items);
+        Assert.Equal(3, parsed.Items[0].Quantity);
+    }
+
+    [Fact]
+    public void Parse_IgnoresTheQuantity_OnAnIncome()
+    {
+        Assert.Null(Parse("2*salário 1897,03 picpay saldo").Quantity);
+    }
 }

@@ -35,4 +35,5 @@ public record TelegramMonthCategories(int Year, int Month, decimal TotalExpense,
 // /marcadores: the month's spending by tag, the biggest first
 public record TelegramMonthTags(int Year, int Month, IReadOnlyList<TelegramAmountLine> Tags);
 
-public record TelegramAmountLine(string Name, decimal Amount, int Count);
+// Units: only tags (the quantities added up, "23 un."); null for categories
+public record TelegramAmountLine(string Name, decimal Amount, int Count, int? Units = null);

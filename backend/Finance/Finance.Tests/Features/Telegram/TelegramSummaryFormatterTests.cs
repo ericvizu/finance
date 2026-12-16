@@ -104,13 +104,15 @@ public class TelegramSummaryFormatterTests
     public void MonthTags_ListsTagsWithHowManyTimes()
     {
         var text = TelegramSummaryFormatter.MonthTags(new TelegramMonthTags(2026, 12,
-            [new("Coca", 35m, 4), new("Monster", 10m, 1)]));
+            [new("Pão de queijo", 44m, 8, 23), new("Coca", 35m, 4, 4), new("Monster", 10m, 1)]));
 
+        // Units only when a quantity was written ("3*pdq"); the price per unit always
         Assert.Equal(
             "<b>Marcadores em dezembro 2026</b>\n" +
             "\n" +
-            "#Coca R$ 35,00 (4 vezes)\n" +
-            "#Monster R$ 10,00 (1 vez)", text);
+            "#Pão de queijo R$ 44,00 (8 vezes · 23 un. · R$ 1,91 cada)\n" +
+            "#Coca R$ 35,00 (4 vezes · R$ 8,75 cada)\n" +
+            "#Monster R$ 10,00 (1 vez · R$ 10,00 cada)", text);
     }
 }
 

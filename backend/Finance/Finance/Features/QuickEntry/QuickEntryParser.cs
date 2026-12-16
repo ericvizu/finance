@@ -16,7 +16,7 @@ public record QuickTag(Guid Id, string Name, IReadOnlyList<string> Aliases, Guid
 public record QuickAccount(Guid Id, string Name);
 
 // One item of a mixed purchase written after the "=" ("10 monster + 5 pdq")
-public record QuickItem(Guid? CategoryId, Guid? TagId, decimal? Amount, string Description);
+public record QuickItem(Guid? CategoryId, Guid? TagId, decimal? Amount, string Description, int? Quantity = null);
 
 public record QuickParse(
     CategoryType? Type,
@@ -26,7 +26,8 @@ public record QuickParse(
     Guid? AccountId,
     DateOnly? Date,
     string Description,
-    IReadOnlyList<QuickItem>? Items // items written after the "="; null = a plain entry
+    IReadOnlyList<QuickItem>? Items, // items written after the "="; null = a plain entry
+    int? Quantity = null // "3*pdq": how many units (only an expense without items; each item has its own)
 );
 
 public static partial class QuickEntryParser
@@ -188,6 +189,8 @@ public static partial class QuickEntryParser
     // Item category: the one written in it, else the tag's default (the one before the "=" comes later, in Parse)
     private static QuickItem ParseItem(string text, IReadOnlyList<QuickCategory> categories, IReadOnlyList<QuickTag> tags)
     {
+        var (quantity, withoutQuantity) = TakeQuantity(text);
+        text = withoutQuantity;
         var (category, tag, tokens) = FindCategoryAndTag(
             Tokenize(text), categories.Where(c => c.Type == CategoryType.Expense).ToList(), tags);
 
@@ -207,7 +210,17 @@ public static partial class QuickEntryParser
         }
 
         return new QuickItem(
-            category?.Id ?? tag?.DefaultCategoryId, tag?.Id, amount, string.Join(" ", rest.Select(t => t.Raw)));
+            category?.Id ?? tag?.DefaultCategoryId, tag?.Id, amount, string.Join(" ", rest.Select(t => t.Raw)), quantity);
+    }
+
+    // "3*pdq" (or "3 * pdq", "3×pdq"): how many units, 1 to 999. Taken out of the text before the rest is read
+    private static (int? Quantity, string Text) TakeQuantity(string text)
+    {
+        var match = QuantityMark().Match(text);
+        return match.Success
+            ? (int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
+                text[..match.Index] + " " + text[(match.Index + match.Length)..])
+            : (null, text);
     }
 
     // "15 comida picpay = 10 monster + 5 pdq": before the "=", the entry (total, account, date, description); after it,
@@ -226,10 +239,10 @@ public static partial class QuickEntryParser
         var split = text.IndexOf('=');
         if (split < 0)
         {
-            return ParseSingle(text, categories, accounts, tags, today);
+            return ParseSingle(text, categories, accounts, tags, today).Parse;
         }
 
-        var head = ParseSingle(text[..split], categories, accounts, tags, today);
+        var (head, headRest) = ParseSingle(text[..split], categories, accounts, tags, today);
         var headCategory = categories.FirstOrDefault(c => c.Id == head.CategoryId);
         var inherited = headCategory?.Type == CategoryType.Expense ? headCategory.Id : (Guid?)null;
         var items = text[(split + 1)..]
@@ -240,6 +253,21 @@ public static partial class QuickEntryParser
             .Select(item => item.CategoryId == null ? item with { CategoryId = inherited } : item)
             .ToList();
         var itemsTotal = items.All(i => i.Amount != null) ? items.Sum(i => i.Amount!.Value) : (decimal?)null;
+
+        // "5,75 pdq picpay = 3*pdq": a single item with only a quantity (no amount) is how many of the entry, not a
+        // mixed purchase. The item's tag counts when the entry has none ("5,75 lanche picpay = 3*pdq")
+        if (items is [{ Amount: null, Quantity: not null } only] && head.Type != CategoryType.Income)
+        {
+            var tagId = only.TagId ?? head.TagId;
+            var tag = tags.FirstOrDefault(t => t.Id == tagId);
+            var categoryId = head.CategoryId ?? only.CategoryId;
+            var description = headRest.Length > 0 ? headRest
+                : only.Description.Length > 0 ? only.Description
+                : tag?.Name ?? categories.FirstOrDefault(c => c.Id == categoryId)?.Name ?? "";
+            return new QuickParse(
+                CategoryType.Expense, head.Amount, categoryId, tagId, head.AccountId, head.Date, description, null,
+                only.Quantity);
+        }
 
         return new QuickParse(
             CategoryType.Expense,
@@ -252,13 +280,17 @@ public static partial class QuickEntryParser
             items);
     }
 
-    private static QuickParse ParseSingle(
+    // The entry, and what was left of the text as the description (before the fallback to the tag's or category's name)
+    private static (QuickParse Parse, string RestText) ParseSingle(
         string text,
         IReadOnlyList<QuickCategory> categories,
         IReadOnlyList<QuickAccount> accounts,
         IReadOnlyList<QuickTag> tags,
         DateOnly today)
     {
+        var (quantity, withoutQuantity) = TakeQuantity(text);
+        text = withoutQuantity;
+
         // Category and tag: name or alias, whole and in a row; the longest wins
         var (category, foundTag, tokens) = FindCategoryAndTag(Tokenize(text), categories, tags);
         // A tag is only for expenses: with an income category written, it doesn't count
@@ -294,14 +326,12 @@ public static partial class QuickEntryParser
         }
 
         // What is left is the description; with nothing left, the tag's name or the category's ("pdq 7" -> "Pão de queijo")
-        var description = string.Join(" ", rest.Select(t => t.Raw));
-        if (description.Length == 0)
-        {
-            description = tag?.Name ?? category?.Name ?? "";
-        }
+        var restText = string.Join(" ", rest.Select(t => t.Raw));
+        var description = restText.Length > 0 ? restText : tag?.Name ?? category?.Name ?? "";
+        var type = category?.Type ?? (tag != null ? CategoryType.Expense : null);
 
-        return new QuickParse(
-            category?.Type ?? (tag != null ? CategoryType.Expense : null),
+        return (new QuickParse(
+            type,
             amount,
             // The written one wins; without it, the tag's default ("5 coca" -> Bebidas, "5 coca delivery" -> Delivery)
             category?.Id ?? tag?.DefaultCategoryId,
@@ -309,11 +339,16 @@ public static partial class QuickEntryParser
             account?.Value.Id,
             date,
             description,
-            null);
+            null,
+            // A quantity is for what was bought: not on an income
+            type == CategoryType.Income ? null : quantity), restText);
     }
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
+
+    [GeneratedRegex(@"(^|\s)([1-9]\d{0,2})\s*[*×]\s*")]
+    private static partial Regex QuantityMark();
 
     [GeneratedRegex(@"^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$")]
     private static partial Regex BrazilianAmount();

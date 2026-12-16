@@ -217,6 +217,9 @@ namespace Finance.Migrations
                     b.Property<int?>("InstallmentNumber")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("RecurringExpenseId")
                         .HasColumnType("uuid");
 
@@ -248,6 +251,8 @@ namespace Finance.Migrations
                     b.ToTable("Expenses", t =>
                         {
                             t.HasCheckConstraint("CK_Expenses_Installment", "(\"InstallmentId\" IS NULL) = (\"InstallmentNumber\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Expenses_Quantity", "\"Quantity\" BETWEEN 1 AND 999");
                         });
                 });
 
@@ -272,6 +277,9 @@ namespace Finance.Migrations
                     b.Property<Guid>("ExpenseId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("TagId")
                         .HasColumnType("uuid");
 
@@ -283,7 +291,10 @@ namespace Finance.Migrations
 
                     b.HasIndex("TagId");
 
-                    b.ToTable("ExpenseItems");
+                    b.ToTable("ExpenseItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_ExpenseItems_Quantity", "\"Quantity\" BETWEEN 1 AND 999");
+                        });
                 });
 
             modelBuilder.Entity("Finance.Entities.Income", b =>
