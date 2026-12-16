@@ -3986,6 +3986,8 @@ export interface components {
             items?: components["schemas"]["ExpenseItemRequest"][] | null;
             /** Format: uuid */
             tagId?: string | null;
+            /** Format: int32 */
+            quantity?: number | null;
         };
         CreateIncomeRequest: {
             /** Format: uuid */
@@ -4100,6 +4102,8 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             tagId?: string | null;
+            /** Format: int32 */
+            quantity?: number | null;
         };
         ExpenseItemResponse: {
             /** Format: uuid */
@@ -4111,6 +4115,8 @@ export interface components {
             description?: string | null;
             /** Format: uuid */
             tagId?: string | null;
+            /** Format: int32 */
+            quantity?: number;
         };
         ExpenseResponse: {
             /** Format: uuid */
@@ -4137,6 +4143,8 @@ export interface components {
             refundedAmount?: number;
             /** Format: uuid */
             tagId?: string | null;
+            /** Format: int32 */
+            quantity?: number;
         };
         ExpenseResponsePagedResponse: {
             items?: components["schemas"]["ExpenseResponse"][] | null;
@@ -4582,6 +4590,8 @@ export interface components {
             /** Format: double */
             amount?: number | null;
             description?: string | null;
+            /** Format: int32 */
+            quantity?: number | null;
         };
         QuickEntryParseRequest: {
             text?: string | null;
@@ -4606,6 +4616,8 @@ export interface components {
             description?: string | null;
             items?: components["schemas"]["QuickEntryItemPreview"][] | null;
             missing?: string[] | null;
+            /** Format: int32 */
+            quantity?: number | null;
             readonly ready?: boolean;
         };
         RecurringExpenseResponse: {
@@ -4914,6 +4926,8 @@ export interface components {
             /** Format: uuid */
             tagId?: string | null;
             tagName?: string | null;
+            /** Format: int32 */
+            quantity?: number;
         };
         TransactionResponsePagedResponse: {
             items?: components["schemas"]["TransactionResponse"][] | null;
@@ -4997,6 +5011,8 @@ export interface components {
             items?: components["schemas"]["ExpenseItemRequest"][] | null;
             /** Format: uuid */
             tagId?: string | null;
+            /** Format: int32 */
+            quantity?: number | null;
         };
         UpdateIncomeRequest: {
             /** Format: uuid */

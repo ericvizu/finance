@@ -21,6 +21,8 @@ export interface QuickDraft {
   description: string;
   /** Compra mista: os itens (a categoria fica em cada um); null = lançamento comum */
   items: ItemDraft[] | null;
+  /** "3*pdq": quantas unidades (só despesa sem itens); null vale 1. Rascunhos antigos não têm */
+  quantity?: number | null;
 }
 
 export type DraftField = keyof QuickDraft;
@@ -46,6 +48,7 @@ export const emptyDraft = (): QuickDraft => ({
   date: todayIso(),
   description: "",
   items: null,
+  quantity: null,
 });
 
 const initial = (): QuickState => ({
@@ -71,7 +74,7 @@ const listeners = new Set<() => void>();
 
 // Rascunho que ficou vazio (texto e campos apagados): o que tinha sido mexido à mão nesses campos deixa de valer,
 // para o texto voltar a preenchê-los
-export const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "tagId", "description", "items"];
+export const CONTENT_FIELDS: DraftField[] = ["amount", "categoryId", "tagId", "description", "items", "quantity"];
 
 export function setQuick(update: Partial<QuickState> | ((current: QuickState) => Partial<QuickState>)) {
   const changes = typeof update === "function" ? update(state) : update;

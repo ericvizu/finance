@@ -279,14 +279,14 @@ public class TelegramQuickEntryTests
         var preview = new QuickEntryPreview(
             CategoryType.Expense, 15m, Guid.NewGuid(), "Picpay", null, null, null, null, new DateOnly(2026, 12, 11), "Comida",
             [
-                new QuickEntryItemPreview(Guid.NewGuid(), "Comida › Bebidas", Guid.NewGuid(), "Monster", 10m, ""),
+                new QuickEntryItemPreview(Guid.NewGuid(), "Comida › Bebidas", Guid.NewGuid(), "Monster", 10m, "", 2),
                 new QuickEntryItemPreview(Guid.NewGuid(), "Comida › Lanches", null, null, 5m, "pão <de> queijo")
             ], []);
 
         Assert.Equal(
             "<b>Despesa</b> R$ 15,00 · Picpay\n" +
             "11/12/2026 · Comida\n" +
-            "• R$ 10,00 Comida › Bebidas #Monster\n" +
+            "• R$ 10,00 Comida › Bebidas 2× #Monster\n" +
             "• R$ 5,00 Comida › Lanches (pão &lt;de&gt; queijo)",
             TelegramEntryFormatter.Preview(preview));
     }
@@ -297,5 +297,19 @@ public class TelegramQuickEntryTests
         Assert.Equal(
             "<b>Despesa</b> R$ 8,75 · Picpay\nComida › Bebidas · #Coca\n11/12/2026 · Coca",
             TelegramEntryFormatter.Preview(Ready(new DateOnly(2026, 12, 11))));
+    }
+
+    [Fact]
+    public void Preview_ShowsTheQuantity()
+    {
+        var withTag = Ready(new DateOnly(2026, 12, 11)) with { Quantity = 3 };
+        var withoutTag = withTag with { TagId = null, TagName = null };
+
+        Assert.Equal(
+            "<b>Despesa</b> R$ 8,75 · Picpay\nComida › Bebidas · 3× #Coca\n11/12/2026 · Coca",
+            TelegramEntryFormatter.Preview(withTag));
+        Assert.Equal(
+            "<b>Despesa</b> R$ 8,75 · Picpay\nComida › Bebidas · 3 un.\n11/12/2026 · Coca",
+            TelegramEntryFormatter.Preview(withoutTag));
     }
 }

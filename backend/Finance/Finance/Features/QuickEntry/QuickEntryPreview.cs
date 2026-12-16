@@ -16,7 +16,8 @@ public record QuickEntryPreview(
     DateOnly Date,
     string Description,
     IReadOnlyList<QuickEntryItemPreview>? Items,
-    IReadOnlyList<string> Missing
+    IReadOnlyList<string> Missing,
+    int? Quantity = null // "3*pdq": units bought (expense without items); null = not written (1)
 )
 {
     public bool Ready => Missing.Count == 0;
@@ -28,5 +29,6 @@ public record QuickEntryItemPreview(
     Guid? TagId,
     string? TagName,
     decimal? Amount,
-    string Description
+    string Description,
+    int? Quantity = null // "2*coca": units of the item; null = not written (1)
 );
