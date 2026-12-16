@@ -1,0 +1,40 @@
+meta {
+  name: Parse Quick Entry with Quantity
+  type: http
+  seq: 5
+  tags: [
+    QuickEntry
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/QuickEntry/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "text": "5,75 qecat{{quickStamp}} qeconta{{quickStamp}} = 3*qecat{{quickStamp}}",
+    "date": "2026-03-15"
+  }
+}
+
+docs {
+  "3*x" is how many units. Written after the "=" as a single item with only a quantity (the way it is noted down,
+  "5,75 pdq picpay = 3*pdq"), it is the quantity of the entry, not a mixed purchase.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("the single item with only a quantity becomes the quantity of the entry", function () {
+    expect(res.body.items).to.equal(null);
+    expect(res.body.quantity).to.equal(3);
+    expect(res.body.amount).to.equal(5.75);
+    expect(res.body.categoryId).to.equal(bru.getGlobalEnvVar("idQuickCategory"));
+    expect(res.body.ready).to.equal(true);
+  });
+}

@@ -1,7 +1,7 @@
 meta {
   name: Delete Tag Test Data
   type: http
-  seq: 11
+  seq: 13
   tags: [
     Tag
   ]
@@ -28,6 +28,7 @@ script:post-response {
   const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
   await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagExpense"), headers);
   await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagCocaExpense"), headers);
+  await axios.delete(baseUrl + "/api/Expense/" + bru.getGlobalEnvVar("idTagQuantityExpense"), headers);
   await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idTagBebidas"), headers);
   await axios.delete(baseUrl + "/api/Category/" + bru.getGlobalEnvVar("idTagGroup"), headers);
   await axios.delete(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idTagAccount"), headers);

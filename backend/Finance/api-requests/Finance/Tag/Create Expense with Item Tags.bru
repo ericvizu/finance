@@ -20,7 +20,7 @@ body:json {
     "date": "2026-08-15",
     "description": "Mercado",
     "items": [
-      { "categoryId": "{{idTagBebidas}}", "amount": 5.00, "tagId": "{{idTagMonster}}" },
+      { "categoryId": "{{idTagBebidas}}", "amount": 5.00, "tagId": "{{idTagMonster}}", "quantity": 2 },
       { "categoryId": "{{idTagBebidas}}", "amount": 10.00, "description": "Água" }
     ]
   }
@@ -41,5 +41,10 @@ tests {
     expect(res.body.items[0].tagId).to.equal(bru.getGlobalEnvVar("idTagMonster"));
     expect(res.body.items[1].tagId).to.equal(null);
     expect(res.body.tagId).to.equal(null);
+  });
+
+  test("each item keeps its quantity (1 when not sent)", function () {
+    expect(res.body.items[0].quantity).to.equal(2);
+    expect(res.body.items[1].quantity).to.equal(1);
   });
 }
