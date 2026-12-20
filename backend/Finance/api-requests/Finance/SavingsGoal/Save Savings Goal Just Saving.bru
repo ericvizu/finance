@@ -1,0 +1,54 @@
+meta {
+  name: Save Savings Goal Just Saving
+  type: http
+  seq: 11
+  tags: [
+    SavingsGoal
+  ]
+}
+
+put {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  Without a target amount the cofrinho just keeps saving: it stays on the list with its balance, and the goal fields
+  come back empty.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("just saving: no goal, no progress, same money", function () {
+    expect(res.body.accountId).to.equal(bru.getGlobalEnvVar("idGoalAccount"));
+    expect(res.body.targetAmount).to.equal(null);
+    expect(res.body.targetDate).to.equal(null);
+    expect(res.body.balance).to.equal(2000);
+    expect(res.body.remaining).to.equal(null);
+    expect(res.body.progress).to.equal(null);
+    expect(res.body.reached).to.equal(false);
+    expect(res.body.monthsLeft).to.equal(null);
+    expect(res.body.monthlyNeeded).to.equal(null);
+  });
+  
+  test("still on the list", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const all = await axios.get(baseUrl + "/api/SavingsGoal", headers);
+    const goal = all.data.find((g) => g.accountId === bru.getGlobalEnvVar("idGoalAccount"));
+    expect(goal.targetAmount).to.equal(null);
+  });
+}

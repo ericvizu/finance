@@ -35,7 +35,7 @@ public class SavingsGoalServiceTests
         }
     }
 
-    private SavingsGoalRow Row(decimal target, decimal balance, DateOnly? date = null, decimal saved = 0m) =>
+    private SavingsGoalRow Row(decimal? target, decimal balance, DateOnly? date = null, decimal saved = 0m) =>
         new(_porta.Id, "Porta", target, date, DateTime.UtcNow, balance, saved);
 
     [Fact]
@@ -80,6 +80,59 @@ public class SavingsGoalServiceTests
         Assert.Null(goals[0].MonthlyNeeded);
         Assert.Equal(1, goals[1].MonthsLeft);
         Assert.Equal(900m, goals[1].MonthlyNeeded);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithoutTarget_JustShowsWhatIsSaved()
+    {
+        Rows(Row(null, 2500m, saved: 300m));
+
+        var goal = (await _service.GetAllAsync(_userId)).Single();
+
+        Assert.Null(goal.TargetAmount);
+        Assert.Equal(2500m, goal.Balance);
+        Assert.Equal(300m, goal.SavedThisMonth);
+        Assert.Null(goal.Remaining);
+        Assert.Null(goal.Progress);
+        Assert.False(goal.Reached);
+        Assert.Null(goal.MonthsLeft);
+        Assert.Null(goal.MonthlyNeeded);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithoutTarget_CreatesACofrinhoThatJustSaves()
+    {
+        Rows(Row(null, 0m));
+
+        var result = await _service.SaveAsync(_porta.Id, new SaveSavingsGoalRequest(), _userId);
+
+        _repository.Received(1).Add(Arg.Is<SavingsGoal>(g =>
+            g.AccountId == _porta.Id && g.TargetAmount == null && g.TargetDate == null));
+        Assert.Null(result.TargetAmount);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithoutTarget_ClearsTheGoalAndItsDate()
+    {
+        var goal = new SavingsGoal { AccountId = _porta.Id, TargetAmount = 100m, TargetDate = new DateOnly(2027, 5, 1) };
+        _repository.GetByAccountIdAsync(_porta.Id, _userId).Returns(goal);
+        Rows(Row(null, 0m));
+
+        await _service.SaveAsync(_porta.Id, new SaveSavingsGoalRequest(), _userId);
+
+        Assert.Null(goal.TargetAmount);
+        Assert.Null(goal.TargetDate);
+        _repository.DidNotReceive().Remove(Arg.Any<SavingsGoal>());
+    }
+
+    [Fact]
+    public async Task SaveAsync_Throws_WhenADateHasNoTarget()
+    {
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.SaveAsync(_porta.Id, new SaveSavingsGoalRequest(null, new DateOnly(2027, 3, 1)), _userId));
+
+        Assert.Contains("needs a target amount", ex.Message);
+        _repository.DidNotReceive().Add(Arg.Any<SavingsGoal>());
     }
 
     [Fact]

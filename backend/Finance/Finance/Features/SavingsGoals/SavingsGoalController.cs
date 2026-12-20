@@ -36,8 +36,8 @@ public class SavingsGoalController : BaseApiController
         return Ok(result);
     }
 
-    // Creates or replaces the goal. Unknown account -> 404; not a Bank or Cash account, invalid amount or a target
-    // date in a past month -> 400
+    // Creates the cofrinho or replaces its goal (no target amount = just saving). Unknown account -> 404; not a Bank
+    // or Cash account, invalid amount, a target date without an amount or in a past month -> 400
     [HttpPut("{accountId:guid}")]
     public async Task<ActionResult<SavingsGoalResponse>> Save(Guid accountId, [FromBody] SaveSavingsGoalRequest request)
     {

@@ -4,20 +4,21 @@ import { unwrap } from "../../lib/api/errors";
 import type { components } from "../../lib/api/schema";
 import { fromCents, toCents } from "../../lib/money";
 
-// Cofrinho: a meta de uma conta (Conta ou Dinheiro). O dinheiro é o saldo da conta, que as transferências alimentam
+// Cofrinho: uma conta (Conta ou Dinheiro) marcada para guardar, com ou sem meta. O dinheiro é o saldo da conta, que
+// as transferências alimentam
 export interface SavingsGoal {
   accountId: string;
   accountName: string;
-  /** Centavos */
-  targetAmount: number;
+  /** Centavos; null = sem meta, só guardando */
+  targetAmount: number | null;
   /** "aaaa-mm-dd"; null = sem prazo */
   targetDate: string | null;
   /** Centavos: o saldo da conta */
   balance: number;
-  /** Centavos: o que falta (0 quando chegou) */
-  remaining: number;
-  /** Percentual (passa de 100 quando sobra) */
-  progress: number;
+  /** Centavos: o que falta (0 quando chegou; null sem meta) */
+  remaining: number | null;
+  /** Percentual (passa de 100 quando sobra; null sem meta) */
+  progress: number | null;
   reached: boolean;
   /** Centavos: transferências que entraram − saíram neste mês */
   savedThisMonth: number;
@@ -28,8 +29,8 @@ export interface SavingsGoal {
 }
 
 export interface SavingsGoalInput {
-  /** Centavos */
-  targetAmount: number;
+  /** Centavos; null = só guardando (aí o prazo também vai null) */
+  targetAmount: number | null;
   targetDate: string | null;
 }
 
@@ -38,11 +39,11 @@ type SavingsGoalResponse = components["schemas"]["SavingsGoalResponse"];
 const toGoal = (r: SavingsGoalResponse): SavingsGoal => ({
   accountId: r.accountId ?? "",
   accountName: r.accountName ?? "",
-  targetAmount: toCents(r.targetAmount ?? 0),
+  targetAmount: r.targetAmount == null ? null : toCents(r.targetAmount),
   targetDate: r.targetDate ?? null,
   balance: toCents(r.balance ?? 0),
-  remaining: toCents(r.remaining ?? 0),
-  progress: r.progress ?? 0,
+  remaining: r.remaining == null ? null : toCents(r.remaining),
+  progress: r.progress ?? null,
   reached: r.reached ?? false,
   savedThisMonth: toCents(r.savedThisMonth ?? 0),
   monthsLeft: r.monthsLeft ?? null,
@@ -66,7 +67,10 @@ export function useSaveSavingsGoal() {
         await unwrap(
           api.PUT("/api/SavingsGoal/{accountId}", {
             params: { path: { accountId } },
-            body: { targetAmount: fromCents(input.targetAmount), targetDate: input.targetDate },
+            body: {
+              targetAmount: input.targetAmount == null ? null : fromCents(input.targetAmount),
+              targetDate: input.targetDate,
+            },
           }),
         ),
       ),
@@ -74,7 +78,7 @@ export function useSaveSavingsGoal() {
   });
 }
 
-// Tira só a meta: a conta e o dinheiro ficam
+// Tira a conta dos cofrinhos: a conta e o dinheiro ficam
 export function useDeleteSavingsGoal() {
   const queryClient = useQueryClient();
   return useMutation({

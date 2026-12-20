@@ -779,16 +779,20 @@ public class AppDbContext : DbContext
             // One per account: the account id is also the key
             entity.HasKey(g => g.AccountId);
 
-            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation)
+            // Monetary value (Precision is mandatory for PostgreSQL to avoid decimal truncation); null = just saving
             entity.Property(g => g.TargetAmount)
-                .HasPrecision(18, 2)
-                .IsRequired();
+                .HasPrecision(18, 2);
 
             // CreatedAt configurations, auto set to now
             entity.Property(g => g.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-            entity.ToTable(t => t.HasCheckConstraint("CK_SavingsGoals_TargetAmount", "\"TargetAmount\" > 0"));
+            // A null target passes the first check (NULL > 0 isn't false); a date needs a target
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_SavingsGoals_TargetAmount", "\"TargetAmount\" > 0");
+                t.HasCheckConstraint("CK_SavingsGoals_TargetDate", "\"TargetDate\" IS NULL OR \"TargetAmount\" IS NOT NULL");
+            });
 
             // The goal goes away with the account (the money is the account's)
             entity.HasOne(g => g.Account)

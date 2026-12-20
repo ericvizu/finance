@@ -672,10 +672,15 @@ Pedido e aprovado em 20/12/2026: um cofrinho que só vai guardando, sem meta (ho
 - **Tirar a meta** deixa o cofrinho como "só guardando"; **Tirar dos cofrinhos** é o que o "Tirar a meta" fazia (a conta e o dinheiro ficam).
 - **Banco:** `TargetAmount` passa a aceitar vazio (migration `AllowSavingsGoalWithoutTarget`); o check "> 0" continua para quando há meta.
 - Commits:
-  - [ ] `feat: savings goal without target amount`
-  - [ ] `feat: savings without target on the cofrinhos page`
-  - [ ] `misc: bruno files updated`
-  - [ ] `misc: roadmap updated`
+  - [x] `feat: savings goal without target amount`
+  - [x] `feat: savings without target on the cofrinhos page`
+  - [x] `misc: bruno files updated`
+  - [x] `misc: roadmap updated`
+
+> Feito (20/12/2026). Migration `AllowSavingsGoalWithoutTarget`: `TargetAmount` aceita vazio, e o check novo `CK_SavingsGoals_TargetDate` não deixa um prazo sem meta. O "> 0" continua valendo, porque o vazio passa nele. O Down tira dos cofrinhos os que estão sem meta (as contas ficam). Na API, o `PUT` sem `targetAmount` cria ou deixa o cofrinho "só guardando" (meta e prazo vazios), e prazo sem meta → 400. Na resposta, `targetAmount`, `remaining` e `progress` vêm `null`, e `reached` vem `false`.
+> - **Tela:** o painel passa a se chamar Cofrinhos. Sem meta, a tabela mostra "só guardando" e "—", e o painel do cofrinho mostra só o Guardado e o Guardado este mês. O "Com meta | Só guardando" aparece no Novo cofrinho e na seção Meta. Tirar a meta = escolher Só guardando e Salvar (com um aviso de que o dinheiro não muda). O botão vermelho virou "Tirar dos cofrinhos".
+> - **Testado:** 563 testes unitários (4 novos), `has-pending-model-changes` limpo, migration aplicada na finance_dev, Bruno completo na dev API (276 requests, 558 testes; "without Amount" virou "with Date but no Amount" e há o novo "Just Saving") e build de produção do front. No navegador da dev, o cofrinho "Reserva" foi criado só guardando com 2.500,00 e recebeu 300,00 (2.800,00, 300,00 no mês). Com a meta de 4.000,00 foi a 70%; ao voltar para Só guardando, ficou com os mesmos 2.800,00.
+> - O app real ainda não tem essa migration: vai numa próxima versão, quando for pedida.
 
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
