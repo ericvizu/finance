@@ -33,6 +33,12 @@
   background: var(--c);
 }
 
+/* O grupo (categoria de cima) tem a bolinha um pouco maior que a das subcategorias */
+.dot[data-parent] {
+  width: 11px;
+  height: 11px;
+}
+
 .create {
   margin-top: 4px;
   border-top: 1px solid var(--line);

@@ -7,6 +7,8 @@ export interface ComboOption {
   group?: string;
   /** Cor do grupo, se houver */
   color?: string | null;
+  /** É o próprio grupo (categoria de cima): a bolinha dele é um pouco maior que a das subcategorias */
+  isParent?: boolean;
   aliases?: readonly string[];
 }
 

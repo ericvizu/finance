@@ -177,7 +177,12 @@ export function ComboBox({
       <FieldLabel label={label} isRequired={props.isRequired} />
       <Group className={styles.control} onKeyDownCapture={handleKeyDownCapture}>
         {selected?.color && input === selected.name && (
-          <i className={comboStyles.dot} style={{ "--c": selected.color } as CSSProperties} aria-hidden />
+          <i
+            className={comboStyles.dot}
+            data-parent={selected.isParent || undefined}
+            style={{ "--c": selected.color } as CSSProperties}
+            aria-hidden
+          />
         )}
         <Input ref={inputRef} className={styles.input} placeholder={placeholder} />
         {isClearable && !props.isDisabled && (value !== null || input) && (
@@ -224,7 +229,11 @@ export function ComboBox({
                 {item.option.group && (
                   <small className={comboStyles.group}>
                     {item.option.color && (
-                      <i className={comboStyles.dot} style={{ "--c": item.option.color } as CSSProperties} />
+                      <i
+                        className={comboStyles.dot}
+                        data-parent={item.option.isParent || undefined}
+                        style={{ "--c": item.option.color } as CSSProperties}
+                      />
                     )}
                     {item.option.group}
                   </small>

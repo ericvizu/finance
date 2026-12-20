@@ -57,6 +57,7 @@ export function useCategoryLookup(): CategoryLookup {
           // Grupo ou categoria solta: à direita, o tipo (com os dois tipos na lista dá para saber qual é qual)
           group: type ? (children.length ? "Grupo" : undefined) : TYPE_GROUP[category.type],
           color: category.color,
+          isParent: true,
           aliases: category.aliases,
         },
         ...children.map((child) => ({
