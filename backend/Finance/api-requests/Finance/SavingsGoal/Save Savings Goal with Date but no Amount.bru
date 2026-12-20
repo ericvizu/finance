@@ -1,5 +1,5 @@
 meta {
-  name: Save Savings Goal without Amount
+  name: Save Savings Goal with Date but no Amount
   type: http
   seq: 3
   tags: [
@@ -21,6 +21,10 @@ body:json {
   {
     "targetDate": "{{goalInThreeMonths}}"
   }
+}
+
+docs {
+  The target amount is optional (without it the cofrinho just keeps saving), but a date needs one.
 }
 
 tests {
