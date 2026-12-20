@@ -5,8 +5,9 @@ using Finance.Shared;
 
 namespace Finance.Features.SavingsGoals;
 
-// Cofrinhos: a goal on a Bank or Cash account. The money is the account balance, fed by transfers (Guardar);
-// removing the goal keeps the account and its money
+// Cofrinhos: a Bank or Cash account marked as savings, with an optional goal. The money is the account balance, fed
+// by transfers (Guardar); without a target amount it just keeps saving. Removing the cofrinho keeps the account and
+// its money
 public class SavingsGoalService : ISavingsGoalService
 {
     private readonly ISavingsGoalRepository _repository;
@@ -39,8 +40,8 @@ public class SavingsGoalService : ISavingsGoalService
         return row is null ? null : MapToResponse(row, today);
     }
 
-    // Creates the goal or replaces it. Unknown account -> 404; not a Bank or Cash account, or a target date
-    // changed to a month already gone -> 400
+    // Creates the cofrinho or replaces its goal. Unknown account -> 404; not a Bank or Cash account, a target date
+    // without a target amount, or a target date changed to a month already gone -> 400
     public async Task<SavingsGoalResponse> SaveAsync(Guid accountId, SaveSavingsGoalRequest request, Guid userId)
     {
         var account = await _accountRepository.GetByIdAsync(accountId, userId)
@@ -49,6 +50,11 @@ public class SavingsGoalService : ISavingsGoalService
         if (account.Type is not (AccountType.Bank or AccountType.Cash))
         {
             throw new ArgumentException("A savings goal needs an account of type Bank or Cash.");
+        }
+
+        if (request.TargetDate is not null && request.TargetAmount is null)
+        {
+            throw new ArgumentException("A target date needs a target amount.");
         }
 
         var today = BrasiliaClock.Today(_timeProvider);
@@ -69,7 +75,7 @@ public class SavingsGoalService : ISavingsGoalService
             goal.UpdatedAt = DateTime.UtcNow;
         }
 
-        goal.TargetAmount = request.TargetAmount!.Value;
+        goal.TargetAmount = request.TargetAmount;
         goal.TargetDate = request.TargetDate;
         await _repository.SaveChangesAsync();
 
@@ -98,7 +104,15 @@ public class SavingsGoalService : ISavingsGoalService
 
     private static SavingsGoalResponse MapToResponse(SavingsGoalRow row, DateOnly today)
     {
-        var remaining = Math.Max(0, row.TargetAmount - row.Balance);
+        if (row.TargetAmount is not { } target)
+        {
+            // Just saving: only the balance and what came in this month
+            return new SavingsGoalResponse(
+                row.AccountId, row.AccountName, null, null, row.Balance, null, null, false, row.SavedThisMonth, null,
+                null, row.CreatedAt);
+        }
+
+        var remaining = Math.Max(0, target - row.Balance);
         var reached = remaining == 0;
         int? monthsLeft = row.TargetDate is { } date ? Math.Max(1, MonthIndex(date) - MonthIndex(today) + 1) : null;
         decimal? monthlyNeeded = monthsLeft is { } months && !reached
@@ -108,11 +122,11 @@ public class SavingsGoalService : ISavingsGoalService
         return new SavingsGoalResponse(
             row.AccountId,
             row.AccountName,
-            row.TargetAmount,
+            target,
             row.TargetDate,
             row.Balance,
             remaining,
-            Math.Round(row.Balance / row.TargetAmount * 100, 1, MidpointRounding.AwayFromZero),
+            Math.Round(row.Balance / target * 100, 1, MidpointRounding.AwayFromZero),
             reached,
             row.SavedThisMonth,
             monthsLeft,

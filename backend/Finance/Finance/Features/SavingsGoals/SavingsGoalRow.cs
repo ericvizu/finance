@@ -4,7 +4,7 @@ namespace Finance.Features.SavingsGoals;
 public record SavingsGoalRow(
     Guid AccountId,
     string AccountName,
-    decimal TargetAmount,
+    decimal? TargetAmount,
     DateOnly? TargetDate,
     DateTime CreatedAt,
     decimal Balance,

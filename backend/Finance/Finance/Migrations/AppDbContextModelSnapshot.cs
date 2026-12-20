@@ -832,7 +832,7 @@ namespace Finance.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<decimal>("TargetAmount")
+                    b.Property<decimal?>("TargetAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
@@ -847,6 +847,8 @@ namespace Finance.Migrations
                     b.ToTable("SavingsGoals", t =>
                         {
                             t.HasCheckConstraint("CK_SavingsGoals_TargetAmount", "\"TargetAmount\" > 0");
+
+                            t.HasCheckConstraint("CK_SavingsGoals_TargetDate", "\"TargetDate\" IS NULL OR \"TargetAmount\" IS NOT NULL");
                         });
                 });
 
