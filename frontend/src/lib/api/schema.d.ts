@@ -4822,15 +4822,15 @@ export interface components {
             accountId?: string;
             accountName?: string | null;
             /** Format: double */
-            targetAmount?: number;
+            targetAmount?: number | null;
             /** Format: date */
             targetDate?: string | null;
             /** Format: double */
             balance?: number;
             /** Format: double */
-            remaining?: number;
+            remaining?: number | null;
             /** Format: double */
-            progress?: number;
+            progress?: number | null;
             reached?: boolean;
             /** Format: double */
             savedThisMonth?: number;

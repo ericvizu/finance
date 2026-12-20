@@ -25,7 +25,14 @@ const NEW = "new";
 // "2027-03-10" → "Março de 2027" (o prazo vale pelo mês)
 const monthOf = (iso: string) => `${monthName(Number(iso.slice(5, 7)))} de ${iso.slice(0, 4)}`;
 
-// Cofrinhos (Porta, Presentes): a meta de uma conta, o quanto já tem e quanto guardar por mês até o prazo
+type TargetMode = "target" | "saving";
+const TARGET_MODES = [
+  { value: "target", label: "Com meta" },
+  { value: "saving", label: "Só guardando" },
+] as const;
+
+// Cofrinhos (Porta, Presentes, a reserva): o quanto já tem e, com meta, quanto falta e quanto guardar por mês até o
+// prazo; sem meta, só vai guardando
 export default function SavingsGoalsPage() {
   const goals = useSavingsGoals();
   const accounts = useAccounts();
@@ -77,8 +84,8 @@ export default function SavingsGoalsPage() {
       />
       <SidePanelLayout panel={panel}>
         <Panel
-          title="Metas"
-          subtitle={goals.data && (list.length === 0 ? "nenhuma ainda" : `${formatCents(totalSaved)} guardados`)}
+          title="Cofrinhos"
+          subtitle={goals.data && (list.length === 0 ? "nenhum ainda" : `${formatCents(totalSaved)} guardados`)}
         >
           {goals.isPending ? (
             <LoadingState />
@@ -113,16 +120,18 @@ export default function SavingsGoalsPage() {
                       {g.targetDate && <span className={styles.sub}>até {monthOf(g.targetDate).toLowerCase()}</span>}
                     </Cell>
                     <Cell>
-                      <ProgressBar goal={g} />
+                      {g.progress == null ? <span className="muted">só guardando</span> : <ProgressBar goal={g} />}
                     </Cell>
                     <Cell numeric align="end">
                       {formatCents(g.balance)}
                     </Cell>
                     <Cell numeric align="end">
-                      {formatCents(g.targetAmount)}
+                      {g.targetAmount == null ? <span className="muted">—</span> : formatCents(g.targetAmount)}
                     </Cell>
                     <Cell numeric align="end">
-                      {g.reached ? (
+                      {g.targetAmount == null ? (
+                        <span className="muted">—</span>
+                      ) : g.reached ? (
                         <span className="pos">chegou</span>
                       ) : g.monthlyNeeded != null ? (
                         formatCents(g.monthlyNeeded)
@@ -138,8 +147,9 @@ export default function SavingsGoalsPage() {
           <p className={styles.note}>
             <Info size={14} aria-hidden />
             <span>
-              Um cofrinho é uma conta com meta: o que tem nele é o saldo da conta. Guardar dinheiro é uma transferência
-              de outra conta sua para ele (não conta como despesa). Com um prazo, o app calcula quanto guardar por mês.
+              Um cofrinho é uma conta separada para guardar: o que tem nele é o saldo da conta. Guardar dinheiro é uma
+              transferência de outra conta sua para ele (não conta como despesa). Ele pode ter uma meta ou só ir
+              guardando; com meta e prazo, o app calcula quanto guardar por mês.
             </span>
           </p>
         </Panel>
@@ -148,19 +158,30 @@ export default function SavingsGoalsPage() {
   );
 }
 
+// Só para cofrinho com meta
 function ProgressBar({ goal }: { goal: SavingsGoal }) {
-  const width = Math.max(0, Math.min(100, goal.progress));
+  const progress = goal.progress ?? 0;
+  const width = Math.max(0, Math.min(100, progress));
   return (
     <span className={styles.progress}>
       <span className={styles.bar} aria-hidden>
         <span className={styles.fill} data-reached={goal.reached || undefined} style={{ width: `${width}%` }} />
       </span>
-      <span className="num">{goal.progress.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span>
+      <span className="num">{progress.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span>
     </span>
   );
 }
 
-// Meta e prazo, os mesmos campos ao criar e ao editar
+// O que vai para a API: só guardando manda meta e prazo vazios
+const targetInput = (mode: TargetMode, amount: number | null, date: string | null) =>
+  mode === "target" ? { targetAmount: amount!, targetDate: date } : { targetAmount: null, targetDate: null };
+
+// "Com meta | Só guardando", ao criar e ao editar
+function TargetModeControl({ value, onChange }: { value: TargetMode; onChange: (value: TargetMode) => void }) {
+  return <SegmentedControl aria-label="Meta do cofrinho" options={TARGET_MODES} value={value} onChange={onChange} />;
+}
+
+// Meta e prazo, os mesmos campos ao criar e ao editar (só com meta)
 function GoalFields(props: {
   amount: number | null;
   onAmount: (value: number | null) => void;
@@ -196,7 +217,7 @@ const MODES = [
   { value: "existing", label: "Conta que já existe" },
 ] as const;
 
-// Novo cofrinho: cria a conta (com o que já está guardado) ou põe a meta numa conta que já existe
+// Novo cofrinho: cria a conta (com o que já está guardado) ou usa uma conta que já existe, com meta ou só guardando
 function NewGoalPanel({
   accounts,
   onClose,
@@ -210,6 +231,7 @@ function NewGoalPanel({
   const [name, setName] = useState("");
   const [initial, setInitial] = useState<number | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
+  const [targetMode, setTargetMode] = useState<TargetMode>("target");
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [datePending, setDatePending] = useState(false);
@@ -220,8 +242,8 @@ function NewGoalPanel({
   const errors = {
     name: mode === "new" ? nameError(name, 3) : undefined,
     account: mode === "existing" && !accountId ? "Escolha a conta." : undefined,
-    amount: amount ? undefined : "Informe a meta.",
-    date: datePending ? "Data inválida." : undefined,
+    amount: targetMode === "saving" || amount ? undefined : "Informe a meta.",
+    date: targetMode === "target" && datePending ? "Data inválida." : undefined,
   };
 
   async function submit(e: FormEvent) {
@@ -233,7 +255,7 @@ function NewGoalPanel({
         mode === "new"
           ? (await saveAccount.mutateAsync({ input: { name, type: "Bank", initialBalance: initial ?? 0 } })).id
           : accountId!;
-      await saveGoal.mutateAsync({ accountId: id, input: { targetAmount: amount!, targetDate: date } });
+      await saveGoal.mutateAsync({ accountId: id, input: targetInput(targetMode, amount, date) });
       onSaved(id);
     } catch {
       // o erro aparece pelo error de cada mutation
@@ -271,15 +293,22 @@ function NewGoalPanel({
               errorMessage={submitted ? errors.account : undefined}
             />
           )}
-          <GoalFields
-            amount={amount}
-            onAmount={setAmount}
-            date={date}
-            onDate={setDate}
-            onDatePending={setDatePending}
-            errors={submitted ? errors : {}}
-          />
         </FormGrid>
+        <TargetModeControl value={targetMode} onChange={setTargetMode} />
+        {targetMode === "target" ? (
+          <FormGrid>
+            <GoalFields
+              amount={amount}
+              onAmount={setAmount}
+              date={date}
+              onDate={setDate}
+              onDatePending={setDatePending}
+              errors={submitted ? errors : {}}
+            />
+          </FormGrid>
+        ) : (
+          <PanelNote>Sem meta: o cofrinho mostra só quanto tem e quanto entrou no mês.</PanelNote>
+        )}
         {error && <InlineError>{errorMessage(error)}</InlineError>}
         <PanelActions>
           <Button type="submit" size="sm" variant="primary" isPending={saveAccount.isPending || saveGoal.isPending}>
@@ -295,8 +324,9 @@ function NewGoalPanel({
   );
 }
 
-// Um cofrinho: guardar (transferência para ele), mudar a meta ou tirar a meta
+// Um cofrinho: guardar (transferência para ele), pôr, mudar ou tirar a meta, ou tirar a conta dos cofrinhos
 function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: Account[]; onClose: () => void }) {
+  const [targetMode, setTargetMode] = useState<TargetMode>(goal.targetAmount == null ? "saving" : "target");
   const [amount, setAmount] = useState<number | null>(goal.targetAmount);
   const [date, setDate] = useState<string | null>(goal.targetDate);
   const [datePending, setDatePending] = useState(false);
@@ -305,7 +335,10 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
   const save = useSaveSavingsGoal();
   const remove = useDeleteSavingsGoal();
 
-  const errors = { amount: amount ? undefined : "Informe a meta.", date: datePending ? "Data inválida." : undefined };
+  const errors = {
+    amount: targetMode === "saving" || amount ? undefined : "Informe a meta.",
+    date: targetMode === "target" && datePending ? "Data inválida." : undefined,
+  };
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -313,7 +346,7 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
     remove.reset();
     if (Object.values(errors).some(Boolean)) return;
     save.mutate(
-      { accountId: goal.accountId, input: { targetAmount: amount!, targetDate: date } },
+      { accountId: goal.accountId, input: targetInput(targetMode, amount, date) },
       { onSuccess: () => setSaved(true) },
     );
   }
@@ -323,10 +356,14 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
       <dl className={styles.summary}>
         <dt>Guardado</dt>
         <dd className="num">{formatCents(goal.balance)}</dd>
-        <dt>Falta</dt>
-        <dd className="num">
-          {goal.reached ? <span className="pos">chegou na meta</span> : formatCents(goal.remaining)}
-        </dd>
+        {goal.remaining != null && (
+          <>
+            <dt>Falta</dt>
+            <dd className="num">
+              {goal.reached ? <span className="pos">chegou na meta</span> : formatCents(goal.remaining)}
+            </dd>
+          </>
+        )}
         <dt>Guardado este mês</dt>
         <dd className="num">{formatCents(goal.savedThisMonth)}</dd>
         {goal.monthlyNeeded != null && goal.targetDate && (
@@ -341,36 +378,49 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
           </>
         )}
       </dl>
-      <ProgressBar goal={goal} />
+      {goal.progress != null && <ProgressBar goal={goal} />}
 
       <StashSection goal={goal} accounts={accounts} />
 
       <form onSubmit={submit} noValidate className={`${styles.form} ${styles.section}`}>
         <h3 className={styles.sectitle}>Meta</h3>
-        <FormGrid>
-          <GoalFields
-            amount={amount}
-            onAmount={(v) => {
-              setAmount(v);
-              setSaved(false);
-            }}
-            date={date}
-            onDate={(v) => {
-              setDate(v);
-              setSaved(false);
-            }}
-            onDatePending={setDatePending}
-            errors={submitted ? errors : {}}
-          />
-        </FormGrid>
+        <TargetModeControl
+          value={targetMode}
+          onChange={(v) => {
+            setTargetMode(v);
+            setSaved(false);
+          }}
+        />
+        {targetMode === "target" ? (
+          <FormGrid>
+            <GoalFields
+              amount={amount}
+              onAmount={(v) => {
+                setAmount(v);
+                setSaved(false);
+              }}
+              date={date}
+              onDate={(v) => {
+                setDate(v);
+                setSaved(false);
+              }}
+              onDatePending={setDatePending}
+              errors={submitted ? errors : {}}
+            />
+          </FormGrid>
+        ) : (
+          goal.targetAmount != null && (
+            <PanelNote>Ao salvar, a meta e o prazo saem e o cofrinho fica só guardando. O dinheiro não muda.</PanelNote>
+          )
+        )}
         {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
         <PanelActions>
           <Button type="submit" size="sm" variant="primary" isPending={save.isPending}>
-            Salvar meta
+            Salvar
           </Button>
           <ConfirmDelete
-            label="Tirar a meta"
-            question="Tirar a meta? A conta e o dinheiro ficam."
+            label="Tirar dos cofrinhos"
+            question="Tirar dos cofrinhos? A conta e o dinheiro ficam."
             isPending={remove.isPending}
             onConfirm={() => {
               save.reset();
