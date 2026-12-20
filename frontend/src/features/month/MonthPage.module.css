@@ -52,6 +52,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 12px;
+  /* Mesmo recuo do título do painel (a tabela embaixo vai de borda a borda) */
+  padding: 0 16px;
 }
 
 .statSub {
