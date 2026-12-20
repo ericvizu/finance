@@ -656,13 +656,71 @@ Anotado pelo usuário em 16/12/2026: `5,75 pdq picpay = 3*pdq`, ou seja, uma com
 
 > Feito (16/12/2026), pedido pelo usuário: leva a quantidade nos marcadores ao app real. Versão 1.4.0 no `package.json` e no `Finance.csproj`, tag `v1.4.0`, backup `-Label v1.4.0` (antes da migration `AddExpenseQuantity`) e imagens `finance-api:1.4.0` e `finance-web:1.4.0`.
 
-## Ideias anotadas (aguardando detalhamento)
+### `fix/month-filters-and-group-dot`
+Pedido em 20/12/2026: na tela Início, os filtros Conta e Categoria estavam colados na borda do painel; e, na lista de categorias, a bolinha do grupo deveria ser um pouco maior que a das subcategorias (ex.: Lazer maior que Hardware e IA).
+- [x] `fix: month filters aligned with the panel`
+- [x] `feat: bigger dot for category groups`
+- [x] `misc: roadmap updated`
 
-Pedidas pelo usuário em 16/12/2026, a partir das sugestões; cada uma vira uma proposta com branch e commits antes de começar.
+> Feito (20/12/2026): sem migration. Os filtros ganharam o mesmo recuo do título do painel. Nas opções de categoria, o grupo (a categoria de cima) tem a bolinha de 11 px e as subcategorias continuam com 8 px, na lista e no campo depois de escolher, em todas as telas que usam a lista de categorias. Testado: `tsc`, lint e prettier, e visto no navegador da dev (filtros alinhados ao título e bolinhas dos grupos maiores na lista).
 
-- **Desfazer no bot:** depois do "✅ Lançado", um botão **Desfazer** por alguns minutos, que apaga o lançamento recém-salvo (e atualiza o fixado), para corrigir um erro sem abrir o app.
-- **Lembretes de fatura:** o bot avisa dois dias antes do vencimento ("Picpay vence 05/01: R$ 1.272,42") e, no dia do fechamento, manda o valor final da fatura.
-- **Fechamento do mês no dia 1:** uma mensagem com receitas, despesas e sobra do mês que terminou, as 3 categorias que mais subiram e os marcadores, comparando com o mês anterior.
+### `feat/savings-without-target`
+Pedido e aprovado em 20/12/2026: um cofrinho que só vai guardando, sem meta (hoje é preciso inventar uma meta enorme).
+- **Meta opcional:** com meta, tudo como hoje; sem meta, só o guardado e o guardado no mês. O prazo só vale com meta (prazo sem meta → 400).
+- **Tabela:** sem meta, Progresso, Meta e Por mês mostram "só guardando" e "—"; o painel passa a se chamar Cofrinhos.
+- **Novo e editar:** escolha "Com meta | Só guardando"; Meta e Prazo só aparecem com meta.
+- **Tirar a meta** deixa o cofrinho como "só guardando"; **Tirar dos cofrinhos** é o que o "Tirar a meta" fazia (a conta e o dinheiro ficam).
+- **Banco:** `TargetAmount` passa a aceitar vazio (migration `AllowSavingsGoalWithoutTarget`); o check "> 0" continua para quando há meta.
+- Commits:
+  - [ ] `feat: savings goal without target amount`
+  - [ ] `feat: savings without target on the cofrinhos page`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated`
+
+## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
+
+Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
+
+### `feat/telegram-undo`
+- **O quê:** a mensagem "✅ Lançado" ganha um botão **↩️ Desfazer**, que vale por **10 minutos** depois de salvar.
+- **Ao tocar:** o lançamento é excluído pelas mesmas regras do app, a mensagem vira "↩️ Desfeito: …" e o fixado é atualizado na hora.
+- **Recusas, com o botão tirado da mensagem:**
+  - passaram os 10 minutos: "Passou o tempo; exclua pelo app";
+  - o lançamento foi alterado ou excluído no app nesse meio-tempo.
+- **Reinício do PC:** o prazo é contado pelo horário de criação gravado no banco, então o Desfazer continua valendo depois de reiniciar o PC dentro dos 10 minutos.
+- **Segurança:** só o chat ligado desfaz, e só lançamentos do próprio usuário.
+- Commits:
+  - [ ] `feat: undo button after a telegram entry`
+  - [ ] `misc: roadmap updated`
+
+### `feat/invoice-reminders`
+- **Fatura fechou:** no dia do fechamento, uma mensagem com o valor final, o vencimento e os maiores gastos dela. Exemplo: "Picpay fechou: R$ 1.272,42, vence 05/01. Maiores: …".
+- **Vence em 2 dias:** dois dias antes do vencimento, se ainda falta pagar. Exemplo: "Picpay vence 05/01 (sexta): faltam R$ 1.272,42". Pagar pela tela Faturas apaga o lembrete do dia seguinte.
+- **Horário:** a partir das 9h (de Brasília), nunca de madrugada.
+- **PC desligado no dia:** os dois avisos saem quando o PC liga, até o vencimento. Depois do vencimento não saem mais.
+- **Sem repetir:** a tabela nova `TelegramNotices` guarda cada aviso enviado (usuário, tipo e qual fatura), com uma chave única.
+- **Liga e desliga:** uma chave "Avisos de fatura" em Configurações › Telegram, ligada por padrão.
+- Commits:
+  - [ ] `feat: telegram notices entity`
+  - [ ] `feat: invoice closing and due reminders`
+  - [ ] `feat: notices switch on the telegram page`
+  - [ ] `misc: bruno files updated`
+  - [ ] `misc: roadmap updated`
+
+### `feat/month-report`
+- **O quê:** no dia 1, a partir das 9h, uma mensagem (não fixada) sobre o mês que terminou, comparando com o anterior:
+  - receitas, despesas e quanto sobrou ou faltou, com os mesmos números da tela Ano (despesa de cartão conta no mês da fatura);
+  - as 3 categorias que mais subiram e as 3 que mais caíram, em R$ e %;
+  - os marcadores, com gasto e unidades (ex.: "Coca R$ 52,50 · 6 un. · antes R$ 35,00");
+  - quanto ficou nos cofrinhos no mês.
+- **A qualquer hora:** `/fechamento` mostra o do mês passado e `/fechamento 11/2026` o de um mês escolhido.
+- **PC desligado no dia 1:** sai quando o PC liga, uma vez só, ainda dentro daquele mês. Usa os mesmos `TelegramNotices`.
+- **Liga e desliga:** uma chave "Fechamento do mês" ao lado da dos avisos de fatura.
+- Commits:
+  - [ ] `feat: month report text`
+  - [ ] `feat: month report on day one and /fechamento`
+  - [ ] `misc: roadmap updated`
+
 ---
 
 ## Próximas implementações
