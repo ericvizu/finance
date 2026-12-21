@@ -682,6 +682,19 @@ Pedido e aprovado em 20/12/2026: um cofrinho que só vai guardando, sem meta (ho
 > - **Testado:** 563 testes unitários (4 novos), `has-pending-model-changes` limpo, migration aplicada na finance_dev, Bruno completo na dev API (276 requests, 558 testes; "without Amount" virou "with Date but no Amount" e há o novo "Just Saving") e build de produção do front. No navegador da dev, o cofrinho "Reserva" foi criado só guardando com 2.500,00 e recebeu 300,00 (2.800,00, 300,00 no mês). Com a meta de 4.000,00 foi a 70%; ao voltar para Só guardando, ficou com os mesmos 2.800,00.
 > - O app real ainda não tem essa migration: vai numa próxima versão, quando for pedida.
 
+### `feat/savings-preview-on-sobra`
+Pedido em 20/12/2026 (opção A das duas propostas): no card Sobra do Início, uma prévia de quanto um cofrinho teria se a sobra do mês entrasse nele ou, se a sobra for negativa, saísse dele para fechar o mês. É só uma conta: nada é lançado.
+- [x] `feat: savings preview on the sobra card`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), só no front e sem migration. Embaixo do "gastou x% do que entrou" aparece "Reserva ▾ 2.800,00 → 1.757,01", só no mês atual e só se houver algum cofrinho.
+> - **A conta:** saldo do cofrinho + sobra − o que já foi guardado nos cofrinhos este mês (transferência não é despesa, então esse dinheiro já saiu da conta e senão contaria duas vezes). Com a sobra negativa, isso dá quanto fica depois de tirar do cofrinho o que falta. O resultado fica vermelho se o cofrinho não cobrir. Passando o mouse, um texto explica a conta.
+> - **O cofrinho:** o "▾" troca de cofrinho, e a escolha fica guardada neste navegador. Sem escolha, vale o que tem mais dinheiro.
+> - **Testado:** `tsc`, lint, prettier, build de produção e, no navegador da dev:
+>   - com sobra de +4.257,01 e 300,00 já guardados: Reserva 2.800,00 → 6.757,01;
+>   - com uma despesa de teste de 5.000,00 (sobra −742,99): Reserva → 1.757,01, e Porta (1.000,00) → −42,99 em vermelho;
+>   - a escolha continua depois de recarregar, e em novembro a linha não aparece.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
