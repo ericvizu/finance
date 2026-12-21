@@ -723,6 +723,12 @@ Pedido em 20/12/2026, já usando a 1.4.2: guardar 4.000 no cofrinho deixou o Ita
 
 > Feito (20/12/2026). **Fora do app:** uma conta escondida por usuário (`AccountType.External`, criada no primeiro uso), que nunca aparece na lista de contas, por id, nos resumos nem no Telegram, e não pode ser criada nem editada pela API. Novo `POST api/SavingsGoal/{accountId}/movement` (`amount`, `date`, `withdraw`, `otherAccountId` opcional): sem conta, o outro lado é "Fora do app", e nenhuma conta acompanhada muda. Na tela, "Fora do app" é o padrão em "Sai de" e "Vai para"; em Lançamentos o movimento aparece como "Reserva → Fora do app" e pode ser editado. **Saldo até hoje:** o saldo da conta (e do cofrinho, e do Telegram) conta só o que tem data até hoje, em Brasília; o resto vem em `upcoming`, e Contas mostra embaixo "− R$ X em parcelas futuras" (cartão) ou "depois de hoje". Testado: 568 testes unitários (5 novos), Bruno completo na dev (279 requests, 564 testes; os 3 que tinham data em 2031/2032 passaram a olhar o `upcoming`), build de produção e, na dev, Guardar 7,00 e Tirar 10,00 da Reserva com "Fora do app" (2.300,00 → 2.297,00), sem a conta aparecer em Contas.
 
+### Versão 1.4.3 (`release/1.4.3`)
+- [x] `feat: app version 1.4.3`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), pedido pelo usuário: leva o "Fora do app" e o saldo até hoje ao app real. Versão 1.4.3 no `package.json` e no `Finance.csproj`, tag `v1.4.3`, backup `-Label v1.4.3` (`finance-2026-12-20_2157-v1.4.3.dump`) e imagens `finance-api:1.4.3` e `finance-web:1.4.3`. Sem migration (o tipo da conta é texto). Conferido: o front em :3000 serve a 1.4.3, com o "Fora do app", e a API responde (401 sem login).
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
