@@ -16,8 +16,13 @@ import { formatDate, monthName, todayIso } from "../../lib/date";
 import { formatCents } from "../../lib/money";
 import { nameError } from "../../lib/validation";
 import { useAccounts, useSaveAccount, type Account } from "../accounts/accountsApi";
-import { useSaveTransfer } from "../transactions/transfersApi";
-import { useDeleteSavingsGoal, useSaveSavingsGoal, useSavingsGoals, type SavingsGoal } from "./savingsGoalsApi";
+import {
+  useDeleteSavingsGoal,
+  useMoveSavings,
+  useSaveSavingsGoal,
+  useSavingsGoals,
+  type SavingsGoal,
+} from "./savingsGoalsApi";
 import styles from "./SavingsGoalsPage.module.css";
 
 const NEW = "new";
@@ -154,8 +159,9 @@ export default function SavingsGoalsPage() {
             <Info size={14} aria-hidden />
             <span>
               Um cofrinho é uma conta separada para guardar: o que tem nele é o saldo da conta. Guardar ou tirar
-              dinheiro é uma transferência entre ele e outra conta sua (não conta como receita nem despesa). Ele pode
-              ter uma meta ou só ir guardando; com meta e prazo, o app calcula quanto guardar por mês.
+              dinheiro não conta como receita nem despesa e, por padrão, vem de fora do app (nenhuma outra conta muda);
+              se escolher uma conta sua, o dinheiro sai dela ou vai para ela. Ele pode ter uma meta ou só ir guardando;
+              com meta e prazo, o app calcula quanto guardar por mês.
             </span>
           </p>
         </Panel>
@@ -447,23 +453,27 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
 }
 
 type Direction = "in" | "out";
+// Opção da lista "Sai de" / "Vai para": dinheiro de fora do app (servidor usa a conta escondida "Fora do app")
+const OUTSIDE_APP = "outside";
+
 const DIRECTIONS = [
   { value: "in", label: "Guardar" },
   { value: "out", label: "Tirar" },
 ] as const;
 
-// Guardar ou tirar: uma transferência entre uma conta sua e o cofrinho (não é receita nem despesa). Guardar começa com
+// Guardar ou tirar: uma transferência entre o cofrinho e "Fora do app" ou uma conta sua (não é receita nem despesa). Guardar começa com
 // o valor do mês (ou o que falta); tirar não passa do que tem no cofrinho
 function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account[] }) {
   const suggested = goal.monthlyNeeded ?? (goal.remaining || null);
   const [direction, setDirection] = useState<Direction>("in");
   const [amount, setAmount] = useState<number | null>(suggested);
-  // A outra conta: de onde sai (guardar) ou para onde vai (tirar)
-  const [otherId, setOtherId] = useState<string | null>(accounts[0]?.id ?? null);
+  // A outra conta: de onde sai (guardar) ou para onde vai (tirar). Começa em "Fora do app": o dinheiro entra ou sai
+  // do cofrinho sem mexer em nenhuma conta que o app acompanha
+  const [otherId, setOtherId] = useState<string>(OUTSIDE_APP);
   const [date, setDate] = useState<string | null>(todayIso());
   const [datePending, setDatePending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const save = useSaveTransfer();
+  const save = useMoveSavings();
 
   const isOut = direction === "out";
   const errors = {
@@ -472,7 +482,6 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
       : isOut && amount > goal.balance
         ? `O cofrinho tem ${formatCents(Math.max(0, goal.balance))}.`
         : undefined,
-    other: otherId ? undefined : "Escolha a conta.",
     date: datePending ? "Data inválida." : date ? undefined : "Informe a data.",
   };
 
@@ -488,12 +497,12 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
     if (Object.values(errors).some(Boolean)) return;
     save.mutate(
       {
+        accountId: goal.accountId,
         input: {
-          fromAccountId: isOut ? goal.accountId : otherId!,
-          toAccountId: isOut ? otherId! : goal.accountId,
           amount: amount!,
           date: date!,
-          description: `${isOut ? "Tirar" : "Guardar"}: ${goal.accountName}`,
+          withdraw: isOut,
+          otherAccountId: otherId === OUTSIDE_APP ? null : otherId,
         },
       },
       {
@@ -524,12 +533,19 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
         />
         <ComboBox
           label={isOut ? "Vai para" : "Sai de"}
-          options={accounts.map((a) => ({ id: a.id, name: a.name }))}
+          options={[{ id: OUTSIDE_APP, name: "Fora do app" }, ...accounts.map((a) => ({ id: a.id, name: a.name }))]}
           value={otherId}
-          onChange={setOtherId}
+          // Apagar a escolha volta para "Fora do app"
+          onChange={(id) => setOtherId(id ?? OUTSIDE_APP)}
           placeholder="Buscar conta…"
           isRequired
-          errorMessage={submitted ? errors.other : undefined}
+          description={
+            otherId === OUTSIDE_APP
+              ? "Nenhuma outra conta muda: só o cofrinho."
+              : isOut
+                ? "O dinheiro entra nessa conta."
+                : "O dinheiro sai dessa conta."
+          }
         />
         <DateField
           label="Data"
