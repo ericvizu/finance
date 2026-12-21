@@ -14,6 +14,7 @@ import { useSaveTransfer, useTransfer, type Transfer } from "./transfersApi";
 import styles from "./TransactionPanel.module.css";
 
 const MAX_DESCRIPTION = 255;
+const OUTSIDE_APP = "Fora do app";
 
 interface TransferPanelProps {
   /** Contas que podem entrar numa transferência (com uma pessoa de um lado, é o acerto com ela) */
@@ -57,6 +58,15 @@ function TransferForm({
   onClose,
   onSelect,
 }: TransferPanelProps & { transfer?: Transfer }) {
+  // "Fora do app" (o outro lado do dinheiro que entra ou sai de um cofrinho) não está na lista de contas: entra
+  // como opção só na transferência que já a usa
+  const listed = new Set(accountOptions.map((o) => o.id));
+  const options = [
+    ...accountOptions,
+    ...[transfer?.fromAccountId, transfer?.toAccountId]
+      .filter((id): id is string => !!id && !listed.has(id))
+      .map((id) => ({ id, name: OUTSIDE_APP })),
+  ];
   const [description, setDescription] = useState(transfer?.description ?? "");
   const [amount, setAmount] = useState<number | null>(transfer?.amount ?? null);
   const [fromAccountId, setFromAccountId] = useState<string | null>(transfer?.fromAccountId ?? null);
@@ -131,7 +141,7 @@ function TransferForm({
         />
         <ComboBox
           label="De"
-          options={accountOptions}
+          options={options}
           value={fromAccountId}
           onChange={edit(setFromAccountId)}
           placeholder="Conta de onde sai…"
@@ -140,7 +150,7 @@ function TransferForm({
         />
         <ComboBox
           label="Para"
-          options={accountOptions}
+          options={options}
           value={toAccountId}
           onChange={edit(setToAccountId)}
           placeholder="Conta para onde vai…"

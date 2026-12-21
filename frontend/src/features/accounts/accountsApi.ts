@@ -57,6 +57,8 @@ const TYPE_LABELS: Record<AccountType, string> = {
   CreditCard: "Cartão de crédito",
   Cash: "Dinheiro",
   Person: "Pessoa",
+  // A conta escondida do app (o outro lado do dinheiro de fora): nunca vem na lista
+  External: "Fora do app",
 };
 
 export const accountTypeLabel = (type: AccountType) => TYPE_LABELS[type];
@@ -108,14 +110,21 @@ export function useAccounts() {
   });
 }
 
-// Saldo atual de cada conta (saldo inicial + receitas − despesas), em centavos; undefined enquanto carrega
-export function useAccountBalances(ids: string[]): Record<string, number | undefined> {
+export interface AccountBalance {
+  /** Centavos: saldo inicial + receitas − despesas ± transferências, só até hoje */
+  balance: number;
+  /** Centavos: quanto o saldo ainda muda com o que tem data depois de hoje (parcelas futuras: negativo) */
+  upcoming: number;
+}
+
+// Saldo atual de cada conta; undefined enquanto carrega
+export function useAccountBalances(ids: string[]): Record<string, AccountBalance | undefined> {
   return useQueries({
     queries: ids.map((id) => ({
       queryKey: keys.balance(id),
       queryFn: async () => {
         const result = await unwrap(api.GET("/api/Account/{id}/balance", { params: { path: { id } } }));
-        return toCents(result.balance ?? 0);
+        return { balance: toCents(result.balance ?? 0), upcoming: toCents(result.upcoming ?? 0) };
       },
     })),
     combine: (results) => Object.fromEntries(ids.map((id, i) => [id, results[i].data])),

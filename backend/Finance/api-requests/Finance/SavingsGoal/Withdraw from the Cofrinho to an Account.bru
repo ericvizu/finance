@@ -1,0 +1,46 @@
+meta {
+  name: Withdraw from the Cofrinho to an Account
+  type: http
+  seq: 13
+  tags: [
+    SavingsGoal
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId/movement
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "amount": 300,
+    "date": "{{goalToday}}",
+    "withdraw": true,
+    "otherAccountId": "{{idGoalChecking}}"
+  }
+}
+
+docs {
+  Tirar to an account of the user: a transfer from the cofrinho to it.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the money left the cofrinho and arrived in the account", async function () {
+    expect(res.body.balance).to.equal(2200);
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const checking = await axios.get(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idGoalChecking") + "/balance", headers);
+    expect(checking.data.balance).to.equal(800);
+  });
+}

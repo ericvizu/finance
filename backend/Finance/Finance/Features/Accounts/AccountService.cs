@@ -7,14 +7,17 @@ namespace Finance.Features.Accounts;
 public class AccountService : IAccountService
 {
     private readonly IAccountRepository _repository;
+    private readonly TimeProvider _timeProvider;
 
-    public AccountService(IAccountRepository repository)
+    public AccountService(IAccountRepository repository, TimeProvider timeProvider)
     {
         _repository = repository;
+        _timeProvider = timeProvider;
     }
 
     public async Task<AccountResponse?> CreateAsync(CreateAccountRequest request, Guid userId)
     {
+        EnsureNotExternal(request.Type);
         var accountExists =  await _repository.ExistsByNameAsync(request.Name, userId);
         if (accountExists)
         {
@@ -44,17 +47,19 @@ public class AccountService : IAccountService
 
     public async Task<AccountResponse?> GetByIdAsync(Guid id, Guid userId)
     {
-        var account = await _repository.GetByIdAsync(id, userId);
+        var account = await GetVisibleAsync(id, userId);
         return account == null ? null : MapToResponse(account);
     }
 
     public async Task<AccountResponse?> UpdateByIdAsync(Guid id, UpdateAccountRequest request, Guid userId)
     {
-        var account = await _repository.GetByIdAsync(id, userId);
+        var account = await GetVisibleAsync(id, userId);
         if (account == null)
         {
             return null;
         }
+
+        EnsureNotExternal(request.Type);
 
         // Renaming to a name already used by another account of the same user is not allowed
         if (account.Name != request.Name && await _repository.ExistsByNameAsync(request.Name, userId))
@@ -100,7 +105,7 @@ public class AccountService : IAccountService
 
     public async Task<bool> DeleteByIdAsync(Guid id, Guid userId)
     {
-        var  account = await _repository.GetByIdAsync(id, userId);
+        var  account = await GetVisibleAsync(id, userId);
         if (account == null)
         {
             return false;
@@ -119,16 +124,18 @@ public class AccountService : IAccountService
 
     public async Task<AccountBalanceResponse?> GetBalanceAsync(Guid id, Guid userId)
     {
-        var account = await _repository.GetByIdAsync(id, userId);
+        var account = await GetVisibleAsync(id, userId);
         if (account == null)
         {
             return null;
         }
 
-        var totalIncome = await _repository.GetTotalIncomeAsync(id);
-        var totalExpense = await _repository.GetTotalExpenseAsync(id);
-        var totalTransferIn = await _repository.GetTotalTransferInAsync(id);
-        var totalTransferOut = await _repository.GetTotalTransferOutAsync(id);
+        // Up to today (Brasília): installments and other future entries come in Upcoming
+        var today = BrasiliaClock.Today(_timeProvider);
+        var totalIncome = await _repository.GetTotalIncomeAsync(id, today);
+        var totalExpense = await _repository.GetTotalExpenseAsync(id, today);
+        var totalTransferIn = await _repository.GetTotalTransferInAsync(id, today);
+        var totalTransferOut = await _repository.GetTotalTransferOutAsync(id, today);
 
         return new AccountBalanceResponse(
             account.Id,
@@ -137,7 +144,23 @@ public class AccountService : IAccountService
             totalExpense,
             totalTransferIn,
             totalTransferOut,
-            account.InitialBalance + totalIncome - totalExpense + totalTransferIn - totalTransferOut);
+            account.InitialBalance + totalIncome - totalExpense + totalTransferIn - totalTransferOut,
+            await _repository.GetChangeAfterAsync(id, today));
+    }
+
+    // "Fora do app" is the app's own: by id it is as if it didn't exist
+    private async Task<Account?> GetVisibleAsync(Guid id, Guid userId)
+    {
+        var account = await _repository.GetByIdAsync(id, userId);
+        return account?.Type == AccountType.External ? null : account;
+    }
+
+    private static void EnsureNotExternal(AccountType? type)
+    {
+        if (type == AccountType.External)
+        {
+            throw new ArgumentException("This account type is reserved by the app.");
+        }
     }
 
     private static AccountResponse MapToResponse(Account account)

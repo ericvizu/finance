@@ -22,10 +22,12 @@ tests {
     expect(res.status).to.equal(200);
   });
   
-  test("the transfer arrived in the destination: 0 + 250", function () {
-    expect(res.body.totalTransferIn).to.equal(250);
+  // The transfer is dated 2031: the balance counts only up to today, so it is in upcoming
+  test("the transfer arrived in the destination: 0 + 250, after today", function () {
+    expect(res.body.totalTransferIn).to.equal(0);
     expect(res.body.totalTransferOut).to.equal(0);
-    expect(res.body.balance).to.equal(250);
+    expect(res.body.balance).to.equal(0);
+    expect(res.body.upcoming).to.equal(250);
   });
   
   test("it is not an income", function () {

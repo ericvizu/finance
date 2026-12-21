@@ -1,6 +1,7 @@
 using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
+using Finance.Features.Transfers;
 using Finance.Shared;
 
 namespace Finance.Features.SavingsGoals;
@@ -12,23 +13,71 @@ public class SavingsGoalService : ISavingsGoalService
 {
     private readonly ISavingsGoalRepository _repository;
     private readonly IAccountRepository _accountRepository;
+    private readonly ITransferService _transferService;
     private readonly TimeProvider _timeProvider;
+
+    // Name of the hidden account on the other side of money from or to outside the app
+    public const string ExternalAccountName = "Fora do app";
 
     public SavingsGoalService(
         ISavingsGoalRepository repository,
         IAccountRepository accountRepository,
+        ITransferService transferService,
         TimeProvider timeProvider)
     {
         _repository = repository;
         _accountRepository = accountRepository;
+        _transferService = transferService;
         _timeProvider = timeProvider;
+    }
+
+    // Guardar or Tirar: a transfer between the cofrinho and another account of the user or, without one, "Fora do
+    // app" (created on first use), so no other balance changes. Tirar can't take more than the cofrinho has today.
+    // Not a cofrinho -> 404; too much -> 400
+    public async Task<SavingsGoalResponse> MoveAsync(Guid accountId, SavingsMovementRequest request, Guid userId)
+    {
+        var goal = await GetByAccountIdAsync(accountId, userId)
+            ?? throw new NotFoundException("Savings goal not found.");
+        var amount = request.Amount!.Value;
+        if (request.Withdraw && amount > goal.Balance)
+        {
+            throw new ArgumentException($"The cofrinho only has {goal.Balance:0.00}.");
+        }
+
+        var otherId = request.OtherAccountId ?? (await GetOrCreateExternalAsync(userId)).Id;
+        var (from, to) = request.Withdraw ? (accountId, otherId) : (otherId, accountId);
+        await _transferService.CreateAsync(
+            new CreateTransferRequest(
+                from, to, amount, request.Date,
+                $"{(request.Withdraw ? "Tirar" : "Guardar")}: {goal.AccountName}"),
+            userId);
+
+        return (await GetByAccountIdAsync(accountId, userId))!;
+    }
+
+    private async Task<Account> GetOrCreateExternalAsync(Guid userId)
+    {
+        var external = await _accountRepository.GetExternalAsync(userId);
+        if (external is not null)
+        {
+            return external;
+        }
+
+        // An account of the user may already use the name
+        var name = await _accountRepository.ExistsByNameAsync(ExternalAccountName, userId)
+            ? $"{ExternalAccountName} (app)"
+            : ExternalAccountName;
+        external = new Account { UserId = userId, Name = name, Type = AccountType.External };
+        _accountRepository.Add(external);
+        await _accountRepository.SaveChangesAsync();
+        return external;
     }
 
     public async Task<IReadOnlyList<SavingsGoalResponse>> GetAllAsync(Guid userId)
     {
         var today = BrasiliaClock.Today(_timeProvider);
         var (from, to) = MonthOf(today);
-        var rows = await _repository.GetRowsAsync(userId, from, to);
+        var rows = await _repository.GetRowsAsync(userId, from, to, today);
         return rows.Select(r => MapToResponse(r, today)).ToList();
     }
 
@@ -36,7 +85,7 @@ public class SavingsGoalService : ISavingsGoalService
     {
         var today = BrasiliaClock.Today(_timeProvider);
         var (from, to) = MonthOf(today);
-        var row = (await _repository.GetRowsAsync(userId, from, to, accountId)).FirstOrDefault();
+        var row = (await _repository.GetRowsAsync(userId, from, to, today, accountId)).FirstOrDefault();
         return row is null ? null : MapToResponse(row, today);
     }
 

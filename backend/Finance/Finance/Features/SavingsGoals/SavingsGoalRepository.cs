@@ -19,9 +19,10 @@ public class SavingsGoalRepository : ISavingsGoalRepository
             .FirstOrDefaultAsync(g => g.AccountId == accountId && g.Account.UserId == userId);
     }
 
-    // One query: the sums are subqueries per account (empty sets return 0)
+    // One query: the sums are subqueries per account (empty sets return 0). The balance counts what is dated up to
+    // asOf (today), like the account balance
     public async Task<IReadOnlyList<SavingsGoalRow>> GetRowsAsync(
-        Guid userId, DateOnly monthFrom, DateOnly monthTo, Guid? accountId = null)
+        Guid userId, DateOnly monthFrom, DateOnly monthTo, DateOnly asOf, Guid? accountId = null)
     {
         return await _context.SavingsGoals
             .Where(g => g.Account.UserId == userId && (accountId == null || g.AccountId == accountId))
@@ -33,10 +34,10 @@ public class SavingsGoalRepository : ISavingsGoalRepository
                 g.TargetDate,
                 g.CreatedAt,
                 g.Account.InitialBalance
-                    + _context.Incomes.Where(i => i.AccountId == g.AccountId).Sum(i => i.Amount)
-                    - _context.Expenses.Where(e => e.AccountId == g.AccountId).Sum(e => e.Amount)
-                    + _context.Transfers.Where(t => t.ToAccountId == g.AccountId).Sum(t => t.Amount)
-                    - _context.Transfers.Where(t => t.FromAccountId == g.AccountId).Sum(t => t.Amount),
+                    + _context.Incomes.Where(i => i.AccountId == g.AccountId && i.Date <= asOf).Sum(i => i.Amount)
+                    - _context.Expenses.Where(e => e.AccountId == g.AccountId && e.Date <= asOf).Sum(e => e.Amount)
+                    + _context.Transfers.Where(t => t.ToAccountId == g.AccountId && t.Date <= asOf).Sum(t => t.Amount)
+                    - _context.Transfers.Where(t => t.FromAccountId == g.AccountId && t.Date <= asOf).Sum(t => t.Amount),
                 _context.Transfers
                     .Where(t => t.ToAccountId == g.AccountId && t.Date >= monthFrom && t.Date <= monthTo)
                     .Sum(t => t.Amount)

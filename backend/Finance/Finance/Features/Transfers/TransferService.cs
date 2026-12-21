@@ -108,6 +108,7 @@ public class TransferService : ITransferService
         }
 
         var people = 0;
+        var external = 0;
         foreach (var accountId in new[] { fromAccountId, toAccountId })
         {
             var account = await _accountRepository.GetByIdAsync(accountId, userId)
@@ -117,11 +118,20 @@ public class TransferService : ITransferService
             {
                 people++;
             }
+            else if (account.Type == AccountType.External)
+            {
+                external++;
+            }
         }
 
         if (people == 2)
         {
             throw new ArgumentException("A transfer can't be between two person accounts.");
+        }
+        // "Fora do app" is only the other side of money put in or taken out of an account of yours
+        if (external > 0 && people > 0)
+        {
+            throw new ArgumentException("A transfer can't be between a person and money outside the app.");
         }
     }
 

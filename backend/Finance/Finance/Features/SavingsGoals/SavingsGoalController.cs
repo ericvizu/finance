@@ -44,7 +44,15 @@ public class SavingsGoalController : BaseApiController
         return Ok(await _service.SaveAsync(accountId, request, GetUserId()));
     }
 
-    // Removes only the goal: the account and its money stay
+    // Guardar or Tirar: a transfer with another account of the user or, without one, with "Fora do app". Not a
+    // cofrinho -> 404; taking out more than it has, or an invalid account -> 400
+    [HttpPost("{accountId:guid}/movement")]
+    public async Task<ActionResult<SavingsGoalResponse>> Move(Guid accountId, [FromBody] SavingsMovementRequest request)
+    {
+        return Ok(await _service.MoveAsync(accountId, request, GetUserId()));
+    }
+
+    // Takes the account out of the cofrinhos: the account and its money stay
     [HttpDelete("{accountId:guid}")]
     public async Task<ActionResult> Delete(Guid accountId)
     {

@@ -1,0 +1,50 @@
+meta {
+  name: Move into the Cofrinho from Outside the App
+  type: http
+  seq: 12
+  tags: [
+    SavingsGoal
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId/movement
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "amount": 500,
+    "date": "{{goalToday}}"
+  }
+}
+
+docs {
+  Guardar without another account: the money comes from "Fora do app", a hidden account of the user, so no account
+  the app follows changes. It never shows on the account list.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("the cofrinho has 500 more", function () {
+    expect(res.body.balance).to.equal(2500);
+  });
+  
+  test("no listed account changed, and Fora do app isn't listed", async function () {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
+    const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
+    const accounts = (await axios.get(baseUrl + "/api/Account", headers)).data;
+    expect(accounts.some((a) => a.type === "External")).to.equal(false);
+    const checking = await axios.get(baseUrl + "/api/Account/" + bru.getGlobalEnvVar("idGoalChecking") + "/balance", headers);
+    expect(checking.data.balance).to.equal(500);
+  });
+}

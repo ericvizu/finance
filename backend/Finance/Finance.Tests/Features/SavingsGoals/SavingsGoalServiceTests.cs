@@ -2,6 +2,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Features.SavingsGoals;
+using Finance.Features.Transfers;
 using Finance.Shared;
 using Finance.Tests.Features.RecurringIncomes;
 using NSubstitute;
@@ -12,26 +13,28 @@ public class SavingsGoalServiceTests
 {
     private readonly ISavingsGoalRepository _repository = Substitute.For<ISavingsGoalRepository>();
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
+    private readonly ITransferService _transferService = Substitute.For<ITransferService>();
     private readonly SavingsGoalService _service;
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Account _porta;
     private readonly DateOnly _from = new(2026, 12, 1);
     private readonly DateOnly _to = new(2026, 12, 31);
+    private readonly DateOnly _today = new(2026, 12, 8);
 
     public SavingsGoalServiceTests()
     {
         // 2026-12-08 15:00 UTC = 12:00 in Brasília
-        _service = new SavingsGoalService(_repository, _accountRepository, new FixedTimeProvider(new DateTime(2026, 12, 8, 15, 0, 0)));
+        _service = new SavingsGoalService(_repository, _accountRepository, _transferService, new FixedTimeProvider(new DateTime(2026, 12, 8, 15, 0, 0)));
         _porta = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Porta", Type = AccountType.Bank };
         _accountRepository.GetByIdAsync(_porta.Id, _userId).Returns(_porta);
     }
 
     private void Rows(params SavingsGoalRow[] rows)
     {
-        _repository.GetRowsAsync(_userId, _from, _to).Returns(rows);
+        _repository.GetRowsAsync(_userId, _from, _to, _today).Returns(rows);
         foreach (var row in rows)
         {
-            _repository.GetRowsAsync(_userId, _from, _to, row.AccountId).Returns([row]);
+            _repository.GetRowsAsync(_userId, _from, _to, _today, row.AccountId).Returns([row]);
         }
     }
 
@@ -133,6 +136,57 @@ public class SavingsGoalServiceTests
 
         Assert.Contains("needs a target amount", ex.Message);
         _repository.DidNotReceive().Add(Arg.Any<SavingsGoal>());
+    }
+
+    [Fact]
+    public async Task MoveAsync_WithoutAccount_CreatesForaDoAppOnce_AndTransfersFromIt()
+    {
+        Rows(Row(null, 1000m));
+        Account? created = null;
+        _accountRepository.When(r => r.Add(Arg.Any<Account>())).Do(c => created = c.Arg<Account>());
+
+        await _service.MoveAsync(_porta.Id, new SavingsMovementRequest(400m, _today), _userId);
+
+        Assert.NotNull(created);
+        Assert.Equal(AccountType.External, created.Type);
+        Assert.Equal("Fora do app", created.Name);
+        await _transferService.Received(1).CreateAsync(
+            Arg.Is<CreateTransferRequest>(t =>
+                t.FromAccountId == created.Id && t.ToAccountId == _porta.Id && t.Amount == 400m
+                && t.Description == "Guardar: Porta"),
+            _userId);
+    }
+
+    [Fact]
+    public async Task MoveAsync_Withdraw_GoesToTheChosenAccount_OrToTheExistingForaDoApp()
+    {
+        Rows(Row(null, 1000m));
+        var itau = Guid.NewGuid();
+        var external = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Fora do app", Type = AccountType.External };
+        _accountRepository.GetExternalAsync(_userId).Returns(external);
+
+        await _service.MoveAsync(_porta.Id, new SavingsMovementRequest(300m, _today, Withdraw: true, OtherAccountId: itau), _userId);
+        await _service.MoveAsync(_porta.Id, new SavingsMovementRequest(200m, _today, Withdraw: true), _userId);
+
+        await _transferService.Received(1).CreateAsync(
+            Arg.Is<CreateTransferRequest>(t => t.FromAccountId == _porta.Id && t.ToAccountId == itau && t.Description == "Tirar: Porta"),
+            _userId);
+        await _transferService.Received(1).CreateAsync(
+            Arg.Is<CreateTransferRequest>(t => t.FromAccountId == _porta.Id && t.ToAccountId == external.Id && t.Amount == 200m),
+            _userId);
+        _accountRepository.DidNotReceive().Add(Arg.Any<Account>());
+    }
+
+    [Fact]
+    public async Task MoveAsync_Throws_WhenTakingMoreThanTheCofrinhoHas_OrItIsNotACofrinho()
+    {
+        Rows(Row(null, 1000m));
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.MoveAsync(_porta.Id, new SavingsMovementRequest(1000.01m, _today, Withdraw: true), _userId));
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _service.MoveAsync(Guid.NewGuid(), new SavingsMovementRequest(10m, _today), _userId));
+        await _transferService.DidNotReceive().CreateAsync(Arg.Any<CreateTransferRequest>(), Arg.Any<Guid>(), Arg.Any<Guid?>());
     }
 
     [Fact]

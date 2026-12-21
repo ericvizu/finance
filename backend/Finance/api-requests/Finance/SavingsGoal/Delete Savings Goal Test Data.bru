@@ -1,7 +1,7 @@
 meta {
   name: Delete Savings Goal Test Data
   type: http
-  seq: 13
+  seq: 16
   tags: [
     SavingsGoal
   ]
@@ -18,14 +18,18 @@ params:path {
 }
 
 docs {
-  Removes the transfer before the accounts.
+  Removes the transfers before the accounts.
 }
 
 script:pre-request {
   const axios = require("axios");
   const baseUrl = bru.getEnvVar("baseUrl") || bru.getGlobalEnvVar("baseUrl");
   const headers = { headers: { Authorization: "Bearer " + bru.getGlobalEnvVar("token") } };
-  await axios.delete(baseUrl + "/api/Transfer/" + bru.getGlobalEnvVar("idGoalTransfer"), headers);
+  // The transfer of Guardar and the ones the movements created (Fora do app stays: it is hidden)
+  const transfers = await axios.get(baseUrl + "/api/Transfer?pageSize=100&accountId=" + bru.getGlobalEnvVar("idGoalAccount"), headers);
+  for (const t of transfers.data.items) {
+    await axios.delete(baseUrl + "/api/Transfer/" + t.id, headers);
+  }
 }
 
 script:post-response {

@@ -2596,6 +2596,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/SavingsGoal/{accountId}/movement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SavingsMovementRequest"];
+                    "text/json": components["schemas"]["SavingsMovementRequest"];
+                    "application/*+json": components["schemas"]["SavingsMovementRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SavingsGoalResponse"];
+                        "application/json": components["schemas"]["SavingsGoalResponse"];
+                        "text/json": components["schemas"]["SavingsGoalResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Shortcut": {
         parameters: {
             query?: never;
@@ -3878,6 +3923,8 @@ export interface components {
             totalTransferOut?: number;
             /** Format: double */
             balance?: number;
+            /** Format: double */
+            upcoming?: number;
         };
         AccountExpenseResponse: {
             /** Format: uuid */
@@ -3911,7 +3958,7 @@ export interface components {
             periodTo?: string | null;
         };
         /** @enum {string} */
-        AccountType: "Bank" | "CreditCard" | "Cash" | "Person";
+        AccountType: "Bank" | "CreditCard" | "Cash" | "Person" | "External";
         AuthResponse: {
             token?: string | null;
             /** Format: date-time */
@@ -4840,6 +4887,15 @@ export interface components {
             monthlyNeeded?: number | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        SavingsMovementRequest: {
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            date?: string | null;
+            withdraw?: boolean;
+            /** Format: uuid */
+            otherAccountId?: string | null;
         };
         ShortcutResponse: {
             /** Format: uuid */

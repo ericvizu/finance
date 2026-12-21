@@ -161,7 +161,17 @@ export default function AccountsPage() {
                         {balance === undefined ? (
                           <span className="muted">…</span>
                         ) : (
-                          <span className={balance < 0 ? "neg" : undefined}>{formatCents(balance)}</span>
+                          <>
+                            <span className={balance.balance < 0 ? "neg" : undefined}>
+                              {formatCents(balance.balance)}
+                            </span>
+                            {balance.upcoming !== 0 && (
+                              <span className={styles.upcoming}>
+                                {balance.upcoming > 0 ? "+" : "−"} {formatCents(Math.abs(balance.upcoming))}{" "}
+                                {account.type === "CreditCard" ? "em parcelas futuras" : "depois de hoje"}
+                              </span>
+                            )}
+                          </>
                         )}
                       </Cell>
                     </Row>

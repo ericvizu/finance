@@ -87,3 +87,42 @@ export function useDeleteSavingsGoal() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: savingsGoalKeys.all }),
   });
 }
+
+export interface SavingsMovementInput {
+  /** Centavos */
+  amount: number;
+  date: string;
+  /** Tirar (true) ou guardar (false) */
+  withdraw: boolean;
+  /** De onde sai (guardar) ou para onde vai (tirar); null = fora do app, nenhuma outra conta muda */
+  otherAccountId: string | null;
+}
+
+// Guardar ou tirar: o servidor cria a transferência (com "Fora do app" quando não há outra conta)
+export function useMoveSavings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ accountId, input }: { accountId: string; input: SavingsMovementInput }) =>
+      toGoal(
+        await unwrap(
+          api.POST("/api/SavingsGoal/{accountId}/movement", {
+            params: { path: { accountId } },
+            body: {
+              amount: fromCents(input.amount),
+              date: input.date,
+              withdraw: input.withdraw,
+              otherAccountId: input.otherAccountId,
+            },
+          }),
+        ),
+      ),
+    // O saldo da outra conta, a lista do mês e o card Sobra mudam junto
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: savingsGoalKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+        queryClient.invalidateQueries({ queryKey: ["summary"] }),
+      ]),
+  });
+}
