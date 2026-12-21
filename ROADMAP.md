@@ -737,6 +737,12 @@ Pedido em 20/12/2026, já usando a 1.4.3: a prévia no card Sobra mostrava "4.00
 
 > Feito (20/12/2026), só no front. A prévia agora é cofrinho + Sobra, sem descontar nada, e mostra o que entra ou sai: "4.000,00 − 367,31 → 3.632,69". Em card estreito, quebra entre as partes, nunca no meio de um valor. Testado: `tsc`, lint, prettier, build de produção e, na dev, Porta 1.000,00 − 742,99 → 257,01.
 
+### Versão 1.4.4 (`release/1.4.4`)
+- [x] `feat: app version 1.4.4`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), pedido pelo usuário: leva a prévia corrigida do card Sobra ao app real. Versão 1.4.4 no `package.json` e no `Finance.csproj`, tag `v1.4.4`, backup `-Label v1.4.4` (`finance-2026-12-20_2223-v1.4.4.dump`) e imagens `finance-api:1.4.4` e `finance-web:1.4.4`. Sem migration. Conferido: o front em :3000 serve a 1.4.4 e a API responde (401 sem login). Dados, com o aval do usuário: o cofrinho Picpay saldo passou a ser só os 4.000,00 guardados, sem nada do salário. Saldo inicial 4.000,00; apagados a correção "Guardar: Picpay saldo" de 2.131,87 (vinda de Fora do app) e o "Pix de salário" de 1.897,03 (o salário fica no Itaú salário). As parcelas do Biggs o usuário já tinha passado para o cartão Picpay. Script transacional, ensaiado numa cópia e com backup antes (`finance-2026-12-20_2225-before-cofrinho-cleanup.dump`); as outras contas não mudaram.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
