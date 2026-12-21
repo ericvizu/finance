@@ -1,0 +1,36 @@
+meta {
+  name: Withdraw More than the Cofrinho Has
+  type: http
+  seq: 14
+  tags: [
+    SavingsGoal
+  ]
+}
+
+post {
+  url: {{baseUrl}}/api/SavingsGoal/:accountId/movement
+  body: json
+  auth: inherit
+}
+
+params:path {
+  accountId: {{idGoalAccount}}
+}
+
+body:json {
+  {
+    "amount": 2200.01,
+    "date": "{{goalToday}}",
+    "withdraw": true
+  }
+}
+
+docs {
+  Tirar can't take more than the cofrinho has today.
+}
+
+tests {
+  test("status is 400", function () {
+    expect(res.status).to.equal(400);
+  });
+}

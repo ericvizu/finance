@@ -26,8 +26,9 @@ tests {
     expect(res.status).to.equal(200);
   });
   
+  // Everything is dated 2032: today the balance is 0, and what is pending comes in upcoming
   test("balance is minus what is pending", function () {
-    expect(res.body.totalTransferIn).to.equal(100);
-    expect(res.body.balance).to.equal(-10);
+    expect(res.body.balance).to.equal(0);
+    expect(res.body.balance + res.body.upcoming).to.equal(-10);
   });
 }
