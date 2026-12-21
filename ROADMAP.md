@@ -730,6 +730,13 @@ Pedido em 20/12/2026, já usando a 1.4.2: guardar 4.000 no cofrinho deixou o Ita
 
 > Feito (20/12/2026), pedido pelo usuário: leva o "Fora do app" e o saldo até hoje ao app real. Versão 1.4.3 no `package.json` e no `Finance.csproj`, tag `v1.4.3`, backup `-Label v1.4.3` (`finance-2026-12-20_2157-v1.4.3.dump`) e imagens `finance-api:1.4.3` e `finance-web:1.4.3`. Sem migration (o tipo da conta é texto). Conferido: o front em :3000 serve a 1.4.3, com o "Fora do app", e a API responde (401 sem login).
 
+### `fix/savings-preview-sobra`
+Pedido em 20/12/2026, já usando a 1.4.3: a prévia no card Sobra mostrava "4.000,00 → −396,21". Ela descontava o que entrou no cofrinho no mês (até o que veio de "Fora do app"), e a seta parecia dizer que o cofrinho ia virar negativo. O usuário paga as contas por fora do cofrinho: ele só recebe o que sobra ou cobre o que falta.
+- [x] `fix: savings preview is the cofrinho plus the sobra`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), só no front. A prévia agora é cofrinho + Sobra, sem descontar nada, e mostra o que entra ou sai: "4.000,00 − 367,31 → 3.632,69". Em card estreito, quebra entre as partes, nunca no meio de um valor. Testado: `tsc`, lint, prettier, build de produção e, na dev, Porta 1.000,00 − 742,99 → 257,01.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
