@@ -695,6 +695,12 @@ Pedido em 20/12/2026 (opção A das duas propostas): no card Sobra do Início, u
 >   - com uma despesa de teste de 5.000,00 (sobra −742,99): Reserva → 1.757,01, e Porta (1.000,00) → −42,99 em vermelho;
 >   - a escolha continua depois de recarregar, e em novembro a linha não aparece.
 
+### Versão 1.4.1 (`release/1.4.1`)
+- [x] `feat: app version 1.4.1`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), pedido pelo usuário: leva ao app real os filtros alinhados e a bolinha maior do grupo, o cofrinho sem meta e a prévia do cofrinho no card Sobra. Versão 1.4.1 no `package.json` e no `Finance.csproj`, tag `v1.4.1`, backup `-Label v1.4.1` (`finance-2026-12-20_2114-v1.4.1.dump`, antes da migration `AllowSavingsGoalWithoutTarget`) e imagens `finance-api:1.4.1` e `finance-web:1.4.1`. Conferido na finance_db: a migration foi aplicada (`TargetAmount` aceita vazio, os checks `CK_SavingsGoals_TargetAmount` e `CK_SavingsGoals_TargetDate` estão lá e não havia cofrinhos), o front em :3000 serve a 1.4.1 e a API responde (401 sem login).
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
