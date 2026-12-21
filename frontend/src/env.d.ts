@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-/** Versão do app (package.json), igual à tag do Git: "1.4.0" */
+/** Versão do app (package.json), igual à tag do Git: "1.4.1" */
 declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {
