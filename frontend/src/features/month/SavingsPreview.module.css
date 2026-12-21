@@ -1,4 +1,4 @@
-/* "Reserva ▾ 2.800,00 → 2.500,00" embaixo da sobra */
+/* "Reserva ▾ 4.000,00 − 367,31 → 3.632,69" embaixo da sobra */
 .preview {
   display: flex;
   flex-wrap: wrap;
@@ -39,12 +39,17 @@
   white-space: nowrap;
 }
 
-/* Antes → depois sempre juntos: se faltar espaço, quebra só depois do nome do cofrinho */
+/* Se faltar espaço, quebra entre as partes, nunca no meio de um valor */
 .values {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   white-space: nowrap;
+}
+
+.move {
+  color: var(--muted);
 }
 
 .arrow {
