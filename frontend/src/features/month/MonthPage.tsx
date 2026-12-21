@@ -59,7 +59,7 @@ export default function MonthPage() {
       {summary.isError ? (
         <ErrorState message={errorMessage(summary.error)} onRetry={() => summary.refetch()} />
       ) : (
-        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount}>
+        <MonthStats summary={summary.data} expenseCount={expenses.data?.totalCount} showSavingsPreview={current}>
           {people.data && people.data.length > 0 && <PeopleStat people={people.data} />}
         </MonthStats>
       )}

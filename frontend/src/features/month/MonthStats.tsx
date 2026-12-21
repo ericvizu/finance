@@ -2,6 +2,7 @@ import { Currency } from "../../components/ui/Currency";
 import type { ReactNode } from "react";
 import { formatCents } from "../../lib/money";
 import { Ring } from "./Ring";
+import { SavingsPreview } from "./SavingsPreview";
 import type { MonthlySummary } from "./summaryApi";
 import styles from "./MonthPage.module.css";
 
@@ -9,6 +10,8 @@ interface MonthStatsProps {
   summary: MonthlySummary | undefined;
   /** Quantas despesas no mês (para o "Saiu") */
   expenseCount: number | undefined;
+  /** Mês atual: mostra a prévia do cofrinho com a sobra (nos outros meses a conta não faz sentido) */
+  showSavingsPreview?: boolean;
   /** Cartões a mais no fim da linha (ex.: acertos com pessoas) */
   children?: ReactNode;
 }
@@ -16,7 +19,7 @@ interface MonthStatsProps {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // Indicadores do mês: o que entrou, o que saiu e a sobra
-export function MonthStats({ summary, expenseCount, children }: MonthStatsProps) {
+export function MonthStats({ summary, expenseCount, showSavingsPreview, children }: MonthStatsProps) {
   const income = summary?.totalIncome ?? 0;
   const expense = summary?.totalExpense ?? 0;
   const remaining = summary?.remaining ?? 0;
@@ -59,6 +62,7 @@ export function MonthStats({ summary, expenseCount, children }: MonthStatsProps)
               ? `gastou ${(spent * 100).toFixed(1).replace(".", ",")}% do que entrou`
               : summary && "sem receitas no mês"}
           </div>
+          {summary && showSavingsPreview && <SavingsPreview sobra={remaining} />}
         </div>
       </div>
       {children}
