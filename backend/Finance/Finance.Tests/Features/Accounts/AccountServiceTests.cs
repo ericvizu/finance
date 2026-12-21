@@ -2,6 +2,7 @@ using Finance.Entities;
 using Finance.Enums;
 using Finance.Features.Accounts;
 using Finance.Shared;
+using Finance.Tests.Features.RecurringIncomes;
 using NSubstitute;
 
 namespace Finance.Tests.Features.Accounts;
@@ -11,10 +12,11 @@ public class AccountServiceTests
     private readonly IAccountRepository _repository = Substitute.For<IAccountRepository>();
     private readonly AccountService _service;
     private readonly Guid _userId = Guid.NewGuid();
+    private readonly DateOnly _today = new(2026, 12, 8);
 
     public AccountServiceTests()
     {
-        _service = new AccountService(_repository);
+        _service = new AccountService(_repository, new FixedTimeProvider(new DateTime(2026, 12, 8, 15, 0, 0)));
     }
 
     [Fact]
@@ -207,8 +209,8 @@ public class AccountServiceTests
     {
         var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", InitialBalance = 1000m };
         _repository.GetByIdAsync(account.Id, _userId).Returns(account);
-        _repository.GetTotalIncomeAsync(account.Id).Returns(3500m);
-        _repository.GetTotalExpenseAsync(account.Id).Returns(1250.50m);
+        _repository.GetTotalIncomeAsync(account.Id, _today).Returns(3500m);
+        _repository.GetTotalExpenseAsync(account.Id, _today).Returns(1250.50m);
 
         var result = await _service.GetBalanceAsync(account.Id, _userId);
 
@@ -224,10 +226,10 @@ public class AccountServiceTests
     {
         var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Nubank", InitialBalance = 1000m };
         _repository.GetByIdAsync(account.Id, _userId).Returns(account);
-        _repository.GetTotalIncomeAsync(account.Id).Returns(3500m);
-        _repository.GetTotalExpenseAsync(account.Id).Returns(1250.50m);
-        _repository.GetTotalTransferInAsync(account.Id).Returns(100m);
-        _repository.GetTotalTransferOutAsync(account.Id).Returns(600m);
+        _repository.GetTotalIncomeAsync(account.Id, _today).Returns(3500m);
+        _repository.GetTotalExpenseAsync(account.Id, _today).Returns(1250.50m);
+        _repository.GetTotalTransferInAsync(account.Id, _today).Returns(100m);
+        _repository.GetTotalTransferOutAsync(account.Id, _today).Returns(600m);
 
         var result = await _service.GetBalanceAsync(account.Id, _userId);
 
@@ -235,6 +237,33 @@ public class AccountServiceTests
         Assert.Equal(100m, result.TotalTransferIn);
         Assert.Equal(600m, result.TotalTransferOut);
         Assert.Equal(2749.50m, result.Balance);
+    }
+
+    [Fact]
+    public async Task GetBalanceAsync_CountsUpToToday_AndShowsWhatIsStillToCome()
+    {
+        var account = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Picpay", Type = AccountType.CreditCard };
+        _repository.GetByIdAsync(account.Id, _userId).Returns(account);
+        _repository.GetTotalExpenseAsync(account.Id, _today).Returns(1405.77m);
+        _repository.GetChangeAfterAsync(account.Id, _today).Returns(-5774.89m);
+
+        var result = await _service.GetBalanceAsync(account.Id, _userId);
+
+        Assert.Equal(-1405.77m, result!.Balance);
+        Assert.Equal(-5774.89m, result.Upcoming);
+    }
+
+    [Fact]
+    public async Task ExternalAccount_IsNotFoundById_AndCantBeCreated()
+    {
+        var external = new Account { Id = Guid.NewGuid(), UserId = _userId, Name = "Fora do app", Type = AccountType.External };
+        _repository.GetByIdAsync(external.Id, _userId).Returns(external);
+
+        Assert.Null(await _service.GetByIdAsync(external.Id, _userId));
+        Assert.Null(await _service.GetBalanceAsync(external.Id, _userId));
+        Assert.False(await _service.DeleteByIdAsync(external.Id, _userId));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.CreateAsync(new CreateAccountRequest("Outra", Type: AccountType.External), _userId));
     }
 
     [Fact]

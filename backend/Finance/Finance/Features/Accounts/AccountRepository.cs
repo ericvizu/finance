@@ -19,12 +19,12 @@ public class AccountRepository : IAccountRepository
         return await _context.Accounts.FirstOrDefaultAsync(a => a.Id == id && a.UserId == userId);
     }
 
-    // Optionally filtered by type, newest first
+    // Optionally filtered by type, newest first. "Fora do app" (External) is never listed
     public async Task<IEnumerable<Account>> GetAllByUserIdAsync(Guid userId, AccountType? type = null)
     {
         var query = _context.Accounts
             .AsNoTracking()
-            .Where(a => a.UserId == userId);
+            .Where(a => a.UserId == userId && a.Type != AccountType.External);
 
         if (type.HasValue)
         {
@@ -34,6 +34,12 @@ public class AccountRepository : IAccountRepository
         return await query
             .OrderByDescending(a => a.CreatedAt)
             .ToListAsync();
+    }
+
+    // The user's "Fora do app" account, if it was already created
+    public async Task<Account?> GetExternalAsync(Guid userId)
+    {
+        return await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId && a.Type == AccountType.External);
     }
 
     public void Add(Account account)
@@ -63,18 +69,32 @@ public class AccountRepository : IAccountRepository
     }
 
     // Sums are calculated by the database (empty sets return 0)
-    public async Task<decimal> GetTotalIncomeAsync(Guid accountId)
+    // The totals count only what is dated up to `until` (today: future installments aren't in the balance yet)
+    public async Task<decimal> GetTotalIncomeAsync(Guid accountId, DateOnly until)
     {
         return await _context.Incomes
-            .Where(i => i.AccountId == accountId)
+            .Where(i => i.AccountId == accountId && i.Date <= until)
             .SumAsync(i => i.Amount);
     }
 
-    public async Task<decimal> GetTotalExpenseAsync(Guid accountId)
+    public async Task<decimal> GetTotalExpenseAsync(Guid accountId, DateOnly until)
     {
         return await _context.Expenses
-            .Where(e => e.AccountId == accountId)
+            .Where(e => e.AccountId == accountId && e.Date <= until)
             .SumAsync(e => e.Amount);
+    }
+
+    // How the balance changes with what is dated after `after` (installments, future entries): one query
+    public async Task<decimal> GetChangeAfterAsync(Guid accountId, DateOnly after)
+    {
+        return await _context.Accounts
+            .Where(a => a.Id == accountId)
+            .Select(a =>
+                _context.Incomes.Where(i => i.AccountId == accountId && i.Date > after).Sum(i => i.Amount)
+                - _context.Expenses.Where(e => e.AccountId == accountId && e.Date > after).Sum(e => e.Amount)
+                + _context.Transfers.Where(t => t.ToAccountId == accountId && t.Date > after).Sum(t => t.Amount)
+                - _context.Transfers.Where(t => t.FromAccountId == accountId && t.Date > after).Sum(t => t.Amount))
+            .FirstOrDefaultAsync();
     }
 
     // The account is a cofrinho (has a savings goal)
@@ -89,17 +109,17 @@ public class AccountRepository : IAccountRepository
         return await _context.CreditCards.AnyAsync(c => c.AccountId == accountId);
     }
 
-    public async Task<decimal> GetTotalTransferInAsync(Guid accountId)
+    public async Task<decimal> GetTotalTransferInAsync(Guid accountId, DateOnly until)
     {
         return await _context.Transfers
-            .Where(t => t.ToAccountId == accountId)
+            .Where(t => t.ToAccountId == accountId && t.Date <= until)
             .SumAsync(t => t.Amount);
     }
 
-    public async Task<decimal> GetTotalTransferOutAsync(Guid accountId)
+    public async Task<decimal> GetTotalTransferOutAsync(Guid accountId, DateOnly until)
     {
         return await _context.Transfers
-            .Where(t => t.FromAccountId == accountId)
+            .Where(t => t.FromAccountId == accountId && t.Date <= until)
             .SumAsync(t => t.Amount);
     }
 
