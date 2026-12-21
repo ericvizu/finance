@@ -708,6 +708,12 @@ Pedido em 20/12/2026, já usando a 1.4.1: no cofrinho só dava para guardar, fal
 
 > Feito (20/12/2026), só no front. A seção "Guardar" virou "Movimentar", com "Guardar | Tirar". Tirar é uma transferência do cofrinho para outra conta sua ("Vai para", com a descrição "Tirar: Nome"), e não passa do que o cofrinho tem. Em "Sai de" e "Vai para", as contas comuns vêm antes dos outros cofrinhos, então a sugerida é uma conta comum. Testado: `tsc`, lint, prettier, build de produção e, na dev, Reserva 2.800,00 − 500,00 = 2.300,00 (no mês, 300,00 entraram e 500,00 saíram: −200,00), e 9.999,00 recusado com "O cofrinho tem 2.800,00.".
 
+### Versão 1.4.2 (`release/1.4.2`)
+- [x] `feat: app version 1.4.2`
+- [x] `misc: roadmap updated`
+
+> Feito (20/12/2026), pedido pelo usuário: leva o "Guardar | Tirar" do cofrinho ao app real. Versão 1.4.2 no `package.json` e no `Finance.csproj`, tag `v1.4.2`, backup `-Label v1.4.2` (`finance-2026-12-20_2136-v1.4.2.dump`) e imagens `finance-api:1.4.2` e `finance-web:1.4.2`. Sem migration. Conferido: o front em :3000 serve a 1.4.2, com o "Vai para", e a API responde (401 sem login).
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
