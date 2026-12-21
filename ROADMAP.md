@@ -344,6 +344,7 @@ Funcionalidades para o futuro, anotadas durante as conversas (sem ordem definida
 - **Histórico de preços:** a partir dos itens (ex.: pão de queijo a 1,75 por unidade ao longo do tempo).
 - **Canais de entrada (Fase 4):** caixa de entrada de pendentes, tokens pessoais de API, bot de Telegram/Discord, leitor de notificações (Android), lembretes.
 - **Bot do Telegram:** conversar com o app pelo Telegram, ligado à conta por um código gerado no app. Lançar mandando uma mensagem (ex.: "mercado 50 nubank", com o mesmo entendimento do lançamento rápido; na dúvida vai para a caixa de entrada), mandar foto do cupom, perguntar "quanto sobrou do mês?" ou "quanto está a fatura do Nubank?" e receber avisos (fatura fechando ou vencendo, despesa fixa lançada, acerto com pessoa pendente). Primeiro canal da Fase 4.
+- **Sugestão de cobrir com o cofrinho** (anotada em 20/12/2026, só ideia): o app nunca tira do cofrinho sozinho; quando a Sobra do mês fica negativa (ou uma despesa cai numa conta que é cofrinho), poderia aparecer um botão de sugestão, tipo "Cobrir com a Reserva", que só cria o Tirar se você confirmar. O usuário ainda não achou uma forma útil (menos de 1 mês de uso): rever depois de usar o app por mais tempo, junto com a prévia do cofrinho no card Sobra.
 
 ## Correções anotadas
 
