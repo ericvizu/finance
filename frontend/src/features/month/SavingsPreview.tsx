@@ -10,8 +10,8 @@ import styles from "./SavingsPreview.module.css";
 const STORAGE_KEY = "finance.month.previewGoal";
 
 // Prévia no card Sobra: quanto um cofrinho teria se a sobra do mês entrasse nele (ou, negativa, saísse dele para
-// fechar o mês). Só uma conta: nada é lançado. O que já foi guardado nos cofrinhos este mês já saiu da sobra
-// (transferência não é despesa), então é descontado para não contar duas vezes
+// fechar o mês). As contas do mês são pagas por fora do cofrinho: ele só recebe o que sobra ou cobre o que falta.
+// Só uma conta: nada é lançado
 export function SavingsPreview({ sobra }: { sobra: number }) {
   const goals = useSavingsGoals();
   const [savedId, setSavedId] = useState(() => localStorage.getItem(STORAGE_KEY));
@@ -21,16 +21,12 @@ export function SavingsPreview({ sobra }: { sobra: number }) {
   // Sem escolha guardada (ou o cofrinho saiu): o que tem mais dinheiro, o mais provável de cobrir o mês
   const goal =
     list.find((g) => g.accountId === savedId) ?? list.reduce((best, g) => (g.balance > best.balance ? g : best));
-  const alreadySaved = list.reduce((sum, g) => sum + g.savedThisMonth, 0);
-  const toMove = sobra - alreadySaved;
-  const after = goal.balance + toMove;
+  const after = goal.balance + sobra;
 
   const explanation =
-    (toMove >= 0
-      ? `Se os ${formatCents(toMove)} que sobram forem para ${goal.accountName}`
-      : `Se os ${formatCents(-toMove)} que faltam saírem de ${goal.accountName}`) +
-    (alreadySaved !== 0 ? ` (a sobra menos os ${formatCents(alreadySaved)} já guardados este mês)` : "") +
-    ". Só uma prévia: nada é lançado.";
+    (sobra >= 0
+      ? `Se os ${formatCents(sobra)} que sobram forem para ${goal.accountName}`
+      : `Se os ${formatCents(-sobra)} que faltam saírem de ${goal.accountName}`) + ". Só uma prévia: nada é lançado.";
 
   return (
     <div className={styles.preview} title={explanation} role="group" aria-label={explanation}>
@@ -65,6 +61,10 @@ export function SavingsPreview({ sobra }: { sobra: number }) {
       </Select>
       <span className={styles.values}>
         <span className="num">{formatCents(goal.balance)}</span>
+        {/* O que entra ou sai do cofrinho, com o sinal: "4.000,00 − 367,31 → 3.632,69" */}
+        <span className={`num ${styles.move}`}>
+          {sobra < 0 ? "−" : "+"} {formatCents(Math.abs(sobra))}
+        </span>
         <ArrowRight size={12} aria-hidden className={styles.arrow} />
         <span className={`num ${styles.after} ${after < 0 ? "neg" : ""}`}>{formatCents(after)}</span>
       </span>
