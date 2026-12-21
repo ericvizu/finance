@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Info, PiggyBank, Plus } from "lucide-react";
+import { HandCoins, Info, PiggyBank, Plus } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader/PageHeader";
 import { Button } from "../../components/ui/Button";
 import { ComboBox } from "../../components/ui/ComboBox";
@@ -41,6 +41,7 @@ export default function SavingsGoalsPage() {
   const goal = list.find((g) => g.accountId === selected);
   // Conta ou Dinheiro: de onde sai o que é guardado, e onde pode ficar um cofrinho
   const ownAccounts = (accounts.data ?? []).filter((a) => a.type === "Bank" || a.type === "Cash");
+  const isGoalAccount = (id: string) => list.some((g) => g.accountId === id);
 
   let panel;
   if (selected === NEW) {
@@ -56,14 +57,19 @@ export default function SavingsGoalsPage() {
       <GoalPanel
         key={goal.accountId}
         goal={goal}
-        accounts={ownAccounts.filter((a) => a.id !== goal.accountId)}
+        // As contas comuns primeiro (a primeira é a sugerida em "Sai de" e "Vai para"), depois os outros cofrinhos
+        accounts={ownAccounts
+          .filter((a) => a.id !== goal.accountId)
+          .sort((a, b) => Number(isGoalAccount(a.id)) - Number(isGoalAccount(b.id)))}
         onClose={() => setSelected(null)}
       />
     );
   } else {
     panel = (
       <SidePanel title="Cofrinho" idle>
-        <PanelNote>Clique num cofrinho para guardar dinheiro ou mudar a meta, ou crie um em Novo cofrinho.</PanelNote>
+        <PanelNote>
+          Clique num cofrinho para guardar ou tirar dinheiro, ou mudar a meta, ou crie um em Novo cofrinho.
+        </PanelNote>
       </SidePanel>
     );
   }
@@ -147,9 +153,9 @@ export default function SavingsGoalsPage() {
           <p className={styles.note}>
             <Info size={14} aria-hidden />
             <span>
-              Um cofrinho é uma conta separada para guardar: o que tem nele é o saldo da conta. Guardar dinheiro é uma
-              transferência de outra conta sua para ele (não conta como despesa). Ele pode ter uma meta ou só ir
-              guardando; com meta e prazo, o app calcula quanto guardar por mês.
+              Um cofrinho é uma conta separada para guardar: o que tem nele é o saldo da conta. Guardar ou tirar
+              dinheiro é uma transferência entre ele e outra conta sua (não conta como receita nem despesa). Ele pode
+              ter uma meta ou só ir guardando; com meta e prazo, o app calcula quanto guardar por mês.
             </span>
           </p>
         </Panel>
@@ -440,33 +446,54 @@ function GoalPanel({ goal, accounts, onClose }: { goal: SavingsGoal; accounts: A
   );
 }
 
-// Guardar: transferência de uma conta sua para o cofrinho; começa com o valor do mês (ou o que falta)
+type Direction = "in" | "out";
+const DIRECTIONS = [
+  { value: "in", label: "Guardar" },
+  { value: "out", label: "Tirar" },
+] as const;
+
+// Guardar ou tirar: uma transferência entre uma conta sua e o cofrinho (não é receita nem despesa). Guardar começa com
+// o valor do mês (ou o que falta); tirar não passa do que tem no cofrinho
 function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account[] }) {
   const suggested = goal.monthlyNeeded ?? (goal.remaining || null);
+  const [direction, setDirection] = useState<Direction>("in");
   const [amount, setAmount] = useState<number | null>(suggested);
-  const [fromId, setFromId] = useState<string | null>(accounts[0]?.id ?? null);
+  // A outra conta: de onde sai (guardar) ou para onde vai (tirar)
+  const [otherId, setOtherId] = useState<string | null>(accounts[0]?.id ?? null);
   const [date, setDate] = useState<string | null>(todayIso());
   const [datePending, setDatePending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const save = useSaveTransfer();
 
+  const isOut = direction === "out";
   const errors = {
-    amount: amount ? undefined : "Informe o valor.",
-    from: fromId ? undefined : "Escolha a conta.",
+    amount: !amount
+      ? "Informe o valor."
+      : isOut && amount > goal.balance
+        ? `O cofrinho tem ${formatCents(Math.max(0, goal.balance))}.`
+        : undefined,
+    other: otherId ? undefined : "Escolha a conta.",
     date: datePending ? "Data inválida." : date ? undefined : "Informe a data.",
   };
 
-  function stash() {
+  function changeDirection(next: Direction) {
+    setDirection(next);
+    setAmount(next === "in" ? suggested : null);
+    setSubmitted(false);
+    save.reset();
+  }
+
+  function submit() {
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
     save.mutate(
       {
         input: {
-          fromAccountId: fromId!,
-          toAccountId: goal.accountId,
+          fromAccountId: isOut ? goal.accountId : otherId!,
+          toAccountId: isOut ? otherId! : goal.accountId,
           amount: amount!,
           date: date!,
-          description: `Guardar: ${goal.accountName}`,
+          description: `${isOut ? "Tirar" : "Guardar"}: ${goal.accountName}`,
         },
       },
       {
@@ -479,8 +506,14 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
   }
 
   return (
-    <section className={`${styles.form} ${styles.section}`} aria-label="Guardar">
-      <h3 className={styles.sectitle}>Guardar</h3>
+    <section className={`${styles.form} ${styles.section}`} aria-label="Guardar ou tirar">
+      <h3 className={styles.sectitle}>Movimentar</h3>
+      <SegmentedControl
+        aria-label="Guardar ou tirar do cofrinho"
+        options={DIRECTIONS}
+        value={direction}
+        onChange={changeDirection}
+      />
       <FormGrid>
         <MoneyField
           label="Valor"
@@ -490,13 +523,13 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
           errorMessage={submitted ? errors.amount : undefined}
         />
         <ComboBox
-          label="Sai de"
+          label={isOut ? "Vai para" : "Sai de"}
           options={accounts.map((a) => ({ id: a.id, name: a.name }))}
-          value={fromId}
-          onChange={setFromId}
+          value={otherId}
+          onChange={setOtherId}
           placeholder="Buscar conta…"
           isRequired
-          errorMessage={submitted ? errors.from : undefined}
+          errorMessage={submitted ? errors.other : undefined}
         />
         <DateField
           label="Data"
@@ -509,13 +542,13 @@ function StashSection({ goal, accounts }: { goal: SavingsGoal; accounts: Account
       </FormGrid>
       {save.isError && <InlineError>{errorMessage(save.error)}</InlineError>}
       <PanelActions>
-        <Button size="sm" onPress={stash} isPending={save.isPending}>
-          <PiggyBank size={14} aria-hidden />
-          Guardar
+        <Button size="sm" onPress={submit} isPending={save.isPending}>
+          {isOut ? <HandCoins size={14} aria-hidden /> : <PiggyBank size={14} aria-hidden />}
+          {isOut ? "Tirar" : "Guardar"}
         </Button>
         {save.isSuccess && (
           <span className={styles.saved} role="status">
-            Guardado.
+            {isOut ? "Tirado." : "Guardado."}
           </span>
         )}
       </PanelActions>
