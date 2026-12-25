@@ -13,12 +13,25 @@ Personal project created to improve and refine skills in:
 - Docker
 - Backend and frontend development
 
-## Tech Stack (so far)
+## What it does
+
+A personal finance app with a web interface (in Portuguese) and a Telegram bot:
+
+- quick entry from a single line of text (`35,90 mercado nubank`), shortcuts, tags and purchases split by category
+- credit cards with invoices, installments and refunds
+- balances with other people: who paid for what, and the monthly settlement
+- salary with payslips, and recurring incomes, expenses and transfers
+- savings goals, year view with projection, and spreadsheet import
+
+How to use it, task by task: **[MANUAL.md](MANUAL.md)** (user manual, in Portuguese).
+
+## Tech Stack
 
 - ASP.NET Core Web API (.NET 10)
 - Entity Framework Core + PostgreSQL
 - JWT authentication
-- React + Vite + TypeScript (frontend, in progress)
+- React + Vite + TypeScript (frontend)
+- Telegram bot (optional)
 - Docker Compose (PostgreSQL + Adminer; optionally API + frontend)
 - xUnit + NSubstitute (unit tests)
 - Bruno (API requests and tests)
@@ -33,6 +46,8 @@ backend/Finance/
 ├── Finance.Tests/        # unit tests
 └── api-requests/Finance/ # Bruno collection
 frontend/                 # React app (see frontend/README.md)
+scripts/                  # database backup (PowerShell)
+MANUAL.md                 # user manual (in Portuguese)
 ```
 
 The planned work is tracked in [ROADMAP.md](ROADMAP.md).
@@ -168,9 +183,10 @@ The allowed frontend origins (CORS) are configured in `Finance/appsettings.json`
 ### Telegram (optional)
 
 The API can keep the month's summary pinned in a Telegram chat (remaining, fixed expenses still to come, invoices,
-balances), edit it a few minutes after each change and answer `/resumo`, `/mes` and `/marcadores`. It listens to
-the bot with long polling, so it needs no public address, but it only works while the API is running. Without a token
-the app works as usual and the Telegram screen says no bot is configured.
+balances) and edit it a few minutes after each change. It also saves entries sent as text, after a confirmation, and
+answers `/resumo`, `/mes`, `/marcadores` and `/atalhos`. It listens to the bot with long polling, so it needs no public
+address, but it only works while the API is running. Without a token the app works as usual and the Telegram screen
+says no bot is configured.
 
 Use **one bot per API** (one for the real app, one for dev): two APIs can't read the same bot at the same time.
 
