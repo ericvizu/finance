@@ -85,14 +85,16 @@ export function Sidebar() {
         {main.map((item) => (
           <Item key={item.to} {...item} />
         ))}
-        <div className={styles.label}>Cadastros</div>
-        {registers.map((item) => (
-          <Item key={item.to} {...item} />
-        ))}
-        <div className={styles.label}>Configurações</div>
-        {settings.map((item) => (
-          <Item key={item.to} {...item} />
-        ))}
+        <div className={styles.secondary}>
+          <div className={styles.label}>Cadastros</div>
+          {registers.map((item) => (
+            <Item key={item.to} {...item} />
+          ))}
+          <div className={styles.label}>Configurações</div>
+          {settings.map((item) => (
+            <Item key={item.to} {...item} />
+          ))}
+        </div>
       </nav>
 
       <div className={styles.footer}>

@@ -29,13 +29,26 @@
   font-weight: 700;
 }
 
+/* Ocupa a altura que sobra entre a marca e o rodapé; em janela baixa, só o menu rola e o rodapé continua visível */
 .nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
 
-/* Mais espaço antes de "Cadastros": separa o grupo principal (Início, Lançamentos, Ano…) dos cadastros */
+/* Cadastros e Configurações ficam embaixo, longe do grupo principal (Início, Lançamentos, Ano…), que fica em cima */
+.secondary {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* O espaço mínimo antes de cada grupo, quando a janela é baixa e não sobra altura */
 .label {
   margin-top: 18px;
   padding: 0 10px 6px;
@@ -77,7 +90,7 @@
 }
 
 .footer {
-  margin-top: auto;
+  margin-top: 8px;
   display: grid;
   gap: 12px;
   padding: 10px;
