@@ -743,6 +743,13 @@ Pedido em 20/12/2026, já usando a 1.4.3: a prévia no card Sobra mostrava "4.00
 
 > Feito (20/12/2026), pedido pelo usuário: leva a prévia corrigida do card Sobra ao app real. Versão 1.4.4 no `package.json` e no `Finance.csproj`, tag `v1.4.4`, backup `-Label v1.4.4` (`finance-2026-12-20_2223-v1.4.4.dump`) e imagens `finance-api:1.4.4` e `finance-web:1.4.4`. Sem migration. Conferido: o front em :3000 serve a 1.4.4 e a API responde (401 sem login). Dados, com o aval do usuário: o cofrinho Picpay saldo passou a ser só os 4.000,00 guardados, sem nada do salário. Saldo inicial 4.000,00; apagados a correção "Guardar: Picpay saldo" de 2.131,87 (vinda de Fora do app) e o "Pix de salário" de 1.897,03 (o salário fica no Itaú salário). As parcelas do Biggs o usuário já tinha passado para o cartão Picpay. Script transacional, ensaiado numa cópia e com backup antes (`finance-2026-12-20_2225-before-cofrinho-cleanup.dump`); as outras contas não mudaram.
 
+### `fix/sidebar-secondary-bottom`
+Pedido em 25/12/2026, já usando a 1.4.4: separar o que se usa todo dia (Início a Importar) dos cadastros na barra lateral.
+- [x] `fix: cadastros at the bottom of the sidebar`
+- [x] `misc: roadmap updated`
+
+> Feito (25/12/2026), só no front. Início a Importar continuam em cima; Cadastros e Configurações, com os subtítulos, ficam embaixo, logo acima do usuário. Em janela baixa, só o menu rola (antes o rodapé com o tema e a versão saía da tela). Testado: `tsc`, lint, prettier, build de produção e, na dev, janelas de 944, 640 e 600 px de altura, nos temas claro e escuro.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
