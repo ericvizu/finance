@@ -758,6 +758,12 @@ Pedido em 24/12/2026: um manual simples, do tipo "quero fazer X, faço assim".
 
 > Feito (25/12/2026). `MANUAL.md` na raiz: 24 situações com o passo a passo e os nomes dos botões, incluindo descontar uma compra do pix que se deve a alguém (**Estornar**, com a pessoa em **Voltou para**). O README ganhou o que o app faz, o link do manual e o que estava desatualizado (frontend "in progress", bot). Testado: o caso do desconto na dev de ponta a ponta, links do índice e rótulos conferidos com o código. O bot do Telegram e o texto de **Copiar resumo** foram conferidos só no código.
 
+### Versão 1.4.5 (`release/1.4.5`)
+- [x] `feat: app version 1.4.5`
+- [x] `misc: roadmap updated`
+
+> Feito (25/12/2026), pedido pelo usuário: leva a barra lateral separada ao app real, junto com o manual. Versão 1.4.5 no `package.json` e no `Finance.csproj`, tag `v1.4.5`, backup `-Label v1.4.5` (`finance-2026-12-25_1617-v1.4.5.dump`) e imagens `finance-api:1.4.5` e `finance-web:1.4.5`. Sem migration. Conferido: 568 testes unitários, o front em :3000 serve a 1.4.5, a API responde (401 sem login) e as despesas da finance_db ficaram idênticas.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
