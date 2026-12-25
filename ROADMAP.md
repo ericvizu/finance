@@ -750,6 +750,14 @@ Pedido em 25/12/2026, já usando a 1.4.4: separar o que se usa todo dia (Início
 
 > Feito (25/12/2026), só no front. Início a Importar continuam em cima; Cadastros e Configurações, com os subtítulos, ficam embaixo, logo acima do usuário. Em janela baixa, só o menu rola (antes o rodapé com o tema e a versão saía da tela). Testado: `tsc`, lint, prettier, build de produção e, na dev, janelas de 944, 640 e 600 px de altura, nos temas claro e escuro.
 
+### `misc/user-manual`
+Pedido em 24/12/2026: um manual simples, do tipo "quero fazer X, faço assim".
+- [x] `misc: user manual`
+- [x] `misc: readme updated`
+- [x] `misc: roadmap updated`
+
+> Feito (25/12/2026). `MANUAL.md` na raiz: 24 situações com o passo a passo e os nomes dos botões, incluindo descontar uma compra do pix que se deve a alguém (**Estornar**, com a pessoa em **Voltou para**). O README ganhou o que o app faz, o link do manual e o que estava desatualizado (frontend "in progress", bot). Testado: o caso do desconto na dev de ponta a ponta, links do índice e rótulos conferidos com o código. O bot do Telegram e o texto de **Copiar resumo** foram conferidos só no código.
+
 ## Versão 1.5 — o bot que avisa (proposta, aguardando aval)
 
 Ideias anotadas em 16/12/2026 e detalhadas a pedido do usuário. Ordem proposta: Desfazer (pequeno), avisos de fatura (cria a base de avisos) e fechamento do mês (usa essa base). Regra para todos os avisos: o bot só fala com o Telegram enquanto o PC está ligado; um aviso que caiu num dia de PC desligado sai quando ele volta, se ainda fizer sentido, e nunca sai duas vezes.
