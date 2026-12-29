@@ -61,7 +61,7 @@ export function CategoriesPanel({ groups: summaryGroups, lookup, from, to }: Cat
       return next;
     });
   const listUrl = (categoryId: string | null) =>
-    `/transactions?from=${from}&to=${to}&type=Expense${categoryId ? `&category=${categoryId}` : ""}`;
+    `/transactions?from=${from}&to=${to}&by=invoice&type=Expense${categoryId ? `&category=${categoryId}` : ""}`;
 
   return (
     <Panel

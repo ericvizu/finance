@@ -27,14 +27,14 @@ interface MonthTransactionsProps {
 export function MonthTransactions({ from, to, categories, accountOptions }: MonthTransactionsProps) {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
-  const transactions = useTransactions({ from, to, type: null, accountId, categoryId }, 1, SHOWN);
+  const transactions = useTransactions({ from, to, type: null, accountId, categoryId, byInvoice: true }, 1, SHOWN);
   const lines = transactions.data?.lines ?? [];
   const items = useExpenseItems(lines);
   const [view, setView] = useState<TransactionView>(loadView);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const navigate = useNavigate();
   const listUrl =
-    `/transactions?from=${from}&to=${to}` +
+    `/transactions?from=${from}&to=${to}&by=invoice` +
     (accountId ? `&account=${accountId}` : "") +
     (categoryId ? `&category=${categoryId}` : "");
   const filtered = accountId !== null || categoryId !== null;

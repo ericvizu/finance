@@ -27,6 +27,7 @@ export function useTransactionFilters() {
     search: params.get("q"),
     // "tags=a,b": vários marcadores juntos (ex.: "vícios" = Coca + Monster)
     tagIds: (params.get("tags") ?? "").split(",").filter(Boolean),
+    byInvoice: params.get("by") === "invoice",
   };
   const page = Math.max(1, Number(params.get("page")) || 1);
   const sizeParam = Number(params.get("size"));

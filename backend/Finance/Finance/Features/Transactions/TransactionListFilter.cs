@@ -22,6 +22,9 @@ public class TransactionListFilter : TransactionFilter
     // Expenses with one of these tags (?tagIds=...&tagIds=...), or with an item that has one; on a mixed purchase
     // the total counts only those items. Incomes and transfers have no tag, so filtering by one leaves them out
     public List<Guid>? TagIds { get; set; }
+    
+    public int? Year { get; set; }
+    public int? Month { get; set; }
 
     // The ILIKE pattern of Search ("%coca%"), with % and _ typed by the user taken literally; null without a search
     public string? SearchPattern()
@@ -34,5 +37,18 @@ public class TransactionListFilter : TransactionFilter
 
         var escaped = text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
         return $"%{escaped}%";
+    }
+    
+    public void ValidateMonth()
+    {
+        if (Year.HasValue != Month.HasValue)
+        {
+            throw new ArgumentException("'year' and 'month' must be informed together.");
+        }
+
+        if (Year is < 2000 or > 2100 || Month is < 1 or > 12)
+        {
+            throw new ArgumentException("Invalid month.");
+        }
     }
 }
