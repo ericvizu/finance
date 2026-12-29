@@ -1,5 +1,6 @@
 using Finance.Data;
 using Finance.Enums;
+using Finance.Features.Invoices;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finance.Features.Transactions;
@@ -9,16 +10,18 @@ namespace Finance.Features.Transactions;
 public class TransactionRepository : ITransactionRepository
 {
     private readonly AppDbContext _context;
+    
 
     public TransactionRepository(AppDbContext context)
     {
         _context = context;
     }
 
+    
     public async Task<(IReadOnlyList<TransactionResponse> Items, int TotalCount)> GetPagedByUserIdAsync(
-        Guid userId, TransactionListFilter filter, int page, int pageSize)
+        Guid userId, TransactionListFilter filter, MonthScope? scope, int page, int pageSize)
     {
-        var query = Filtered(userId, filter);
+        var query = Filtered(userId, filter, scope);
 
         var totalCount = await query.CountAsync();
 
@@ -39,10 +42,10 @@ public class TransactionRepository : ITransactionRepository
         return (items, totalCount);
     }
 
-    public async Task<TransactionTotalResponse> GetTotalByUserIdAsync(Guid userId, TransactionListFilter filter)
+    public async Task<TransactionTotalResponse> GetTotalByUserIdAsync(Guid userId, TransactionListFilter filter, MonthScope? scope)
     {
         var account = filter.AccountId;
-        var groups = await Filtered(userId, filter)
+        var groups = await Filtered(userId, filter, scope)
             .GroupBy(t => new { t.Type, Leaving = account.HasValue && t.AccountId == account.Value })
             .Select(g => new { g.Key.Type, g.Key.Leaving, Sum = g.Sum(t => t.FilteredAmount), Count = g.Count() })
             .ToListAsync();
@@ -59,7 +62,7 @@ public class TransactionRepository : ITransactionRepository
     }
 
     // The rows of the list with the period and account filters (the account matches either side of a transfer)
-    private IQueryable<TransactionRow> Filtered(Guid userId, TransactionListFilter filter)
+    private IQueryable<TransactionRow> Filtered(Guid userId, TransactionListFilter filter, MonthScope? scope)
     {
         var tagIds = filter.TagIds is { Count: > 0 } ? filter.TagIds : null;
         var query = Rows(userId, filter.Type, filter.CategoryId, filter.SearchPattern(), tagIds);
@@ -70,6 +73,8 @@ public class TransactionRepository : ITransactionRepository
             query = query.Where(t => t.Date <= filter.To.Value);
         if (filter.AccountId.HasValue)
             query = query.Where(t => t.AccountId == filter.AccountId.Value || t.ToAccountId == filter.AccountId.Value);
+        if (scope is not null)
+            query = query.InScope(scope, t => t.AccountId, t => t.Date);
 
         return query;
     }
