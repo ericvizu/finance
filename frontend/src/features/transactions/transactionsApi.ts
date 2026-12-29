@@ -5,6 +5,7 @@ import type { components } from "../../lib/api/schema";
 import { fromCents, toCents } from "../../lib/money";
 import { deleteRefund } from "./refundsApi";
 import { fetchTransfer, updateTransfer } from "./transfersApi";
+import { isWholeMonth } from "../../lib/date";
 
 export type TransactionType = components["schemas"]["TransactionType"];
 /** Os tipos com categoria, editados no painel de lançamento (transferência tem painel próprio) */
@@ -55,6 +56,7 @@ export interface TransactionFilters {
   search?: string | null;
   /** Marcadores: despesas com um deles (ou com um item que tenha); numa compra mista a soma conta só esses itens */
   tagIds?: string[];
+  byInvoice?: boolean;
 }
 
 export interface TransactionPage {
@@ -148,8 +150,13 @@ export function useExpenseItems(lines: TransactionLine[]): Record<string, Expens
   });
 }
 
-// A soma do que os filtros trazem, em todas as páginas (centavos): receitas somam, despesas subtraem; transferência
-// só conta com uma conta no filtro (entrando soma, saindo subtrai)
+// Com byInvoice e um mês inteiro, pede Year/Month (a API usa a fatura); senão, o intervalo de datas
+function periodQuery({ from, to, byInvoice }: TransactionFilters) {
+  if (!byInvoice || !isWholeMonth(from, to)) return { From: from, To: to };
+  const [Year, Month] = from.split("-").map(Number);
+  return { Year, Month };
+}
+
 export function useTransactionTotal(filters: TransactionFilters) {
   return useQuery({
     queryKey: transactionKeys.total(filters),
@@ -158,8 +165,7 @@ export function useTransactionTotal(filters: TransactionFilters) {
         api.GET("/api/Transaction/total", {
           params: {
             query: {
-              From: filters.from,
-              To: filters.to,
+              ...periodQuery(filters),
               Type: filters.type ?? undefined,
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
@@ -182,8 +188,7 @@ export function useTransactions(filters: TransactionFilters, page: number, pageS
         api.GET("/api/Transaction", {
           params: {
             query: {
-              From: filters.from,
-              To: filters.to,
+              ...periodQuery(filters),
               Type: filters.type ?? undefined,
               AccountId: filters.accountId ?? undefined,
               CategoryId: filters.categoryId ?? undefined,
@@ -308,7 +313,12 @@ const itemsBody = (items: ItemInput[] | undefined) =>
 
 async function createTransaction(input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null, quantity: input.quantity ?? null };
+    const body = {
+      ...toBody(input),
+      items: itemsBody(input.items),
+      tagId: input.tagId ?? null,
+      quantity: input.quantity ?? null,
+    };
     const saved = await unwrap(api.POST("/api/Expense", { body }));
     return toDetail("Expense", saved);
   }
@@ -317,7 +327,12 @@ async function createTransaction(input: TransactionInput): Promise<TransactionDe
 
 async function updateTransaction(id: string, input: TransactionInput): Promise<TransactionDetail> {
   if (input.type === "Expense") {
-    const body = { ...toBody(input), items: itemsBody(input.items), tagId: input.tagId ?? null, quantity: input.quantity ?? null };
+    const body = {
+      ...toBody(input),
+      items: itemsBody(input.items),
+      tagId: input.tagId ?? null,
+      quantity: input.quantity ?? null,
+    };
     return toDetail("Expense", await unwrap(api.PUT("/api/Expense/{id}", { params: { path: { id } }, body })));
   }
   return toDetail(

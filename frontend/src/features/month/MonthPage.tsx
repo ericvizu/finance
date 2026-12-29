@@ -24,7 +24,11 @@ export default function MonthPage() {
   const summary = useMonthlySummary(year, month);
   const people = usePeopleBalance(year, month);
   // Só a contagem de despesas do mês (uma linha basta: o total vem junto)
-  const expenses = useTransactions({ from, to, type: "Expense", accountId: null, categoryId: null }, 1, 1);
+  const expenses = useTransactions(
+    { from, to, type: "Expense", accountId: null, categoryId: null, byInvoice: true },
+    1,
+    1,
+  );
   const accounts = useAccounts();
   const categories = useCategoryLookup();
   const quick = useQuickAdd();
